@@ -10,7 +10,7 @@ Issue: [#23](https://github.com/PI2-2026-2-equipe-03/pi2-frontend/issues/23)
 | --- | --- |
 | Computador | Windows 11, stack via Docker (`pi2-backend` e `pi2-frontend`) |
 | Endereço na rede local | `http://192.168.2.14:5173` |
-| Backend | `TRUSTED_ORIGINS=http://localhost:5173,http://192.168.2.14:5173` |
+| Backend | `TRUSTED_ORIGINS=http://localhost:5173,http://192.168.2.14:5173` (hoje `CORS_ORIGINS`) |
 | Celular (modelo e sistema) | Samsung Galaxy S24 (SM-S921B/DS), Android 16, One UI 8.5 |
 | Navegador do celular | Chrome |
 | Data do teste no celular | 01/11/2026, das 16:07 às 16:36 (horário visível nos prints) |
@@ -19,7 +19,7 @@ Issue: [#23](https://github.com/PI2-2026-2-equipe-03/pi2-frontend/issues/23)
 
 1. Conecte o celular e o computador à mesma rede.
 2. Descubra o IP do computador e inclua a origem no `.env` do backend:
-   `TRUSTED_ORIGINS=http://localhost:5173,http://SEU_IP:5173`
+   `CORS_ORIGINS=http://localhost:5173,http://SEU_IP:5173`
 3. Recrie o container com `docker compose up -d backend`.
 4. Abra `http://SEU_IP:5173` no navegador do celular.
 
