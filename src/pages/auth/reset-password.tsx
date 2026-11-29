@@ -57,7 +57,6 @@ export function ResetPassword() {
       void toast.promise(request, {
         loading: 'Salvando…',
         success: 'Senha redefinida com sucesso!',
-        error: (error: Error) => error.message,
       })
       await request
       navigate('/sign-in', { replace: true })
@@ -180,7 +179,7 @@ export function ResetPassword() {
             Lembrou sua senha?{' '}
             <Link
               to="/sign-in"
-              className="text-primary focus-visible:ring-ring/50 touch-hitbox relative rounded-sm font-medium hover:underline focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+              className="text-primary focus-visible:ring-ring/70 touch-hitbox relative rounded-sm font-medium hover:underline focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
             >
               Entrar
             </Link>

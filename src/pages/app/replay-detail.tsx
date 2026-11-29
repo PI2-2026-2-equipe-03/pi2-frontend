@@ -6,6 +6,7 @@ import {
   Loader2,
   MapPin,
   RefreshCw,
+  Share2,
 } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 
@@ -17,6 +18,7 @@ import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { resolveMediaUrl } from '@/lib/api/mappers'
 import { useReplay } from '@/lib/api/queries'
+import { shareReplay } from '@/lib/share-replay'
 import { useReplayDownload } from '@/lib/use-replay-download'
 import { cn } from '@/lib/utils'
 
@@ -35,8 +37,16 @@ const timeFormatter = new Intl.DateTimeFormat('pt-BR', {
 // (p-4 no mobile, p-8 no md+). sem isso o conteúdo gera scroll de página.
 // abaixo de 36rem de altura (celular deitado) travar a altura espremeria o
 // player a ponto de esconder o botão de download: ali o scroll normal é melhor.
+// the bottom bar (below lg) is discounted through a local var holding the same
+// value as bottomNavInset: without it the download button sat half under the
+// bar on first paint
 const SHELL =
-  'mx-auto flex h-[calc(100svh-var(--tg-header-height)-2rem)] w-full max-w-6xl flex-col gap-3 md:h-[calc(100svh-var(--tg-header-height)-4rem)] md:gap-4 [@media(max-height:36rem)]:h-auto'
+  'mx-auto flex h-[calc(100svh-var(--tg-header-height)-2rem-var(--tg-bottom-nav-height))] w-full max-w-6xl flex-col gap-3 [--tg-bottom-nav-height:calc(3.5rem+1px+var(--tg-safe-area-bottom))] md:h-[calc(100svh-var(--tg-header-height)-4rem-var(--tg-bottom-nav-height))] md:gap-4 lg:[--tg-bottom-nav-height:0px] [@media(max-height:36rem)]:h-auto'
+
+// below lg the player keeps 16:9 and the details sit right under it; from lg the
+// card fills the slot and the player takes the left column
+const CARD =
+  'shadow-card grid min-h-0 grid-rows-[auto_auto] overflow-hidden rounded-2xl py-0 max-lg:flex-none lg:flex-1 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-1'
 
 export function ReplayDetail() {
   const { id } = useParams<{ id: string }>()
@@ -65,8 +75,8 @@ export function ReplayDetail() {
       </Button>
 
       {isLoading ? (
-        <Card className="shadow-card grid min-h-0 flex-1 grid-rows-[minmax(11rem,1fr)_auto] overflow-hidden rounded-2xl py-0 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-1">
-          <Skeleton className="size-full rounded-none" />
+        <Card className={CARD}>
+          <Skeleton className="aspect-video w-full rounded-none lg:aspect-auto lg:size-full" />
           <div className="space-y-3 p-5 md:p-6">
             <Skeleton className="h-6 w-2/3" />
             <Skeleton className="h-4 w-1/2" />
@@ -112,8 +122,8 @@ export function ReplayDetail() {
           />
         </div>
       ) : view ? (
-        <Card className="shadow-card grid min-h-0 flex-1 grid-rows-[minmax(11rem,1fr)_auto] overflow-hidden rounded-2xl py-0 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-1">
-          <div className="relative min-h-0 overflow-hidden bg-black">
+        <Card className={CARD}>
+          <div className="relative aspect-video min-h-0 overflow-hidden bg-black lg:aspect-auto">
             <ReplayPlayer
               src={resolveMediaUrl(view.arquivoUrl)}
               label={`Replay de ${view.court.nome}`}
@@ -164,7 +174,17 @@ export function ReplayDetail() {
                 ) : (
                   <Download className="size-4" />
                 )}
-                Baixar replay
+                {isPending ? 'Preparando…' : 'Baixar replay'}
+              </Button>
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() =>
+                  void shareReplay(view.id, `Replay de ${view.court.nome}`)
+                }
+              >
+                <Share2 className="size-4" />
+                Compartilhar
               </Button>
             </div>
           </div>

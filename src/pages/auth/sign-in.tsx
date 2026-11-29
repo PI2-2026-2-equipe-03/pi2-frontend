@@ -2,7 +2,12 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
 import { Loader2, Mail } from 'lucide-react'
 import { useForm } from 'react-hook-form'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { PasswordInput } from '@/components/password-input'
@@ -17,43 +22,25 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import { loginUser } from '@/lib/api/auth'
-import { getMe } from '@/lib/api/me'
-import { queryKeys } from '@/lib/api/queries'
-import { authClient } from '@/lib/auth/client'
 import { SESSION_EXPIRED_MESSAGE, toApiAuthError } from '@/lib/errors'
-import { queryClient } from '@/lib/react-query'
 import { type SignInInput, signInSchema } from '@/lib/schemas/sign-in-schema'
 import { AuthCard, authSubmitClasses } from '@/pages/auth/components/auth-card'
-
-async function performSignIn(input: SignInInput): Promise<void> {
-  await loginUser({ email: input.email, password: input.password })
-  await authClient.getSession()
-}
-
-async function homePathAfterSignIn(): Promise<string> {
-  try {
-    const { data } = await queryClient.fetchQuery({
-      queryKey: queryKeys.me,
-      queryFn: getMe,
-      staleTime: 0,
-    })
-    return data.role === 'ADM' ? '/admin' : '/app'
-  } catch {
-    return '/app'
-  }
-}
+import { homePathAfterSignIn, performSignIn } from '@/pages/auth/sign-in-flow'
 
 export function SignIn() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const sessionExpired = searchParams.get('reason') === 'session-expired'
+  // sign-up lands here with the e-mail when its automatic sign-in fails
+  const location = useLocation()
+  const stateEmail = (location.state as { email?: unknown } | null)?.email
+  const initialEmail = typeof stateEmail === 'string' ? stateEmail : ''
 
   const form = useForm<SignInInput>({
     resolver: zodResolver(signInSchema),
     mode: 'onTouched',
     reValidateMode: 'onChange',
-    defaultValues: { email: '', password: '', rememberMe: true },
+    defaultValues: { email: initialEmail, password: '', rememberMe: true },
   })
 
   const signInMutation = useMutation({
@@ -66,7 +53,6 @@ export function SignIn() {
       void toast.promise(request, {
         loading: 'Autenticando…',
         success: 'Login realizado com sucesso',
-        error: (error: Error) => error.message,
       })
       await request
       navigate(await homePathAfterSignIn(), { replace: true })
@@ -144,7 +130,7 @@ export function SignIn() {
                   <FormLabel>Senha</FormLabel>
                   <Link
                     to="/forgot-password"
-                    className="text-primary focus-visible:ring-ring/50 min-h-touch-min dense:min-h-0 inline-flex items-center rounded-sm text-sm hover:underline focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                    className="text-primary focus-visible:ring-ring/70 min-h-touch-min dense:min-h-0 inline-flex items-center rounded-sm text-sm hover:underline focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                   >
                     Esqueci minha senha
                   </Link>
@@ -207,7 +193,7 @@ export function SignIn() {
             Não possui uma conta?{' '}
             <Link
               to="/sign-up"
-              className="text-primary focus-visible:ring-ring/50 touch-hitbox relative rounded-sm font-medium hover:underline focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+              className="text-primary focus-visible:ring-ring/70 touch-hitbox relative rounded-sm font-medium hover:underline focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
             >
               Criar conta
             </Link>

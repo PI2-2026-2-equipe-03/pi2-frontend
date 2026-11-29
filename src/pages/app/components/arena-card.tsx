@@ -17,7 +17,7 @@ export function ArenaCard({ arena, quadrasCount = 0 }: ArenaCardProps) {
       to={`/app/quadras?arena=${arena.id}&from=arena`}
       className="group block focus-visible:outline-none"
     >
-      <Card className="border-border/60 shadow-card hover:border-tg-brand-blue/40 hover:shadow-card-hover group-focus-visible:ring-ring/40 h-full cursor-pointer overflow-hidden rounded-2xl py-0 transition-all duration-200 group-focus-visible:ring-4 hover:-translate-y-0.5">
+      <Card className="border-border/60 shadow-card hover:border-tg-brand-blue/40 hover:shadow-card-hover group-focus-visible:ring-ring/70 h-full cursor-pointer overflow-hidden rounded-2xl py-0 transition-all duration-200 group-focus-visible:ring-4 hover:-translate-y-0.5">
         <div className="relative aspect-[16/10] overflow-hidden">
           <MediaThumb
             src={arena.fotoUrl}
@@ -31,7 +31,7 @@ export function ArenaCard({ arena, quadrasCount = 0 }: ArenaCardProps) {
           ) : null}
           {quadrasCount > 0 ? (
             <span className="bg-background/90 text-foreground absolute top-2 right-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums backdrop-blur">
-              <LayoutGrid className="size-3" aria-hidden />
+              <LayoutGrid className="size-3.5" aria-hidden />
               {quadrasCount} {quadrasCount === 1 ? 'quadra' : 'quadras'}
             </span>
           ) : null}

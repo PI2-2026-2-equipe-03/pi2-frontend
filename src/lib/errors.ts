@@ -57,6 +57,10 @@ const AUTH_MESSAGES: Record<string, string> = {
   SAME_PASSWORD: 'A nova senha não pode ser igual à anterior.',
   EMAIL_SERVICE_UNAVAILABLE:
     'Serviço de e-mail temporariamente indisponível. Tente novamente mais tarde.',
+  // the backend answers these in english or with a "field: reason" line, which
+  // read as noise next to the form's own pt-BR messages
+  INVALID_ORIGIN: 'Não foi possível validar o acesso. Recarregue a página.',
+  VALIDATION_ERROR: 'Confira os dados informados e tente novamente.',
 }
 
 const AUTH_FIELDS: Record<string, AuthField> = {
@@ -75,6 +79,8 @@ const AUTH_FIELDS: Record<string, AuthField> = {
   TOKEN_INVALID: 'root',
   TOKEN_MAX_ATTEMPTS: 'root',
   SAME_PASSWORD: 'password',
+  INVALID_ORIGIN: 'root',
+  VALIDATION_ERROR: 'root',
 }
 
 // erro de auth já traduzido, carregando o campo do formulário a destacar.
@@ -168,11 +174,14 @@ export function getApiErrorMessage(error: unknown, fallback: string): string {
   if (error.response?.status === 401) return SESSION_EXPIRED_MESSAGE
   if (error.response?.status === 403) return FORBIDDEN_MESSAGE
 
-  const data = error.response?.data
+  if (!error.response) return NETWORK_MESSAGE
+  // before data.message: a 5xx body is the server's own text ("boom"), not
+  // something to show a user
+  if (error.response.status >= 500) return SERVER_MESSAGE
+
+  const data = error.response.data
   if (data?.message?.trim()) return data.message
   if (data?.error?.message?.trim()) return data.error.message
-  if (!error.response) return NETWORK_MESSAGE
-  if (error.response.status >= 500) return SERVER_MESSAGE
 
   return fallback
 }

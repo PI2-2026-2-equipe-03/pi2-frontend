@@ -23,6 +23,7 @@ import { type SignUpInput, signUpSchema } from '@/lib/schemas/sign-up-schema'
 import { cn } from '@/lib/utils'
 import { AuthCard, authSubmitClasses } from '@/pages/auth/components/auth-card'
 import { PasswordRequirements } from '@/pages/auth/components/password-requirements'
+import { homePathAfterSignIn, performSignIn } from '@/pages/auth/sign-in-flow'
 
 async function performSignUp(input: SignUpInput): Promise<void> {
   await registerUser({
@@ -37,7 +38,7 @@ async function performSignUp(input: SignUpInput): Promise<void> {
 // min-w-0 lets a cell shrink past the intrinsic width of its input: without it
 // the two columns refuse to fit the 448px card and the row overflows
 const fieldClasses = 'min-w-0'
-const fullWidthClasses = 'min-w-0 sm:col-span-2'
+const fullWidthClasses = 'min-w-0 @min-[34rem]:col-span-2'
 
 export function SignUp() {
   const navigate = useNavigate()
@@ -74,10 +75,8 @@ export function SignUp() {
       void toast.promise(request, {
         loading: 'Criando conta…',
         success: 'Conta criada com sucesso',
-        error: (error: Error) => error.message,
       })
       await request
-      navigate('/sign-in', { replace: true })
     } catch (error) {
       const authError = toApiAuthError(error, 'Não foi possível criar a conta')
       const field =
@@ -87,13 +86,25 @@ export function SignUp() {
           ? authError.field
           : 'root'
       form.setError(field, { message: authError.message })
+      return
+    }
+
+    // the account is already usable (no e-mail check), so sign it in instead
+    // of sending the user to retype what they just typed
+    try {
+      await performSignIn({ email: data.email, password: data.password })
+      navigate(await homePathAfterSignIn(), { replace: true })
+    } catch {
+      // account exists but the automatic sign-in failed: hand the e-mail over
+      navigate('/sign-in', { replace: true, state: { email: data.email } })
     }
   }
 
-  const isSubmitting = signUpMutation.isPending
+  // formState covers the automatic sign-in that follows the request
+  const isSubmitting = signUpMutation.isPending || form.formState.isSubmitting
 
   return (
-    <AuthCard>
+    <AuthCard className="max-w-xl">
       <div className="mb-6 space-y-1">
         <h1 className="text-tg-brand-text text-2xl font-bold">
           Criar sua conta
@@ -104,15 +115,16 @@ export function SignUp() {
       </div>
 
       <Form {...form}>
-        {/* two columns from sm: stacked, the five fields plus the rule list
-        pushed "Criar conta" past the 656px the form column has at 1366x768.
-        the dom stays in reading order so tab still goes name -> email ->
+        {/* two columns when the layout column is 34rem wide (container query,
+        not viewport: at 768px the column is narrower than at 640px). stacked,
+        the five fields plus the rule list pushed "Criar conta" past the 656px
+        the form column has at 1366x768. the dom stays in reading order so tab still goes name -> email ->
         phone -> password -> confirm. rows stretch, so an error under one of a
         pair grows its cell downwards without nudging the field beside it. */}
         <form
           onSubmit={form.handleSubmit(onSubmit)}
           noValidate
-          className="grid grid-cols-1 gap-5 sm:grid-cols-2"
+          className="grid grid-cols-1 gap-5 @min-[34rem]:grid-cols-2"
           aria-label="Formulário de criação de conta"
         >
           <FormField
@@ -260,7 +272,7 @@ export function SignUp() {
             variant="brand"
             disabled={isSubmitting}
             aria-busy={isSubmitting}
-            className={cn(authSubmitClasses, 'sm:col-span-2')}
+            className={cn(authSubmitClasses, '@min-[34rem]:col-span-2')}
           >
             {isSubmitting ? (
               <>
@@ -281,7 +293,7 @@ export function SignUp() {
             Já possui uma conta?{' '}
             <Link
               to="/sign-in"
-              className="text-primary focus-visible:ring-ring/50 touch-hitbox relative rounded-sm font-medium hover:underline focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+              className="text-primary focus-visible:ring-ring/70 touch-hitbox relative rounded-sm font-medium hover:underline focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
             >
               Entrar
             </Link>

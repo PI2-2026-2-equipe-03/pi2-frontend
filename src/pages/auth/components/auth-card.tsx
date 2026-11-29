@@ -8,7 +8,8 @@ export const authSubmitClasses =
   'h-auto min-h-touch-min w-full whitespace-normal dense:min-h-9'
 
 // shell shared by the auth screens; the padding only grows from sm so the
-// card fits a 320px viewport
+// card fits a 320px viewport. the two-column sign-up asks for max-w-xl through
+// className; single-field screens stay at md, wider only stretches the input
 export function AuthCard({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div

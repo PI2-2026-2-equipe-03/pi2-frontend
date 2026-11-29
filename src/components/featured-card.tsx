@@ -28,12 +28,15 @@ export function FeaturedCard({ replay }: FeaturedCardProps) {
         delay: 0.1,
         ease: motionTokens.ease.out,
       }}
-      className="group relative aspect-[4/3] overflow-hidden rounded-2xl shadow-md md:aspect-[21/9]"
+      className="group bg-tg-brand-blue relative aspect-[4/3] overflow-hidden rounded-2xl shadow-md md:aspect-[21/9]"
     >
       {/* camada 1: frame do replay */}
       <ReplayThumb
         src={resolveMediaUrl(replay.arquivoUrl)}
-        className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105"
+        // the cover art (an <img>, only when the video fails) has a play disc
+        // in the middle that lands on the text at 4:3; on phones the flat
+        // brand blue behind the gradients is enough
+        className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105 max-md:[&:is(img)]:hidden"
       />
 
       {/* camada 2: gradient brand sobre a foto */}
@@ -43,23 +46,24 @@ export function FeaturedCard({ replay }: FeaturedCardProps) {
       {/* camada 3: conteúdo */}
       <div className="relative flex h-full flex-col justify-between gap-4 p-5 text-white md:p-8">
         <div className="flex items-start justify-between gap-3">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-xs font-semibold tracking-wide uppercase backdrop-blur">
-            Replay em destaque
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-xs font-semibold tracking-wide whitespace-nowrap uppercase backdrop-blur">
+            <span className="sm:hidden">Destaque</span>
+            <span className="hidden sm:inline">Replay em destaque</span>
           </span>
           <ReplayExpiry
             expiresAt={replay.expiresAt}
-            className="border-white/25 bg-white/15 text-white"
+            className="border-white/25 bg-white/15 whitespace-nowrap text-white"
           />
         </div>
 
         <div className="max-w-lg space-y-2">
-          <p className="text-sm font-medium text-white/80 md:text-base">
+          <p className="text-sm font-medium text-white drop-shadow-sm md:text-base">
             {replay.arena.nome}
           </p>
           <h2 className="text-[clamp(1.5rem,3vw,2.5rem)] leading-tight font-bold tracking-tight">
             {replay.court.nome}
           </h2>
-          <p className="flex items-center gap-1.5 text-sm text-white/85">
+          <p className="flex items-center gap-1.5 text-sm text-white drop-shadow-sm">
             <MapPin className="size-4 shrink-0" aria-hidden />
             {replay.city} · {dateLabel}
           </p>

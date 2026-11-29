@@ -27,7 +27,7 @@ export function AuthLayout() {
       <div className="flex flex-1 md:h-[calc(100svh-var(--tg-header-height))] md:flex-none">
         {/* the logo lives in the header now: the panel keeps only the tagline */}
         <aside
-          className="bg-tg-brand-blue-dark relative hidden flex-1 flex-col justify-end gap-8 overflow-hidden bg-cover bg-center p-10 text-white md:flex"
+          className="bg-tg-brand-blue-dark relative hidden flex-col justify-end gap-8 overflow-hidden bg-cover bg-center p-10 text-white md:flex md:flex-[0_0_40%]"
           style={{
             backgroundImage: `linear-gradient(135deg, color-mix(in oklab, var(--tg-brand-blue-dark) 85%, transparent) 0%, color-mix(in oklab, var(--tg-brand-blue) 60%, transparent) 60%, color-mix(in oklab, var(--tg-brand-blue) 35%, transparent) 100%), url('${authBg}')`,
           }}
@@ -49,8 +49,10 @@ export function AuthLayout() {
         {/* the form column is the only scroller from md. centring with m-auto
             instead of items-center on purpose: an overflowing flex item centred
             on the cross axis puts its top above the scroll origin, where no
-            amount of scrolling reaches it. */}
-        <main className="flex flex-1 justify-center p-4 sm:p-6 md:overflow-y-auto">
+            amount of scrolling reaches it. it is also the container sign-up
+            queries, so its two columns follow the column width, not the
+            viewport (the aside takes 40% from md). */}
+        <main className="@container flex flex-1 justify-center p-4 sm:p-6 md:overflow-y-auto">
           <div className="m-auto">
             <RouteTransition>
               <Outlet />

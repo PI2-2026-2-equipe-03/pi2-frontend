@@ -12,13 +12,13 @@ import {
 import { useHaptics } from '@/lib/haptics'
 
 // an anchor with `download` suggests the file name and, unlike window.open,
-// is not killed by pop-up blockers
+// is not killed by pop-up blockers. no target=_blank: with `attachment` the
+// navigation becomes a download and the tab it opened was left blank
 function deliverFile(url: string, fileName: string) {
   const anchor = document.createElement('a')
   anchor.href = url
   anchor.download = fileName
   anchor.rel = 'noopener'
-  anchor.target = '_blank'
   document.body.appendChild(anchor)
   anchor.click()
   anchor.remove()
@@ -47,8 +47,10 @@ export function useReplayDownload(replayId: string | undefined) {
       deliverFile(file.url, file.fileName)
       // confirms the delivery, not the tap
       haptic()
-      // stable id so repeated downloads replace the toast instead of stacking
-      toast.success('Download iniciado', {
+      // the app cannot tell whether the browser saved the file, so it only
+      // promises that it starts. stable id so repeated downloads replace the
+      // toast instead of stacking
+      toast.success('Seu download vai começar', {
         id: `replay-download-${replayId}`,
       })
     },
