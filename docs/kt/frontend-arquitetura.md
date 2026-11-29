@@ -1,0 +1,329 @@
+# KT: arquitetura do frontend e autenticação
+
+Documento de _knowledge transfer_ do **pi2-frontend** (SPA do repeteco). O leitor é alguém do time que vai mexer no código **sem o autor por perto**. Atende a issue F6-02 (#107).
+
+|                          |                                                                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| **Estado do código**     | `main` em `0f4665b` (29/11/2026), já com F5-15 (#115), FM-08 (#116), F6-07 (#118), F6-06 (#119, #121), F6-01 (#120) |
+| **Fonte da verdade**     | o código. Onde este texto e o código divergirem, o código ganha — e a divergência é um bug do documento             |
+| **Convenções de commit** | `AGENTS.md` (canônico). Este documento não repete fluxo de branch, PR nem commit                                    |
+| **Fora de escopo**       | mapa de telas, rotas e requisitos (issue #111, F6-05); testes (são do QA)                                           |
+
+> **Leia antes de confiar em outro documento.** `docs/stack-frontend.md` e `docs/frontend-recomendacoes.md` são anteriores às quatro entregas acima e descrevem uma arquitetura que já não existe (sem camada de API, sem sessão por cookie, sem paginação). A seção [7](#7-divergências-entre-o-código-e-a-documentação-antiga) lista o que ficou defasado.
+
+## Sumário
+
+1. [Visão geral](#1-visão-geral)
+2. [Estrutura de diretórios e componentes](#2-estrutura-de-diretórios-e-componentes)
+3. [Camada de acesso à API](#3-camada-de-acesso-à-api)
+4. [Autenticação e controle de sessão](#4-autenticação-e-controle-de-sessão)
+5. [Tutorial: como adicionar uma nova tela](#5-tutorial-como-adicionar-uma-nova-tela)
+6. [Limitações conhecidas](#6-limitações-conhecidas)
+7. [Divergências entre o código e a documentação antiga](#7-divergências-entre-o-código-e-a-documentação-antiga)
+8. [Referências](#8-referências)
+
+---
+
+## 1. Visão geral
+
+SPA em **React 19 + Vite 7 + TypeScript strict**, estilizada com **Tailwind 4 + shadcn/ui**, dados via **TanStack Query + axios**, sessão via **better-auth** (cookie), formulários com **react-hook-form + zod**, estado de URL com **nuqs**. A API vive em outro repositório ([pi2-backend](https://github.com/PI2-2026-2-equipe-03/pi2-backend)) e é consumida sob o prefixo `/api`.
+
+Dois públicos, as mesmas telas em mobile, tablet e desktop (RNF-02): o **cliente da arena** (mobile-first, baixa clipes) e o **gestor/administrador** (desktop, gerencia conteúdo).
+
+O caminho de uma leitura de dados, que é o fio condutor deste documento:
+
+```
+página        src/pages/<área>/<tela>.tsx
+  └─ hook     src/lib/api/queries.ts      queryKey + select(mapper)
+       └─ função de domínio   src/lib/api/<domínio>.ts
+            ├─ VITE_USE_MOCKS=true   →  src/lib/api/mocks/<domínio>.ts
+            └─ VITE_USE_MOCKS=false  →  customInstance (mutator)
+                                          └─ axios  →  /api/...  →  backend
+```
+
+A página nunca sabe se está em modo mock ou real, e nunca chama axios.
+
+Setup, comandos (`npm run dev`, `build`, `lint`, `test`…) e a lista de armadilhas do ambiente (CORS só na porta 5173, rate limit, contas de seed) estão no `AGENTS.md` e no `README.md`; não são repetidos aqui.
+
+---
+
+## 2. Estrutura de diretórios e componentes
+
+### 2.1 Árvore comentada
+
+```
+src/
+  main.tsx                 bootstrap: importa style.css e env.ts, monta <App/> em StrictMode
+  app.tsx                  providers globais e <Toaster/>
+  routes.tsx               createBrowserRouter; lazy por área
+  env.ts                   zod valida import.meta.env (VITE_API_URL, VITE_APP_ENV, VITE_USE_MOCKS)
+  style.css                FONTE ÚNICA de cor e de tokens de marca (ver 2.6)
+  components/              componentes compartilhados entre áreas
+    ui/                    primitivas shadcn (editáveis, não são dependência)
+    navigation/            site-header, side-nav, bottom-nav, profile-menu, nav-items.ts…
+    theme/                 theme-provider, theme-toggle (next-themes)
+    require-role.tsx       guarda de perfil (4.6)
+    empty-state.tsx, query-error-state.tsx, route-fallback.tsx, error-boundary.tsx…
+  lib/                     tudo que não é JSX de tela
+    api/                   camada de API (3). Um arquivo por domínio
+      mocks/               um mock por domínio, mesmo envelope do backend
+      mutator/             axios-instance.ts: instância, interceptors, customInstance
+      queries.ts           ponto único de leitura: queryKeys + hooks
+      mappers.ts           DTO → tipo de domínio
+      pagination.ts        tipos e helpers de paginação
+    auth/                  cliente better-auth, sessão, 403 (4)
+    schemas/               schemas zod (única fonte de verdade dos formulários)
+    forms/                 máscaras (CPF/CNPJ/CEP/telefone) e regras de senha
+    types.ts               tipos de domínio (pt-BR)
+    mocks.ts               dados-semente do domínio, base dos mocks de API
+    errors.ts              tradução de erro em mensagem de tela
+    infinite-list.ts, pagination.ts, use-*.ts   hooks utilitários
+  pages/
+    _layouts/              auth.tsx, app.tsx, admin.tsx
+    auth-area.ts, app-area.ts, admin-area.ts    barris, um por área (2.3)
+    auth/ app/ admin/      telas; cada área tem components/ só dela
+    auth/sign-in-flow.ts   performSignIn + homePathAfterSignIn
+    not-found.tsx          única tela fora das três áreas
+test/
+  unit/                    vitest (alias @/)
+  e2e/                     playwright (sobe `npm run dev:test` sozinho)
+```
+
+Regras de localização:
+
+- **Componente usado por uma área só** → `src/pages/<área>/components/` (ex.: `arena-card.tsx`, `table-skeleton.tsx`).
+- **Componente usado por mais de uma área** (ou de infraestrutura de tela) → `src/components/` (ex.: `empty-state.tsx`, `confirm-delete-dialog.tsx`).
+- **Primitiva visual genérica** → `src/components/ui/` (shadcn). É código nosso, pode ser editado.
+- **Lógica sem JSX** → `src/lib/`. Hooks de uso geral levam o prefixo `use-` no nome do arquivo.
+- `.claude/**` e `.agents/**` são skills versionadas, ignoradas pelo ESLint e fora do app.
+
+### 2.2 Bootstrap e providers
+
+`src/app.tsx` empilha, nesta ordem: `ThemeProvider` → `QueryClientProvider` → `ErrorBoundary` → `RouterProvider`. `ForbiddenDialog` (modal global de 403) e `Toaster` (sonner) ficam **ao lado** do router, dentro do `QueryClientProvider`.
+
+`TooltipProvider` e `MotionConfig reducedMotion="user"` **não** estão no `app.tsx`: moram nos layouts `app` e `admin`, de propósito, para o chunk de `/sign-in` (primeira pintura do produto, RNF-03) não carregar framer-motion.
+
+O `NuqsAdapter` não está no `app.tsx`: está em `src/routes.tsx`, no wrapper `NuqsRouteWrapper`, acima de todas as rotas. É por ele que `useQueryState` funciona em qualquer tela.
+
+### 2.3 Rotas, layouts e carregamento por área
+
+`src/routes.tsx` define uma árvore única sob `NuqsRouteWrapper` (que também traz o `Suspense` com `RouteFallback` e o `errorElement`):
+
+| Layout        | Rotas                                                                                                       | Guarda                                                    |
+| ------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `AuthLayout`  | `/sign-in`, `/sign-up`, `/forgot-password`, `/reset-password`                                               | nenhuma (públicas)                                        |
+| `AppLayout`   | `/app` e filhas (`replays`, `replays/:id`, `arenas`, `quadras`, `perfil`, `solicitar-gestor`)               | `useSessionGuard` dentro do próprio layout                |
+| `AdminLayout` | `/admin` e filhas (`quadras`, `patrocinadores`)                                                             | `<RequireRole roles={['ADM','CLI']}>` envolvendo o layout |
+| (fora)        | `/` → redireciona para `/sign-in`; `*` → `NotFound`; `/admin/*` tem catch-all próprio (`NotFound embedded`) | —                                                         |
+
+O mapeamento completo de telas, rotas e requisitos é da issue #111 (F6-05).
+
+**Um chunk por área, não por tela.** `src/pages/auth-area.ts`, `app-area.ts` e `admin-area.ts` são barris que reexportam o layout e todas as telas da área. `routes.tsx` faz um `import()` por barril e o helper `lazyFrom(loadArea, 'NomeDoExport')` extrai o export nomeado (o `React.lazy` exige `default`; o projeto proíbe `export default`). Consequência prática: **tela nova precisa ser exportada no barril da sua área** — sem isso o `lazyFrom` não a enxerga (o TypeScript acusa, porque `name` é `keyof M`).
+
+`RequireRole` e `NotFound` não passam por `lazyFrom` porque recebem props; ganham um `lazy()` manual.
+
+**`handle` de rota.** `AppLayout` lê `useMatches()` e esconde a `BottomNav` quando alguma rota declara `handle: { hideBottomNav: true }` (tipo `RouteHandle`, exportado de `src/pages/_layouts/app.tsx`). Usado por `/app/solicitar-gestor`, que tem a própria barra fixa (`StickyActionBar`).
+
+### 2.4 Navegação
+
+Dois lugares declaram itens de menu, e **um item só aparece se a rota existir** (histórico: issue #36, itens sem tela jogavam o admin para `/sign-in`):
+
+- Área do cliente: `APP_NAV_ITEMS` em `src/components/navigation/nav-items.ts`. É a fonte única: a sidebar, a `BottomNav` (`APP_TAB_ITEMS`) e o hub do perfil (`APP_SECONDARY_ITEMS`) derivam dela. O campo opcional `roles` filtra por perfil (`visibleNavItems`).
+- Área admin: constante `NAV_ITEMS` dentro de `src/pages/_layouts/admin.tsx`.
+
+### 2.5 Componentes que importam para quem cria tela
+
+| Necessidade                                | Componente                                                                                                                                                                                                                   |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lista vazia, 404 de recurso, acesso negado | `src/components/empty-state.tsx` (`ilustracao` do tipo `IlustracaoNome`, em `ilustracao.tsx`)                                                                                                                                |
+| Falha de `useQuery`                        | `src/components/query-error-state.tsx` (escolhe a ilustração pelo tipo de falha e oferece "Tentar novamente"; sem botão em 403)                                                                                              |
+| Carregando                                 | `Skeleton` (`src/components/ui/skeleton.tsx`) + esqueletos de domínio: `src/pages/admin/components/table-skeleton.tsx`, `src/pages/app/components/{arena,quadra,replay}-card-skeleton.tsx`                                   |
+| Exclusão com confirmação                   | `src/components/confirm-delete-dialog.tsx` + `useReturnFocus` (`src/lib/use-return-focus.ts`)                                                                                                                                |
+| Cabeçalho de página admin                  | `src/pages/admin/components/admin-page-header.tsx`                                                                                                                                                                           |
+| Listas paginadas / scroll infinito         | `pagination-control.tsx`, `load-more.tsx`, `listing-toolbar.tsx`, `pull-to-refresh.tsx`                                                                                                                                      |
+| Filtros                                    | `city-combobox.tsx`, `search-combobox.tsx`, `filter-chips.tsx`, `calendar-sheet.tsx`                                                                                                                                         |
+| Formulário                                 | `src/components/ui/form.tsx` (`Form`, `FormField`, `FormItem`, `FormLabel`, `FormControl`, `FormMessage`), `password-input.tsx`                                                                                              |
+| Barra de ação fixa no mobile               | `src/components/navigation/sticky-action-bar.tsx`                                                                                                                                                                            |
+| Foco ao fechar diálogo                     | `src/lib/use-return-focus.ts`: o diálogo de exclusão é controlado e sem `Trigger` do Radix, então o foco cairia no `<body>`; o hook lembra quem abriu e, se o elemento sumiu (a linha foi excluída), cai no título da página |
+
+### 2.6 Estilo: `src/style.css` é a fonte única
+
+- **Cor e tokens de marca só existem em `src/style.css`.** `:root` (claro) e `.dark` definem as variáveis do shadcn (`--background`, `--primary`, `--muted-foreground`…), os tokens de status (`--success`, `--warning`, `--danger`, `--info`) e os de marca `--tg-brand-*`. O bloco `@theme inline` expõe tudo como utilitário Tailwind (`bg-tg-brand-blue`, `text-tg-brand-text`, `bg-success`).
+- `--tg-brand-blue` é **superfície** (cabeçalho, botão, selo); `--tg-brand-text` é **cor de texto**. Uma cor que funciona atrás de texto branco não funciona como texto sobre fundo claro: por isso são dois tokens. Os valores de contraste foram medidos na F6-06 e estão anotados nos comentários do arquivo; não troque um valor sem refazer a medição.
+- Outras variáveis globais úteis: `--tg-header-height`, `--tg-safe-area-bottom`, `--tg-toast-lift` (empurra o toast acima da `BottomNav`) e `--motion-duration-*` / `--motion-ease-*`.
+- Sem CSS Modules e sem CSS-in-JS. O `prettier-plugin-tailwindcss` ordena as classes.
+- Ícones **só** de `lucide-react` (regra ESLint `no-restricted-imports` bloqueia `react-icons`).
+
+---
+
+## 3. Camada de acesso à API
+
+### 3.1 Um arquivo por domínio, escrito à mão
+
+Cada domínio tem `src/lib/api/<domínio>.ts` com **o DTO do backend e as funções de chamada**: `arenas.ts`, `quadras.ts`, `cameras.ts`, `replays.ts`, `patrocinadores.ts`, `metrics.ts`, `manager-requests.ts`, `me.ts`, `auth.ts`. Cada função tem a mesma forma:
+
+```ts
+export function listPatrocinadores() {
+  if (env.VITE_USE_MOCKS) return mocks.listPatrocinadores()
+  return customInstance<ListPatrocinadoresResponse>({
+    url: '/sponsors',
+    method: 'GET',
+  })
+}
+```
+
+A leitura é centralizada em `src/lib/api/queries.ts` (hooks `useQuery`/`useMutation` e `queryKeys`); a conversão DTO → domínio em `src/lib/api/mappers.ts`; os tipos de domínio em `src/lib/types.ts`.
+
+### 3.2 O orval está configurado e **nunca gerou código**
+
+`orval.config.ts` e o script `npm run api:generate` existem, mas **não há** `src/lib/api/endpoints.ts` nem `src/lib/api/model/`. Tudo na camada de API é manual. A dependência e a config ficam mantidas de propósito; decidir o futuro delas é assunto de outra issue.
+
+- **Não escreva código assumindo que esses arquivos existem** e **não rode `api:generate` esperando que ele "complete" a camada**: ele escreveria em `endpoints.ts`/`model/`, que nada importa.
+- O que sobrevive do desenho do orval: o nome `customInstance` e os tipos `ErrorType`/`BodyType` no mutator, que ele exigiria.
+
+### 3.3 O mutator único: `src/lib/api/mutator/axios-instance.ts`
+
+É o ponto único de baseURL, prefixo, cookie e interceptors.
+
+- **`axiosInstance`**: `Axios.create({ baseURL, withCredentials: true })`. `withCredentials` leva o cookie de sessão em toda chamada (4.1). `baseURL` vem de `VITE_API_URL` **sem** o `/api` final: o front controla o prefixo.
+- **Interceptor de request**: prefixa `/api` em toda `url` relativa. Por isso as funções de domínio escrevem `url: '/replays'`, nunca `/api/replays`.
+- **Interceptor de resposta** (a única lógica global de erro HTTP):
+  - **401** fora de `/api/auth/*` → `expireSession()` (4.5). Em `/api/auth/*` o 401 significa "credencial inválida", não "sessão expirada".
+  - **403** fora de `/api/me` → `showForbidden()`, que abre o `ForbiddenDialog` global. A falha em `/me` é apresentada pelo `RequireRole`.
+- **`customInstance<T>(config, options?)`**: wrapper que devolve `data` direto e anexa `cancel()` à promise.
+- Em dev, o `vite.config.ts` faz proxy de `/api` para `http://127.0.0.1:3000` (`API_PROXY_TARGET` troca o alvo). `VITE_API_URL` só é obrigatória em `staging`/`production`; o `src/env.ts` derruba o boot se faltar.
+
+> As rotas `/auth/*` em `src/lib/api/auth.ts` usam `axiosInstance` diretamente em vez de `customInstance`. É a mesma instância (mesmos interceptors); só não ganham o `cancel()`. As demais usam `customInstance`.
+
+### 3.4 Toggle mock/real por domínio
+
+`VITE_USE_MOCKS` é lido em `src/env.ts`: **sem a variável, o valor é `true`** (só a string literal `"false"` desliga). Cada função de `src/lib/api/<domínio>.ts` começa com `if (env.VITE_USE_MOCKS) return mocks.fn(...)`. Os mocks ficam em `src/lib/api/mocks/<domínio>.ts`, devolvem **o mesmo envelope do backend** (`{ data }`, `{ data, pagination }` ou nada, conforme a rota), com 400 ms de atraso artificial, e partem dos dados-semente de `src/lib/mocks.ts`.
+
+| Modo | Como rodar                                                                                                                                                                                                 |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mock | **sem `.env`** (ou `VITE_USE_MOCKS=true`), `npm run dev`. Não precisa de backend. Em mock, o perfil sai do e-mail digitado no login: `adm…` → ADM, `cli…` → CLI, qualquer outro → USR                      |
+| Real | `cp .env.example .env` (o exemplo já traz `VITE_USE_MOCKS="false"` e `VITE_API_URL="/api"`), backend em `:3000`, front **na porta 5173** (o backend só confia nessa origem) e contas de seed (`AGENTS.md`) |
+
+Detalhes que enganam:
+
+- Os mocks **mutam estado em memória** (`let rows = …`), então a exclusão "persiste" até recarregar a página. `deleteQuadra` do mock replica o cascade do banco (`removeCamerasOfQuadra`, `unlinkQuadra`).
+- Para medir layout, contraste ou `scrollWidth`, use mock: não gasta a cota de 100 req/min por IP do backend.
+- **Todo mock novo deve espelhar a semântica da rota real** (filtro `ILIKE`, paginação, 404 em recurso indisponível), não só o formato. Os de `replays` e `arenas` mostram como: reaproveitam `paginateInMemory`.
+- Mock de sessão tem caminho próprio (4.7).
+
+### 3.5 DTO × domínio e a regra de idioma
+
+- **O DTO espelha o JSON do backend campo a campo**, no idioma em que ele vier. **O domínio (`src/lib/types.ts`) é pt-BR.** **O mapper é o único lugar onde se traduz.**
+- Na prática o backend **não é uniforme**, então o DTO também não é:
+
+| Rota                                 | DTO (campos)                                                                                                                | Domínio                                                                | Mapper                           |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | -------------------------------- |
+| `/sponsors`                          | **inglês**: `name`, `imageUrl`, `duration`, `value`, `courtIds`                                                             | `PatrocinadorView`: `nome`, `fotoUrl`, `duracao`, `valor`, `quadraIds` | `toPatrocinador`                 |
+| `/replays`                           | **inglês**: `courtId`, `downloadUrl`, `recordingDate`, `recordingTime`, `createdAt`, `courtName`, `arenaName`, `sponsors[]` | `ReplayView` (`court.nome`, `recordedAt`, `arquivoUrl`…)               | `toReplayView` + `toSponsorView` |
+| `/replays/:id`                       | **inglês**, **formato diferente da lista**: `court {id,name}`, `recordedAt`, `videoUrl`, `expiresAt`                        | `ReplayDetailView`                                                     | `toReplayDetailView`             |
+| `/courts`                            | **pt-BR**: `nome`, `arenaId`, `disponivel`                                                                                  | `Quadra`                                                               | `toQuadra` (identidade)          |
+| `/arenas`                            | **pt-BR**: `nome`, `cidade`, `endereco`, `clienteId`, `fotoUrl`                                                             | `Arena`                                                                | `toArena` (identidade)           |
+| `/cameras`                           | **pt-BR**: `quadraId`, `identificador`, `status`                                                                            | `Camera`                                                               | `toCamera` (normaliza `status`)  |
+| `/me`, métricas, `/manager-requests` | **inglês** (`role`, `activeUsers`, `courtQuantity`…)                                                                        | usados direto, sem mapper                                              | —                                |
+
+- **"Quadra" é `courts` na rota.** A URL e os parâmetros (`courtId`, `courtName`, `/courts`) são em inglês; o domínio e a tela dizem "quadra". `QuadraDto` carrega campos em pt-BR mesmo vindo de `/courts`.
+- **O mapper identidade existe de propósito** (`toArena`, `toQuadra`): se o backend mudar um campo, o conserto é uma linha no mapper e não uma caça nas telas. Não o remova.
+- Ao tocar um DTO, **leia a resposta real** (ou o schema da rota no backend). O PR #116 corrigiu um `PatrocinadorDto` que estava inteiramente errado: só `id` casava com o backend e a tela mostraria zeros.
+- Olhe os vizinhos antes de nomear um campo de domínio. `ReplayView` mistura (`recordedAt` em inglês, `arquivoUrl` em pt) por herança; não "conserte" isso de passagem.
+
+### 3.6 Envelopes de resposta
+
+Não há um envelope único; cada função declara o seu tipo de resposta:
+
+| Forma                       | Rotas                                                                                                   |
+| --------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `{ data: T[] }`             | `/courts`, `/cameras`, `/sponsors`                                                                      |
+| `{ data: T }`               | `/me`, `/replays/:id`, `/replays/:id/download`                                                          |
+| `{ data: T[], pagination }` | `GET /replays`, `GET /arenas` (**as únicas paginadas**)                                                 |
+| sem envelope                | `/admin/metrics`, `/manager/metrics`, `/auth/*`, `POST /manager-requests`, e `{ message }` dos `DELETE` |
+
+O envelope fica **no cache do TanStack Query**; o `select` do hook aplica o mapper. Isso importa na exclusão otimista (3.10).
+
+### 3.7 Paginação (`src/lib/api/pagination.ts`)
+
+- `PaginationDto { total, totalPages, currentPage, limit }` e `PaginatedResponse<T> = { data, pagination }`.
+- `GET /replays` e `GET /arenas` **paginam no servidor**, com `limit=10` por padrão no backend. **Quem não manda `page`/`limit` recebe só 10 itens, em silêncio**; foi o defeito que a F5-15 corrigiu. `GET /courts` **não** é paginado.
+- `compactParams(params)` **nunca manda chave vazia**: a querystring do backend é `.strict()` (parâmetro desconhecido devolve 400) e `city=` seria um filtro vazio de verdade. Faz `trim`, descarta `undefined`/`null`/string vazia e serializa boolean como `'true'`/`'false'`. **Toda função de listagem com parâmetros passa por ela.**
+- `paginateInMemory(items, {page, limit})` é a gêmea dos mocks: mesma conta de página que a API.
+- Parâmetros hoje: `replays` → `page, limit, courtId, city, courtName, date` (`YYYY-MM-DD`); `arenas` → `page, limit, cidade, q`; `courts` → `arenaId, disponivel`.
+  - O `time` do backend casa o **minuto exato**, enquanto a UI filtra faixas de 1 h; por isso `time` **não é enviado** e a faixa é aplicada no cliente (`replays.tsx`).
+- No cliente há **dois mecanismos**, escolhidos pela tela:
+  - **Páginas numeradas** — `usePagination` em `src/lib/pagination.ts`. Com `totalPages` vindo da API ele não fatia `items`; `totalPages: null` significa "modo servidor, ainda desconhecido" e evita limitar a página (e reescrever a URL) antes da primeira resposta. `useRequestedPage` lê a página da URL antes de existir `totalPages`, para montar a requisição. Usado em arenas e quadras.
+  - **Scroll infinito** — `useServerInfiniteList` em `src/lib/infinite-list.ts` (`useInfiniteQuery`, `getNextPageParam` lido de `pagination`, `INFINITE_PAGE_SIZE = 6`). Usado por `useReplaysInfinite`. Os antigos `useClientInfiniteList` e `clientPageSlice` **foram removidos**.
+- `useDebouncedValue` (`src/lib/use-debounced-value.ts`, 300 ms) atrasa **só a requisição**; o input e a URL seguem ao vivo.
+
+### 3.8 `queryKeys`: fábrica × prefixo de invalidação
+
+Esta é a parte que mais confunde. `queryKeys` (em `queries.ts`) mistura dois tipos de entrada:
+
+```ts
+// prefixes: match every variant under them (invalidation, removal)
+arenas: ['arenas'], quadras: ['quadras'], replays: ['replays'],
+// factories: one cache entry per parameter combination (reading)
+arenaList: (params) => ['arenas', 'list', params],
+quadraList: (params) => ['quadras', 'list', params],
+replayList: (params) => ['replays', 'list', params],
+replaysInfinite: (filters) => ['replays', 'infinite', filters],
+replay: (id) => ['replays', 'detail', id],
+// fixed keys, no params
+arenasAll: ['arenas', 'all'], replayFeatured: ['replays', 'featured'],
+```
+
+Regra de uso:
+
+| Operação                               | Qual chave                          | Por quê                                                                                                       |
+| -------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| **Ler** (`useQuery`)                   | a **fábrica**, com os parâmetros    | cada combinação de filtro/página tem cache próprio; trocar filtro não mostra dado do outro                    |
+| **Invalidar** (`invalidateQueries`)    | o **prefixo** (`queryKeys.replays`) | casa por prefixo: pega lista, infinita, detalhe e destaque de uma vez                                         |
+| **Remover/atualizar linha** (otimista) | o **prefixo**, com `getQueriesData` | `setQueryData` casa chave **exata**: escrever em `['quadras']` não toca `['quadras','list',params]`           |
+| **Defaults** (`setQueryDefaults`)      | o **prefixo**                       | `react-query.ts` aplica `retry: 1` a `arenas`, `quadras`, `replays` (listas do fluxo principal falham rápido) |
+
+Consequências:
+
+- **A chave tem de carregar todo parâmetro que muda o que a API devolve.** Esquecer um faz duas telas dividirem um cache que não deveriam.
+- **Entradas sob o mesmo prefixo têm formas diferentes**: lista `{ data, pagination }`, infinita `{ pages, pageParams }`, detalhe `{ data: {...} }`. Quem varre um prefixo precisa tolerar isso (3.10 faz).
+- Coleções sem filtro nem paginação (`cameras`, `patrocinadores`, métricas) usam **chave fixa** e o prefixo e a chave completa coincidem.
+- **Prefixo × fábrica já causou um defeito real**: a F5-15 trocou a chave das quadras para `['quadras','list',params]` enquanto a FM-08 escrevia com `setQueryData(['quadras'])`. As duas branches passaram no CI isoladas; depois do merge a linha não saía da tela, "Desfazer" virava no-op e o `DELETE` partia mesmo assim. Conflito semântico não aparece como conflito de texto: por isso o `AGENTS.md` manda juntar as branches e rodar o build antes de mergear um lote.
+
+Padrões do `QueryClient` (`src/lib/react-query.ts`): `staleTime` 5 min, `gcTime` 10 min, `refetchOnWindowFocus: false`, **`refetchOnMount: false`**. O último explica por que uma tela remontada não "atualiza sozinha": depois de uma mutação, **invalide explicitamente**. `retry` é `retryUpTo(3)` nas queries e `retryUpTo(1)` nas mutations; **erro 4xx nunca é repetido** (atrasaria o tratamento de 401/403 e reenviaria mutation recusada).
+
+### 3.9 Listas auxiliares, e a limitação que não é padrão a imitar
+
+`useAllArenas` / `listAllArenas` (`src/lib/api/arenas.ts`) **percorrem as páginas de 100 em 100, com teto de 5 páginas (500 arenas)** e um `console.warn` se estourar. Existem porque **não há `GET /cities`** e **`/courts` não devolve o nome da arena**: opções de cidade, o join quadra → arena e as sugestões de busca precisam de todas as arenas.
+
+- Isto é uma **limitação conhecida, não um padrão**. O conserto de verdade é uma rota de cidades no backend (B-11). Não crie um segundo "baixa tudo" em outra lista: o teto de 5 é a barreira de segurança, e ele trunca em silêncio acima de 500.
+- Pelo mesmo motivo `citiesFromArenas` deriva as cidades das arenas; "quando o endpoint existir, só esta função muda".
+
+### 3.10 Exclusão otimista: `src/lib/use-deferred-delete.ts`
+
+Padrão do Gmail. Não existe rota para **recriar** quadra, câmera ou patrocinador, então um `DELETE` imediato faria "Desfazer" desfazer só a tela. Por isso:
+
+1. A linha **sai do cache na hora** e o toast "Desfazer" aparece. **Nenhuma requisição saiu.**
+2. "Desfazer" (janela `UNDO_WINDOW_MS = 5000`) cancela o timer e devolve a linha. Nada foi enviado.
+3. Fechada a janela, o `DELETE` parte. Sucesso → invalida o que o banco leva junto no cascade. Falha → a linha volta e a mensagem do servidor aparece (ex.: o 409 de quadra com replays); em **403** só a linha volta, porque o modal global já explicou.
+4. **Sair da tela dentro da janela dispara a exclusão** em vez de cancelar: o usuário pediu, descartar em silêncio seria pior. Por isso o estado pendente vive num `Map` **em escopo de módulo**, que sobrevive ao desmonte, e o cleanup do hook faz o _flush_.
+5. A remoção casa **por prefixo** (`getQueriesData`) e guarda `{ queryKey, item, index }` de **cada** entrada em que a linha estava, para restaurar em cada uma. Só mexe em entradas com forma `{ data: [...] }` (`isListCache`); detalhe e infinita ficam intactas. Restaura **só a linha**, não um snapshot da lista, para não ressuscitar outra exclusão ainda pendente.
+6. Se **nenhum** cache tinha a linha, o `schedule` **aborta** (sem timer, sem toast de desfazer, `console.error` + toast de erro): chave que não casa vira erro visível, não exclusão silenciosa.
+
+`useDeleteQuadra`, `useDeleteCamera` e `useDeletePatrocinador` em `queries.ts` são wrappers finos: informam `kind`, `listKey` (**prefixo**), `request` e `invalidate`. `useDeleteQuadra` invalida também câmeras, patrocinadores e replays, por causa do cascade. A tela chama `deleteX.schedule(id, { deletedMessage, failedMessage })` e fecha o diálogo.
+
+Limites: fechar a aba ou recarregar dentro dos 5 s **perde a exclusão em silêncio** (só a navegação interna faz _flush_); e o "X" do toast não confirma nem cancela, o `DELETE` sai ao fim da janela sem o "Desfazer".
+
+### 3.11 Erros: de falha técnica para mensagem de tela
+
+`src/lib/errors.ts` concentra a tradução, e **a tela nunca mostra texto cru do backend ou da biblioteca**:
+
+| Função                                                                                | Quando usar                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getApiErrorMessage(error, fallback)`                                                 | falha de `axios` (queries e mutations). 401 → "sessão expirou"; 403 → permissão; sem resposta → rede; **5xx → texto neutro, nunca `data.message`**; senão a mensagem do backend ou o `fallback`. Erro que **não** é de axios só chega à tela se for `UserFacingError`; do contrário vai para o console e a tela mostra o `fallback` |
+| `toApiAuthError(error, fallback)`                                                     | falha de axios em `/auth/*` (login, cadastro, recuperação); devolve `AuthRequestError` com o `field` do formulário a destacar                                                                                                                                                                                                       |
+| `getAuthErrorMessage` / `toAuthRequestError`                                          | falha do `authClient` (better-auth), mesmo mapa de códigos                                                                                                                                                                                                                                                                          |
+| `isForbiddenError`, `isSessionExpiredError`, `isClientError`, `isUnauthorizedFailure` | predicados; o último é a base da regra de sessão (4.3)                                                                                                                                                                                                                                                                              |
+| `UserFacingError`                                                                     | para o mock (e o código) lançar uma mensagem que **pode** ir à tela                                                                                                                                                                                                                                                                 |
+
+Padrão em `onError` de mutation: `if (isForbiddenError(error)) return` (o modal global já falou) e só então `form.setError('root', { message: getApiErrorMessage(error, 'Não foi possível …') })`.
