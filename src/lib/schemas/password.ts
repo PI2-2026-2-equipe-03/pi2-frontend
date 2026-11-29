@@ -14,9 +14,18 @@ export const passwordNumberRegex = /[0-9]/
 // \s stays out of the class: the server does not take space as a symbol
 export const passwordSpecialRegex = /[^A-Za-z0-9\s]/
 
-// single source of truth for the policy: every new-password field reuses it
+export const PASSWORDS_MISMATCH_MESSAGE =
+  'As senhas não são iguais. Digite a mesma nos dois campos'
+// the confirmation field is shared by sign-up and reset
+export const confirmPasswordField = z
+  .string()
+  .min(1, 'Digite a senha de novo para confirmar')
+
+// single source of truth for the policy: every new-password field reuses it.
+// the empty case says what to do; the checklist under the field lists the rules
 export const passwordField = z
   .string()
+  .min(1, 'Informe uma senha com pelo menos 8 caracteres')
   .min(
     PASSWORD_MIN_LENGTH,
     `A senha deve ter pelo menos ${PASSWORD_MIN_LENGTH} caracteres`,
