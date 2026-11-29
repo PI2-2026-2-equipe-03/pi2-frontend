@@ -177,6 +177,14 @@ export function getApiErrorMessage(error: unknown, fallback: string): string {
   return fallback
 }
 
+// better-auth reports transport failures without a status, so only a real 401
+// means "signed out"; 429, 5xx, 403 and network errors mean "could not tell"
+export function isUnauthorizedFailure(
+  failure: AuthFailure | null | undefined,
+): boolean {
+  return failure?.status === 401
+}
+
 export function isForbiddenError(error: unknown): boolean {
   return Axios.isAxiosError(error) && error.response?.status === 403
 }
