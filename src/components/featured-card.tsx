@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 
 import { ReplayExpiry } from '@/components/replay-expiry'
 import { ReplayThumb } from '@/components/replay-thumb'
+import { Skeleton } from '@/components/ui/skeleton'
 import { resolveMediaUrl } from '@/lib/api/mappers'
 import { motionTokens } from '@/lib/motion'
 import type { ReplayView } from '@/lib/types'
@@ -78,5 +79,16 @@ export function FeaturedCard({ replay }: FeaturedCardProps) {
         </div>
       </div>
     </motion.article>
+  )
+}
+
+// same aspect ratios as the card: the home asks for the highlight apart from
+// the arenas, and without a placeholder it pushed the whole list down on arrival
+export function FeaturedCardSkeleton() {
+  return (
+    <Skeleton
+      aria-hidden
+      className="aspect-[4/3] rounded-2xl md:aspect-[21/9]"
+    />
   )
 }

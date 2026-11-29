@@ -76,11 +76,24 @@ export function ReplayDetail() {
       {isLoading ? (
         <Card className={CARD}>
           <Skeleton className="aspect-video w-full rounded-none lg:aspect-auto lg:size-full" />
-          <div className="space-y-3 p-5 md:p-6">
-            <Skeleton className="h-6 w-2/3" />
-            <Skeleton className="h-4 w-1/2" />
-            <Skeleton className="h-4 w-1/3" />
-            <Skeleton className="h-10 w-40" />
+          {/* same column as the loaded card: title line box, two meta rows and
+              the two stacked buttons, so the details do not grow on arrival */}
+          <div className="flex min-h-0 flex-col gap-4 p-5 md:p-6">
+            <div className="flex h-[calc(clamp(1.25rem,2.5vw,1.75rem)*1.25)] items-center">
+              <Skeleton className="h-5 w-2/3" />
+            </div>
+            <div className="grid gap-2">
+              <div className="flex h-5 items-center">
+                <Skeleton className="h-3.5 w-1/3" />
+              </div>
+              <div className="flex h-5 items-center">
+                <Skeleton className="h-3.5 w-1/2" />
+              </div>
+            </div>
+            <div className="flex flex-col gap-2 lg:mt-auto">
+              <Skeleton className="h-touch-min dense:h-9 w-full" />
+              <Skeleton className="h-touch-min dense:h-9 w-full" />
+            </div>
           </div>
         </Card>
       ) : isError ? (

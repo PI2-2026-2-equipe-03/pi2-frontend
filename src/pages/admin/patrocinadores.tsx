@@ -132,7 +132,11 @@ export function AdminPatrocinadores() {
       />
 
       {patrocinadoresQuery.isPending ? (
-        <TableSkeleton columns={5} />
+        <TableSkeleton
+          columns={5}
+          mobileFooter="chips"
+          rowClassName="h-[3.5625rem]"
+        />
       ) : patrocinadoresQuery.isError ? (
         <QueryErrorState
           title="Não foi possível carregar os patrocinadores"

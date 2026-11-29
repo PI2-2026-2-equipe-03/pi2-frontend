@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useHaptics } from '@/lib/haptics'
 import { cn } from '@/lib/utils'
 
@@ -107,6 +108,27 @@ export function HourChips({
           )
         })}
       </ul>
+    </div>
+  )
+}
+
+// the row arrives only after the list does, since the hours come from the
+// replays. on a phone it is always one scrolling row (76px, exact); from md up
+// it wraps, so the real height follows how many hours have a recording
+export function HourChipsSkeleton() {
+  return (
+    <div aria-hidden className="flex min-w-0 flex-col gap-2">
+      <div className="flex h-5 items-center">
+        <Skeleton className="h-3.5 w-32" />
+      </div>
+      <div className="-mx-1 flex gap-2 overflow-hidden px-1 pb-1 md:pb-0">
+        {Array.from({ length: 6 }, (_, index) => (
+          <Skeleton
+            key={index}
+            className="h-touch-min w-20 shrink-0 rounded-full"
+          />
+        ))}
+      </div>
     </div>
   )
 }

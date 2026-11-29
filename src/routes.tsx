@@ -39,6 +39,7 @@ const Arenas = lazyFrom(appArea, 'Arenas')
 const Quadras = lazyFrom(appArea, 'Quadras')
 const Perfil = lazyFrom(appArea, 'Perfil')
 const SolicitarGestor = lazyFrom(appArea, 'SolicitarGestor')
+const SolicitarGestorSkeleton = lazyFrom(appArea, 'SolicitarGestorSkeleton')
 
 const AdminLayout = lazyFrom(adminArea, 'AdminLayout')
 const Dashboard = lazyFrom(adminArea, 'Dashboard')
@@ -100,7 +101,10 @@ export const router = createBrowserRouter([
             path: 'solicitar-gestor',
             handle: { hideBottomNav: true } satisfies RouteHandle,
             element: (
-              <RequireRole roles={['USR']}>
+              <RequireRole
+                roles={['USR']}
+                fallback={<SolicitarGestorSkeleton />}
+              >
                 <SolicitarGestor />
               </RequireRole>
             ),

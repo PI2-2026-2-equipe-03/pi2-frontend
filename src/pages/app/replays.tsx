@@ -35,7 +35,7 @@ import { createCourtSuggestions } from '@/lib/search'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { useScrollRestoration } from '@/lib/use-scroll-restoration'
 
-import { HourChips } from './components/hour-chips'
+import { HourChips, HourChipsSkeleton } from './components/hour-chips'
 import { ReplayCard } from './components/replay-card'
 import { ReplayCardSkeleton } from './components/replay-card-skeleton'
 
@@ -281,7 +281,9 @@ export function Replays() {
           ]}
         />
 
-        {!isLoading && !isError ? (
+        {isLoading ? (
+          <HourChipsSkeleton />
+        ) : !isError ? (
           <HourChips
             availableHours={hourOptions}
             value={hour === HOUR_ANY ? null : hour}

@@ -5,10 +5,11 @@ import { useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { EmptyState } from '@/components/empty-state'
-import { FeaturedCard } from '@/components/featured-card'
+import { FeaturedCard, FeaturedCardSkeleton } from '@/components/featured-card'
 import { QueryErrorState } from '@/components/query-error-state'
 import { SearchCombobox } from '@/components/search-combobox'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import {
   citiesFromArenas,
   useAllArenas,
@@ -131,7 +132,20 @@ export function Home() {
             emptyMessage="Nenhuma arena encontrada."
             size="hero"
           />
-          {cities.length > 0 ? (
+          {arenasQuery.isPending ? (
+            // the pills arrive with the arenas and push the page down by a row
+            // or two: hold their place
+            <ul
+              aria-hidden
+              className="mt-3 flex flex-wrap justify-center gap-2"
+            >
+              {Array.from({ length: 4 }, (_, index) => (
+                <li key={index}>
+                  <Skeleton className="h-touch-min w-28 rounded-full" />
+                </li>
+              ))}
+            </ul>
+          ) : cities.length > 0 ? (
             <ul
               aria-label="Cidades"
               className="mt-3 flex flex-wrap justify-center gap-2"
@@ -157,7 +171,9 @@ export function Home() {
 
       {hasQuery ? null : <HowItWorks />}
 
-      {hasQuery ? null : featuredReplay ? (
+      {hasQuery ? null : featuredQuery.isPending ? (
+        <FeaturedCardSkeleton />
+      ) : featuredReplay ? (
         <FeaturedCard replay={featuredReplay} />
       ) : null}
 
