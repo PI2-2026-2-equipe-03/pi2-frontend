@@ -25,13 +25,23 @@ export const queryClient = new QueryClient({
   },
 })
 
-// the lists of the main flow fail fast: with the default 3 retries (1s + 2s +
-// 4s of backoff) an API error took 11s to show up behind a skeleton. one retry
-// still absorbs a blip and the error state has its own "tentar novamente".
-// still goes through retryUpTo, so a 4xx is never retried.
-const FLOW_LIST_RETRIES = 1
-for (const queryKey of [['arenas'], ['quadras'], ['replays']]) {
+// every screen read fails fast: with the default 3 retries (1s + 2s + 4s of
+// backoff) an API error took 11s to show up behind a skeleton, and /me, the
+// metrics, sponsors and cameras were still at ~9s. one retry still absorbs a
+// blip and the error state has its own "tentar novamente". still goes through
+// retryUpTo, so a 4xx is never retried.
+const SCREEN_READ_RETRIES = 1
+const SCREEN_READ_KEYS = [
+  ['arenas'],
+  ['quadras'],
+  ['replays'],
+  ['me'],
+  ['cameras'],
+  ['patrocinadores'],
+  ['metrics'],
+]
+for (const queryKey of SCREEN_READ_KEYS) {
   queryClient.setQueryDefaults(queryKey, {
-    retry: retryUpTo(FLOW_LIST_RETRIES),
+    retry: retryUpTo(SCREEN_READ_RETRIES),
   })
 }

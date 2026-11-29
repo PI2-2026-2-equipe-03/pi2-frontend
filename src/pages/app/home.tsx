@@ -1,11 +1,12 @@
 import { motion } from 'framer-motion'
-import { RefreshCw, Video } from 'lucide-react'
+import { Video } from 'lucide-react'
 import { useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { EmptyState } from '@/components/empty-state'
 import { FeaturedCard } from '@/components/featured-card'
+import { QueryErrorState } from '@/components/query-error-state'
 import { SearchCombobox } from '@/components/search-combobox'
 import { Button } from '@/components/ui/button'
 import {
@@ -17,7 +18,6 @@ import {
 import { motionTokens } from '@/lib/motion'
 import type { Suggestion } from '@/lib/search'
 import { createArenaSuggestions, suggestArenas } from '@/lib/search'
-import { cn } from '@/lib/utils'
 
 import { ArenaCard } from './components/arena-card'
 import { ArenaCardSkeleton } from './components/arena-card-skeleton'
@@ -186,29 +186,15 @@ export function Home() {
             ))}
           </ul>
         ) : hasLoadError ? (
-          <EmptyState
-            ilustracao="sem-conexao"
+          <QueryErrorState
             title="Não foi possível carregar as arenas"
-            description="Confira se a API está no ar e tente novamente."
-            action={
-              <Button
-                variant="brandOutline"
-                onClick={() => {
-                  void arenasQuery.refetch()
-                  void quadrasQuery.refetch()
-                }}
-                disabled={arenasQuery.isRefetching}
-                aria-busy={arenasQuery.isRefetching}
-              >
-                <RefreshCw
-                  className={cn(
-                    'size-4 md:size-5',
-                    arenasQuery.isRefetching && 'animate-spin',
-                  )}
-                />
-                Tentar novamente
-              </Button>
-            }
+            error={arenasQuery.error ?? quadrasQuery.error}
+            onRetry={() => {
+              // only what failed: the other query is already in cache
+              if (arenasQuery.isError) void arenasQuery.refetch()
+              if (quadrasQuery.isError) void quadrasQuery.refetch()
+            }}
+            isRetrying={arenasQuery.isFetching || quadrasQuery.isFetching}
           />
         ) : arenas.length === 0 ? (
           <EmptyState

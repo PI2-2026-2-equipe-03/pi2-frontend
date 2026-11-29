@@ -156,9 +156,12 @@ export function Arenas() {
             Explore locais parceiros e abra as quadras.
           </p>
         </div>
-        <Badge variant="outline" className="tabular-nums">
-          {matchingCount} de {Math.max(arenas.length, matchingCount)}
-        </Badge>
+        {/* a count before the answer lands reads "0 de 0", as if empty */}
+        {isLoading || isError ? null : (
+          <Badge variant="outline" className="tabular-nums">
+            {matchingCount} de {Math.max(arenas.length, matchingCount)}
+          </Badge>
+        )}
       </header>
 
       <ListingToolbar

@@ -5,12 +5,12 @@ import {
   Download,
   Loader2,
   MapPin,
-  RefreshCw,
   Share2,
 } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 
 import { EmptyState } from '@/components/empty-state'
+import { QueryErrorState } from '@/components/query-error-state'
 import { ReplayExpiry } from '@/components/replay-expiry'
 import { ReplayPlayer } from '@/components/replay-player'
 import { Button } from '@/components/ui/button'
@@ -20,7 +20,6 @@ import { resolveMediaUrl } from '@/lib/api/mappers'
 import { useReplay } from '@/lib/api/queries'
 import { shareReplay } from '@/lib/share-replay'
 import { useReplayDownload } from '@/lib/use-replay-download'
-import { cn } from '@/lib/utils'
 
 const dateFormatter = new Intl.DateTimeFormat('pt-BR', {
   day: '2-digit',
@@ -86,26 +85,11 @@ export function ReplayDetail() {
         </Card>
       ) : isError ? (
         <div className="grid min-h-0 flex-1 place-content-center">
-          <EmptyState
-            ilustracao="sem-conexao"
+          <QueryErrorState
             title="Não foi possível carregar o replay"
-            description="Confira se a API está no ar e tente novamente."
-            action={
-              <Button
-                variant="brandOutline"
-                onClick={() => void replayQuery.refetch()}
-                disabled={replayQuery.isRefetching}
-                aria-busy={replayQuery.isRefetching}
-              >
-                <RefreshCw
-                  className={cn(
-                    'size-4 md:size-5',
-                    replayQuery.isRefetching && 'animate-spin',
-                  )}
-                />
-                Tentar novamente
-              </Button>
-            }
+            error={replayQuery.error}
+            onRetry={() => void replayQuery.refetch()}
+            isRetrying={replayQuery.isFetching}
           />
         </div>
       ) : notFound ? (
