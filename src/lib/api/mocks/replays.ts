@@ -1,4 +1,16 @@
-import type { CreateReplayBody, CreateReplayResponse,ReplayDownloadDto, ReplayDto } from '@/lib/api/replays'
+import { AxiosError, type AxiosResponse } from 'axios'
+
+import { paginateInMemory } from '@/lib/api/pagination'
+import type {
+  CreateReplayBody,
+  CreateReplayResponse,
+  ListReplaysParams,
+  ListReplaysResponse,
+  ReplayDetailDto,
+  ReplayDownloadDto,
+  ReplayDto,
+} from '@/lib/api/replays'
+import { localDateKey } from '@/lib/dates'
 import { UserFacingError } from '@/lib/errors'
 import { REPLAY_VIEWS } from '@/lib/mocks'
 
@@ -10,8 +22,16 @@ function delay() {
 
 function toReplayDto(view: (typeof REPLAY_VIEWS)[number]): ReplayDto {
   const recorded = new Date(view.recordedAt)
-  const date = recorded.toISOString().slice(0, 10)
-  const time = recorded.toISOString().slice(11, 19)
+  // wall-clock in local time, like the real columns: the day the filter sends
+  // (localDateKey of the chosen day) is the day recordingDate carries
+  const date = localDateKey(recorded)
+  const time = [
+    recorded.getHours(),
+    recorded.getMinutes(),
+    recorded.getSeconds(),
+  ]
+    .map((part) => String(part).padStart(2, '0'))
+    .join(':')
   return {
     id: view.id,
     courtId: view.court.id,
@@ -39,9 +59,75 @@ function toReplayDto(view: (typeof REPLAY_VIEWS)[number]): ReplayDto {
   }
 }
 
-export async function listReplays() {
+function normalize(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+}
+
+// same semantics as the route: ILIKE contains on city and court name, exact
+// match on the day, newest first
+export async function listReplays({
+  page,
+  limit,
+  courtId,
+  city,
+  courtName,
+  date,
+}: ListReplaysParams): Promise<ListReplaysResponse> {
   await delay()
-  return { data: REPLAY_VIEWS.map(toReplayDto) }
+  const cityTerm = city ? normalize(city.trim()) : ''
+  const courtTerm = courtName ? normalize(courtName.trim()) : ''
+  const rows = REPLAY_VIEWS.map(toReplayDto)
+    .filter(
+      (dto) =>
+        (!courtId || dto.courtId === courtId) &&
+        (!cityTerm || normalize(dto.city ?? '').includes(cityTerm)) &&
+        (!courtTerm || normalize(dto.courtName ?? '').includes(courtTerm)) &&
+        (!date || dto.recordingDate === date),
+    )
+    .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
+  return paginateInMemory(rows, { page, limit })
+}
+
+// the real route answers 404 for anything not available or already expired
+function notFound(): AxiosError {
+  return new AxiosError(
+    'Request failed with status code 404',
+    'ERR_BAD_REQUEST',
+    undefined,
+    undefined,
+    {
+      status: 404,
+      statusText: 'Not Found',
+      data: { message: 'Replay não encontrado' },
+      headers: {},
+      config: {} as AxiosResponse['config'],
+    },
+  )
+}
+
+export async function getReplay(
+  id: string,
+): Promise<{ data: ReplayDetailDto }> {
+  await delay()
+  const view = REPLAY_VIEWS.find((r) => r.id === id)
+  const expired = view?.expiresAt
+    ? new Date(view.expiresAt).getTime() <= Date.now()
+    : false
+  if (!view || view.status !== 'available' || expired) throw notFound()
+  return {
+    data: {
+      id: view.id,
+      court: { id: view.court.id, name: view.court.nome },
+      city: view.city,
+      recordedAt: view.recordedAt,
+      duration: view.duration,
+      videoUrl: view.arquivoUrl,
+      expiresAt: view.expiresAt,
+    },
+  }
 }
 
 export async function createReplay(

@@ -90,3 +90,15 @@ export type ReplayView = {
   arquivoUrl: string
   sponsor?: { id: Id; nome: string; fotoUrl: string }
 }
+
+// what GET /replays/:id returns, nothing more: the route projects neither the
+// arena nor a status (it only answers for available, unexpired replays)
+export type ReplayDetailView = {
+  id: Id
+  court: { id: Id; nome: string }
+  city: string
+  recordedAt: string
+  duration: number
+  expiresAt: string | null
+  arquivoUrl: string
+}

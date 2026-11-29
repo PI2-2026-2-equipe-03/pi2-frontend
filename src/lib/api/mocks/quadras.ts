@@ -1,6 +1,6 @@
 import { removeCamerasOfQuadra } from '@/lib/api/mocks/cameras'
 import { unlinkQuadra } from '@/lib/api/mocks/patrocinadores'
-import type { QuadraDto } from '@/lib/api/quadras'
+import type { ListQuadrasParams, QuadraDto } from '@/lib/api/quadras'
 import { UserFacingError } from '@/lib/errors'
 import { QUADRAS } from '@/lib/mocks'
 
@@ -13,9 +13,20 @@ function delay() {
 // cópia mutável: a exclusão precisa refletir na próxima listagem
 let rows: QuadraDto[] = QUADRAS.map((q) => ({ ...q }))
 
-export async function listQuadras(): Promise<{ data: QuadraDto[] }> {
+export async function listQuadras({
+  arenaId,
+  disponivel,
+}: ListQuadrasParams = {}): Promise<{ data: QuadraDto[] }> {
   await delay()
-  return { data: rows.map((q) => ({ ...q })) }
+  return {
+    data: rows
+      .filter(
+        (q) =>
+          (!arenaId || q.arenaId === arenaId) &&
+          (disponivel === undefined || q.disponivel === disponivel),
+      )
+      .map((q) => ({ ...q })),
+  }
 }
 
 export async function deleteQuadra(id: string): Promise<void> {

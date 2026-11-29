@@ -1,7 +1,16 @@
 // ponto único de leitura de cada domínio
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 
-import { listArenas } from '@/lib/api/arenas'
+import {
+  listAllArenas,
+  listArenas,
+  type ListArenasParams,
+} from '@/lib/api/arenas'
 import { deleteCamera, listCameras } from '@/lib/api/cameras'
 import {
   createManagerRequest,
@@ -10,35 +19,60 @@ import {
 import {
   toArena,
   toCamera,
-  toFeaturedReplayView,
   toPatrocinador,
   toQuadra,
+  toReplayDetailView,
   toReplayView,
 } from '@/lib/api/mappers'
 import { getMe } from '@/lib/api/me'
 import { getAdminMetrics, getManagerMetrics } from '@/lib/api/metrics'
+import type { PaginationDto } from '@/lib/api/pagination'
 import {
   deletePatrocinador,
   listPatrocinadores,
 } from '@/lib/api/patrocinadores'
-import { deleteQuadra, listQuadras } from '@/lib/api/quadras'
-import { listReplays } from '@/lib/api/replays'
+import {
+  deleteQuadra,
+  listQuadras,
+  type ListQuadrasParams,
+} from '@/lib/api/quadras'
+import {
+  getReplay,
+  listReplays,
+  type ListReplaysParams,
+  type ReplayDto,
+} from '@/lib/api/replays'
+import { INFINITE_PAGE_SIZE, useServerInfiniteList } from '@/lib/infinite-list'
 import type {
   Arena,
   Camera,
   Id,
   PatrocinadorView,
   Quadra,
+  ReplayDetailView,
   ReplayView,
 } from '@/lib/types'
 
+// `arenas`, `quadras` and `replays` stay as prefixes (invalidation hits every
+// variant); the factories below carry the params, so each filter and page
+// combination has its own cache entry
 export const queryKeys = {
   me: ['me'] as const,
   arenas: ['arenas'] as const,
+  arenaList: (params: ListArenasParams) => ['arenas', 'list', params] as const,
+  arenasAll: ['arenas', 'all'] as const,
   quadras: ['quadras'] as const,
+  quadraList: (params: ListQuadrasParams) =>
+    ['quadras', 'list', params] as const,
   cameras: ['cameras'] as const,
   patrocinadores: ['patrocinadores'] as const,
   replays: ['replays'] as const,
+  replayList: (params: ListReplaysParams) =>
+    ['replays', 'list', params] as const,
+  replaysInfinite: (params: ReplayFilters) =>
+    ['replays', 'infinite', params] as const,
+  replayFeatured: ['replays', 'featured'] as const,
+  replay: (id: string | undefined) => ['replays', 'detail', id] as const,
   adminMetrics: ['metrics', 'admin'] as const,
   managerMetrics: ['metrics', 'manager'] as const,
 }
@@ -52,18 +86,37 @@ export function useCurrentUser(enabled = true) {
   })
 }
 
-export function useArenas() {
+export type Page<T> = { items: T[]; pagination: PaginationDto }
+
+// one page of arenas. the lists that only need "all of them" (city options,
+// joins, suggestions) use useAllArenas instead
+export function useArenas(params: ListArenasParams, enabled = true) {
   return useQuery({
-    queryKey: queryKeys.arenas,
-    queryFn: listArenas,
-    select: (response): Arena[] => response.data.map(toArena),
+    queryKey: queryKeys.arenaList(params),
+    enabled,
+    queryFn: () => listArenas(params),
+    // keeps the previous page on screen while the next one loads
+    placeholderData: keepPreviousData,
+    select: (response): Page<Arena> => ({
+      items: response.data.map(toArena),
+      pagination: response.pagination,
+    }),
   })
 }
 
-export function useQuadras() {
+// every arena, walking the pages with a hard ceiling (see listAllArenas)
+export function useAllArenas() {
   return useQuery({
-    queryKey: queryKeys.quadras,
-    queryFn: listQuadras,
+    queryKey: queryKeys.arenasAll,
+    queryFn: listAllArenas,
+    select: (data): Arena[] => data.map(toArena),
+  })
+}
+
+export function useQuadras(params: ListQuadrasParams = {}) {
+  return useQuery({
+    queryKey: queryKeys.quadraList(params),
+    queryFn: () => listQuadras(params),
     select: (response): Quadra[] => response.data.map(toQuadra),
   })
 }
@@ -84,24 +137,50 @@ export function usePatrocinadores() {
   })
 }
 
-export function useReplays() {
+export function useReplays(params: ListReplaysParams) {
   return useQuery({
-    queryKey: queryKeys.replays,
-    queryFn: listReplays,
-    select: (response): ReplayView[] => response.data.map(toReplayView),
+    queryKey: queryKeys.replayList(params),
+    queryFn: () => listReplays(params),
+    select: (response): Page<ReplayView> => ({
+      items: response.data.map(toReplayView),
+      pagination: response.pagination,
+    }),
   })
 }
 
-// same cache entry as useReplays, so the home shares the fetch with the replay
-// list instead of adding a round trip. the dedicated highlight route (B-10) is
-// what will let the request itself shrink; GET /replays rejects unknown query
-// params, so there is no limit to send today.
+export type ReplayFilters = Omit<ListReplaysParams, 'page' | 'limit'>
+
+// the replay list screen: pages are fetched as the user scrolls
+export function useReplaysInfinite(filters: ReplayFilters, enabled = true) {
+  return useServerInfiniteList<ReplayDto, ReplayView>({
+    queryKey: queryKeys.replaysInfinite(filters),
+    fetchPage: (page) =>
+      listReplays({ ...filters, page, limit: INFINITE_PAGE_SIZE }),
+    select: toReplayView,
+    enabled,
+  })
+}
+
+// the api sorts by recording date desc, so the newest replay is the first item
+// of a page of one. own key: the unfiltered list screen must not share it
 export function useFeaturedReplay() {
   return useQuery({
-    queryKey: queryKeys.replays,
-    queryFn: listReplays,
-    select: (response): ReplayView | undefined =>
-      toFeaturedReplayView(response.data),
+    queryKey: queryKeys.replayFeatured,
+    queryFn: () => listReplays({ page: 1, limit: 1 }),
+    select: (response): ReplayView | undefined => {
+      const [newest] = response.data
+      return newest ? toReplayView(newest) : undefined
+    },
+  })
+}
+
+// the detail has its own route, so a shared link opens without the list
+export function useReplay(id: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.replay(id),
+    queryFn: () => getReplay(id ?? ''),
+    enabled: Boolean(id),
+    select: (response): ReplayDetailView => toReplayDetailView(response.data),
   })
 }
 

@@ -1,6 +1,11 @@
 import { env } from '@/env'
 import * as mocks from '@/lib/api/mocks/replays'
 import { customInstance } from '@/lib/api/mutator/axios-instance'
+import {
+  compactParams,
+  type PageParams,
+  type PaginatedResponse,
+} from '@/lib/api/pagination'
 
 // english field names on purpose: this is the api contract (r.patrocinadores
 // AS sponsors), not the domain model
@@ -22,10 +27,22 @@ export type ReplayDto = {
   courtName?: string
   arenaName?: string
   city?: string
-  // optional because the dev database may still lack duracao_segundos and
-  // patrocinadores (B-00); the api declares both as required
-  duration?: number
-  sponsors?: ReplaySponsorDto[]
+  // both are always sent now that duracao_segundos and patrocinadores exist
+  // (B-00 is fixed)
+  duration: number
+  sponsors: ReplaySponsorDto[]
+}
+
+// GET /replays/:id has its own projection, not the list item's
+export type ReplayDetailDto = {
+  id: string
+  court: { id: string; name: string }
+  city: string
+  // iso datetime; the backend builds it from data_geracao + hora_geracao
+  recordedAt: string
+  duration: number
+  videoUrl: string
+  expiresAt: string | null
 }
 
 // o backend responde só { id, downloadUrl }; o nome do arquivo fica por conta
@@ -44,18 +61,39 @@ export type CreateReplayResponse = {
   data: ReplayDto
 }
 
-type ListReplaysResponse = {
-  data: ReplayDto[]
+export type ListReplaysParams = PageParams & {
+  courtId?: string
+  city?: string
+  courtName?: string
+  // YYYY-MM-DD, the recording day
+  date?: string
+}
+
+export type ListReplaysResponse = PaginatedResponse<ReplayDto>
+
+type ReplayDetailResponse = {
+  data: ReplayDetailDto
 }
 
 type ReplayDownloadResponse = {
   data: ReplayDownloadDto
 }
 
-export function listReplays() {
-  if (env.VITE_USE_MOCKS) return mocks.listReplays()
+// `time` is deliberately not a param: the api matches the exact minute, while
+// the ui filters by one-hour bands, so that narrowing stays on the client
+export function listReplays(params: ListReplaysParams) {
+  if (env.VITE_USE_MOCKS) return mocks.listReplays(params)
   return customInstance<ListReplaysResponse>({
     url: '/replays',
+    method: 'GET',
+    params: compactParams(params),
+  })
+}
+
+export function getReplay(id: string) {
+  if (env.VITE_USE_MOCKS) return mocks.getReplay(id)
+  return customInstance<ReplayDetailResponse>({
+    url: `/replays/${id}`,
     method: 'GET',
   })
 }

@@ -1,6 +1,7 @@
 import { env } from '@/env'
 import * as mocks from '@/lib/api/mocks/quadras'
 import { customInstance } from '@/lib/api/mutator/axios-instance'
+import { compactParams } from '@/lib/api/pagination'
 
 // backend usa "courts" (inglês) — o wrapper traduz para o domínio em pt
 export type QuadraDto = {
@@ -17,11 +18,18 @@ type ListQuadrasResponse = {
 // DELETE /courts/:id ainda não existe no backend (B3-02).
 const DELETE_READY = false
 
-export function listQuadras() {
-  if (env.VITE_USE_MOCKS) return mocks.listQuadras()
+// GET /courts is not paginated: no page/limit here
+export type ListQuadrasParams = {
+  arenaId?: string
+  disponivel?: boolean
+}
+
+export function listQuadras(params: ListQuadrasParams = {}) {
+  if (env.VITE_USE_MOCKS) return mocks.listQuadras(params)
   return customInstance<ListQuadrasResponse>({
     url: '/courts',
     method: 'GET',
+    params: compactParams(params),
   })
 }
 
