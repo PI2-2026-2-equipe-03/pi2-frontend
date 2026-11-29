@@ -19,6 +19,8 @@ type ConfirmDeleteDialogProps = {
   description: string
   confirmLabel?: string
   onConfirm: () => void
+  // where focus goes when the dialog closes, see useReturnFocus
+  onCloseAutoFocus?: (event: Event) => void
 }
 
 // a exclusão é otimista (useDeferredDelete): quem chama fecha o modal no
@@ -30,10 +32,11 @@ export function ConfirmDeleteDialog({
   description,
   confirmLabel = 'Excluir',
   onConfirm,
+  onCloseAutoFocus,
 }: ConfirmDeleteDialogProps) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
+      <AlertDialogContent onCloseAutoFocus={onCloseAutoFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle className="text-tg-brand-text">
             {title}

@@ -1,5 +1,5 @@
 import { Trash2, VideoOff } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 
 import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog'
 import { EmptyState } from '@/components/empty-state'
@@ -23,6 +23,7 @@ import {
   useQuadras,
 } from '@/lib/api/queries'
 import type { Camera, Quadra } from '@/lib/types'
+import { useReturnFocus } from '@/lib/use-return-focus'
 
 import { AdminPageHeader } from './components/admin-page-header'
 import {
@@ -124,6 +125,8 @@ export function AdminQuadras() {
   // target sobrevive ao `open` para o texto não sumir na animação de fechar
   const [target, setTarget] = useState<DeleteTarget | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  const returnFocus = useReturnFocus(titleRef)
 
   const rows = useMemo<QuadraRow[]>(() => {
     const arenas = indexById(arenasQuery.data ?? [])
@@ -141,6 +144,7 @@ export function AdminQuadras() {
   const isError = quadrasQuery.isError || camerasQuery.isError
 
   function openDialog(next: DeleteTarget) {
+    returnFocus.capture()
     setTarget(next)
     setDialogOpen(true)
   }
@@ -172,6 +176,7 @@ export function AdminQuadras() {
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-8">
       <AdminPageHeader
+        titleRef={titleRef}
         title="Gerenciar quadras"
         description="Visualize as quadras e as câmeras vinculadas a cada uma"
       />
@@ -296,6 +301,7 @@ export function AdminQuadras() {
         title={copy.title}
         description={copy.description}
         onConfirm={handleConfirm}
+        onCloseAutoFocus={returnFocus.restore}
       />
     </div>
   )
