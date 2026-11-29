@@ -8,7 +8,10 @@ import {
   forwardRef,
   type HTMLAttributes,
   useContext,
+  useEffect,
   useId,
+  useMemo,
+  useState,
 } from 'react'
 import {
   Controller,
@@ -59,10 +62,11 @@ const useFormField = () => {
     throw new Error('useFormField should be used within <FormField>')
   }
 
-  const { id } = itemContext
+  const { id, hasDescription } = itemContext
 
   return {
     id,
+    hasDescription,
     name: fieldContext.name,
     formItemId: `${id}-form-item`,
     formDescriptionId: `${id}-form-item-description`,
@@ -73,6 +77,9 @@ const useFormField = () => {
 
 type FormItemContextValue = {
   id: string
+  // aria-describedby may only point at ids that exist in the DOM
+  hasDescription: boolean
+  setHasDescription: (value: boolean) => void
 }
 
 const FormItemContext = createContext<FormItemContextValue>(
@@ -82,9 +89,14 @@ const FormItemContext = createContext<FormItemContextValue>(
 const FormItem = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => {
     const id = useId()
+    const [hasDescription, setHasDescription] = useState(false)
+    const value = useMemo(
+      () => ({ id, hasDescription, setHasDescription }),
+      [id, hasDescription],
+    )
 
     return (
-      <FormItemContext.Provider value={{ id }}>
+      <FormItemContext.Provider value={value}>
         <div ref={ref} className={cn('space-y-2', className)} {...props} />
       </FormItemContext.Provider>
     )
@@ -113,18 +125,26 @@ const FormControl = forwardRef<
   ElementRef<typeof Slot>,
   ComponentPropsWithoutRef<typeof Slot>
 >(({ ...props }, ref) => {
-  const { error, isDirty, formItemId, formDescriptionId, formMessageId } =
-    useFormField()
+  const {
+    error,
+    isDirty,
+    formItemId,
+    formDescriptionId,
+    formMessageId,
+    hasDescription,
+  } = useFormField()
+  const describedBy = [
+    hasDescription && formDescriptionId,
+    error && formMessageId,
+  ]
+    .filter(Boolean)
+    .join(' ')
 
   return (
     <Slot
       ref={ref}
       id={formItemId}
-      aria-describedby={
-        !error
-          ? `${formDescriptionId}`
-          : `${formDescriptionId} ${formMessageId}`
-      }
+      aria-describedby={describedBy || undefined}
       aria-invalid={!!error}
       // só confirma visualmente depois que o usuário digitou algo: campo
       // vazio e intocado não deve aparecer como aprovado.
@@ -140,6 +160,12 @@ const FormDescription = forwardRef<
   HTMLAttributes<HTMLParagraphElement>
 >(({ className, ...props }, ref) => {
   const { formDescriptionId } = useFormField()
+  const { setHasDescription } = useContext(FormItemContext)
+
+  useEffect(() => {
+    setHasDescription(true)
+    return () => setHasDescription(false)
+  }, [setHasDescription])
 
   return (
     <p

@@ -96,33 +96,27 @@ export function Perfil() {
             </div>
           </div>
           <dl className="grid gap-4">
-            <div className="flex items-start gap-3">
-              <User className="text-tg-brand-text mt-0.5 size-5 shrink-0" />
-              <div className="min-w-0">
-                <dt className="text-muted-foreground text-sm">Nome</dt>
-                <dd className="font-medium break-words">
-                  {currentUser.data.name}
-                </dd>
+            {[
+              { icon: User, label: 'Nome', value: currentUser.data.name },
+              { icon: Mail, label: 'E-mail', value: currentUser.data.email },
+              {
+                icon: ShieldCheck,
+                label: 'Perfil',
+                value: ROLE_LABELS[currentUser.data.role],
+              },
+            ].map(({ icon: Icon, label, value }) => (
+              // dl only allows dt/dd inside the group, so the icon lives in the dt
+              <div key={label}>
+                <dt className="text-muted-foreground relative pl-8 text-sm">
+                  <Icon
+                    aria-hidden
+                    className="text-tg-brand-text absolute top-0.5 left-0 size-5"
+                  />
+                  {label}
+                </dt>
+                <dd className="pl-8 font-medium break-words">{value}</dd>
               </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <Mail className="text-tg-brand-text mt-0.5 size-5 shrink-0" />
-              <div className="min-w-0">
-                <dt className="text-muted-foreground text-sm">E-mail</dt>
-                <dd className="font-medium break-words">
-                  {currentUser.data.email}
-                </dd>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <ShieldCheck className="text-tg-brand-text mt-0.5 size-5 shrink-0" />
-              <div className="min-w-0">
-                <dt className="text-muted-foreground text-sm">Perfil</dt>
-                <dd className="font-medium">
-                  {ROLE_LABELS[currentUser.data.role]}
-                </dd>
-              </div>
-            </div>
+            ))}
           </dl>
 
           <ChangePasswordDialog />
@@ -144,7 +138,7 @@ export function Perfil() {
                 <Link
                   key={item.to}
                   to={item.to}
-                  className="hover:bg-accent hover:text-accent-foreground focus-visible:ring-tg-brand-yellow/60 min-h-touch-min flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                  className="hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring min-h-touch-min flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
                 >
                   <Icon className="text-tg-brand-text size-5 shrink-0" />
                   <span className="flex-1">{item.label}</span>

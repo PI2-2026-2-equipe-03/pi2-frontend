@@ -1,5 +1,6 @@
 import { MotionConfig } from 'framer-motion'
 import { ArrowLeft, Gauge, Handshake, LayoutGrid, Menu } from 'lucide-react'
+import { useRef } from 'react'
 import { Link, Outlet } from 'react-router-dom'
 
 import { Logo } from '@/components/logo'
@@ -41,6 +42,8 @@ const NAV_ITEMS: readonly NavItem[] = [
 
 // layout do administrador: topbar azul + sidebar escuro + main
 export function AdminLayout() {
+  const drawerNavRef = useRef<HTMLDivElement>(null)
+
   return (
     // reducedMotion="user" is what honors prefers-reduced-motion for every
     // framer animation in this area; it lives here, not at the root, so the
@@ -66,6 +69,15 @@ export function AdminLayout() {
                 <SheetContent
                   side="left"
                   className="bg-sidebar text-sidebar-foreground flex w-64 flex-col justify-between border-none p-0"
+                  // radix skips links when picking the initial focus, which
+                  // lands on "Sair"; start on the first nav item instead
+                  onOpenAutoFocus={(event) => {
+                    const first =
+                      drawerNavRef.current?.querySelector<HTMLElement>('a')
+                    if (!first) return
+                    event.preventDefault()
+                    first.focus()
+                  }}
                 >
                   <div>
                     <SheetHeader className="border-sidebar-border/40 border-b">
@@ -73,7 +85,7 @@ export function AdminLayout() {
                         <Logo to="/admin" />
                       </SheetTitle>
                     </SheetHeader>
-                    <div className="py-4">
+                    <div ref={drawerNavRef} className="py-4">
                       <SideNav
                         items={NAV_ITEMS}
                         pillId="admin-nav-pill-mobile"

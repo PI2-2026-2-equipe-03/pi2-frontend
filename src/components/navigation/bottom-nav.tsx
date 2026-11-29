@@ -44,7 +44,7 @@ export function BottomNav({ items }: BottomNavProps) {
                 className={({ isActive }) =>
                   cn(
                     'text-2xs min-h-touch-min min-w-touch-min flex h-14 flex-col items-center justify-center gap-1 font-medium transition-colors',
-                    'focus-visible:ring-tg-brand-yellow/60 focus-visible:ring-2 focus-visible:-outline-offset-2 focus-visible:outline-none',
+                    'focus-visible:ring-ring focus-visible:ring-2 focus-visible:-outline-offset-2 focus-visible:outline-none',
                     isActive
                       ? 'text-tg-brand-text'
                       : 'text-muted-foreground hover:text-foreground',

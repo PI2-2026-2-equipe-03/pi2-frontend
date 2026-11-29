@@ -71,6 +71,9 @@ export function CityCombobox({
           variant="outline"
           role="combobox"
           aria-expanded={open}
+          // combobox does not take its name from content, so the visible value
+          // would be announced without the field it belongs to
+          aria-label="Cidade"
           className={cn(
             'w-full justify-between font-normal',
             isAny && 'text-muted-foreground',
