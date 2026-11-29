@@ -424,3 +424,212 @@ Com `VITE_USE_MOCKS=true` **a sessão não passa pela API**:
 - **Não adicione uma segunda chamada de `getSession`** em componente: ela soma ao limite de 100 req/min compartilhado pela arena.
 - **O 401 de `/api/auth/*` é credencial inválida, não sessão expirada.** O interceptor já distingue; se criar rota nova sob `/auth/`, ela herda isso.
 - Teste manual que vale repetir ao mexer aqui: com a API real, interceptar `get-session` e devolver 429, 500, 401 e 200 com `null`. O comportamento esperado está na tabela do PR #118 (429/500 com usuário na tela: segue em `/app`; 401 ou 200 nulo: `/sign-in?reason=session-expired`; "Sair" pelo menu: `/sign-in` sem aviso).
+
+---
+
+## 5. Tutorial: como adicionar uma nova tela
+
+O tutorial **segue telas que existem**. Cada passo diz o que fazer e aponta o arquivo real que o mostra funcionando. Os três casos-guia:
+
+| Caso                           | Arquivo                              | Serve de modelo para                                                      |
+| ------------------------------ | ------------------------------------ | ------------------------------------------------------------------------- |
+| **Patrocinadores (admin)**     | `src/pages/admin/patrocinadores.tsx` | tela de **leitura**: rota, DTO, mock, mapper, hook, 3 estados, exclusão   |
+| **Solicitar gestão (cliente)** | `src/pages/app/solicitar-gestor.tsx` | tela de **formulário**: schema zod, `useForm`, mutation, guarda de perfil |
+| **Replays (cliente)**          | `src/pages/app/replays.tsx`          | lista **filtrada e paginada**: chave com parâmetros, scroll infinito      |
+
+Ordem de trabalho (de cima para baixo, para ver a tela no navegador cedo; depois a camada de dados de baixo para cima). Como exemplo, uma tela hipotética "Contratos" em `/admin/contratos`:
+
+### Passo 1. Decida a área e registre a rota
+
+1. **Escolha o layout** (2.3):
+   - pública, sem login → `AuthLayout`;
+   - cliente logado → `AppLayout` (já traz o guarda de sessão);
+   - gestão → `AdminLayout`, **dentro** de `<RequireRole roles={['ADM','CLI']}>` (já aplicado ao grupo `/admin`).
+2. **Exporte a tela no barril da área**: em `src/pages/admin-area.ts`, `export { Contratos } from '@/pages/admin/contratos'` (a ordem é verificada pelo ESLint, `simple-import-sort`). _Modelo:_ a linha de `AdminPatrocinadores` no mesmo arquivo.
+3. **Declare o `lazyFrom` e o filho da rota** em `src/routes.tsx`:
+
+   ```tsx
+   const Contratos = lazyFrom(adminArea, 'Contratos')
+   // ...
+   // inside the /admin children
+   { path: 'contratos', element: <Contratos /> },
+   ```
+
+   _Modelo:_ `AdminPatrocinadores` em `routes.tsx`. O `/admin` já tem catch-all próprio (`path: '*'`); a rota nova entra entre os filhos, antes dele.
+
+4. Se a tela é um fluxo focado com barra de ação fixa, ponha `handle: { hideBottomNav: true } satisfies RouteHandle` na rota (modelo: `solicitar-gestor`). Se só um perfil pode abri-la, envolva em `<RequireRole roles={[…]}>` na própria rota (modelo: o mesmo `solicitar-gestor`).
+
+### Passo 2. Crie a página (e só o que é só dela)
+
+- Arquivo `src/pages/admin/contratos.tsx`, **kebab-case**, **named export** (`export function Contratos()`). **Nunca `export default`**: o `lazyFrom` é quem resolve o nome.
+- Componentes que só essa tela usa → `src/pages/admin/components/` (modelos: `sponsor-logo.tsx`, `table-skeleton.tsx`). Se outra área também usar, vai para `src/components/`.
+- Comece com o cabeçalho de página (`AdminPageHeader`, na admin) e um corpo vazio. Neste ponto a rota já abre; falta o menu (Passo 9) e os dados.
+
+### Passo 3. DTO e função de API
+
+Em `src/lib/api/contratos.ts` (modelo: `src/lib/api/patrocinadores.ts`):
+
+```ts
+export type ContratoDto = {
+  // mirror the backend json, in the language it comes in
+  id: string
+  // ...
+}
+
+type ListContratosResponse = { data: ContratoDto[] } // check the real envelope (3.6)
+
+export function listContratos() {
+  if (env.VITE_USE_MOCKS) return mocks.listContratos()
+  return customInstance<ListContratosResponse>({
+    url: '/contracts', // no /api prefix: the interceptor adds it
+    method: 'GET',
+  })
+}
+```
+
+- **Descubra o contrato real antes** (curl na API ou o schema da rota no backend): nome dos campos, envelope, se é paginada, se o `querystring` é `.strict()`.
+- Se aceita filtro ou página, **todo parâmetro passa por `compactParams`** e o tipo dos parâmetros estende `PageParams` (modelo: `ListArenasParams` em `src/lib/api/arenas.ts`).
+- Mutation (POST/DELETE): mesma forma, `method` e `data`. Modelo: `createManagerRequest` em `src/lib/api/manager-requests.ts`, `deletePatrocinador` em `patrocinadores.ts`.
+
+### Passo 4. O mock correspondente (obrigatório)
+
+Em `src/lib/api/mocks/contratos.ts` (modelo: `src/lib/api/mocks/patrocinadores.ts`):
+
+- devolva **o mesmo envelope** da rota real, depois de `await delay()` (400 ms);
+- guarde as linhas numa variável de módulo mutável (`let rows = …`) para a exclusão refletir na listagem seguinte;
+- lance `UserFacingError` para erro que pode ir à tela; para simular HTTP, monte um `AxiosError` (modelo: `notFound()` em `mocks/replays.ts`);
+- se a rota é paginada, use `paginateInMemory`; se filtra, **replique a semântica** (`ILIKE`, dia exato…);
+- se existe cascade no banco, espelhe (`deleteQuadra` do mock chama `removeCamerasOfQuadra` e `unlinkQuadra`);
+- dados-semente compartilhados entre mocks ficam em `src/lib/mocks.ts`.
+
+**Sem o mock, o modo padrão do projeto (`VITE_USE_MOCKS` sem valor = `true`) quebra a tela.**
+
+### Passo 5. Tipo de domínio e mapper
+
+- Tipo pt-BR em `src/lib/types.ts` (`PatrocinadorView`, `Quadra`…). Se a tela precisa de campos já "colados" (joins), crie uma `…View`.
+- Mapper em `src/lib/api/mappers.ts` (modelo: `toPatrocinador`, que traduz `name → nome`, `imageUrl → fotoUrl`…). **Mantenha o mapper mesmo se hoje ele for identidade** (como `toArena`): ele é o ponto de absorção quando o backend mudar o nome de um campo.
+- Se a rota de detalhe devolve **formato diferente** da lista, faça **outro** mapper (`toReplayDetailView` não é `toReplayView` com menos campos, e reaproveitar o da lista convida a "preencher" o que a rota não tem).
+- Regras de forma: data de instante vem como ISO (`timestamptz`), não monte data a partir de `data + hora` sem fuso (ver `toIsoDateTime` e a seção 6); `null` de prazo **não** é "expirado".
+
+### Passo 6. O hook e a `queryKey`
+
+Em `src/lib/api/queries.ts`, o hook e a chave (modelo: `usePatrocinadores`):
+
+```ts
+// 1. in the queryKeys object
+contratos: ['contratos'] as const,
+
+// 2. the hook
+export function useContratos() {
+  return useQuery({
+    queryKey: queryKeys.contratos,
+    queryFn: listContratos,
+    select: (response): ContratoView[] => response.data.map(toContrato),
+  })
+}
+```
+
+**A decisão que importa: chave fixa ou fábrica com parâmetros** (3.8):
+
+- A lista **não tem filtro nem página** → chave fixa; prefixo e chave completa são o mesmo array. É o caso de `cameras` e `patrocinadores`.
+- A lista **tem filtro ou página** → crie **o prefixo** (`contratos: ['contratos']`) **e a fábrica** (`contratoList: (params) => ['contratos', 'list', params]`). Leia com a fábrica; invalide e remova pelo **prefixo**. Modelo: `replays`/`replayList`/`replaysInfinite` e `arenas`/`arenaList`.
+- Se a lista é do **fluxo principal** (o usuário olha enquanto espera), acrescente o prefixo à lista de `setQueryDefaults` em `src/lib/react-query.ts` para falhar rápido (`retry: 1`).
+- **Lista paginada por scroll** → `useServerInfiniteList` (modelo: `useReplaysInfinite`). **Por páginas numeradas** → `useQuery` com `placeholderData: keepPreviousData` + `usePagination` com `totalPages` da API (modelo: `useArenas` + `src/pages/app/arenas.tsx`).
+- **Exclusão** → `useDeferredDelete` no hook, informando o **prefixo** em `listKey` e tudo o que o cascade invalida (modelo: `useDeletePatrocinador`). A tela só chama `schedule(...)`.
+- **Mutation que cria algo** → depois do sucesso, **invalide o prefixo** da lista afetada (`refetchOnMount: false` do `QueryClient` não revalida sozinho).
+- **Depende de sessão/perfil?** Passe `enabled` (modelo: `useAdminMetrics(enabled)`), para não disparar rota que dá 403 e abrir o modal global.
+
+### Passo 7. Formulário (se a tela tiver um)
+
+Modelo completo: `src/pages/app/solicitar-gestor.tsx` + `src/lib/schemas/manager-request-schema.ts`.
+
+1. **Schema zod em `src/lib/schemas/<nome>-schema.ts`** (a única fonte de verdade) e o tipo por `z.infer`:
+
+   ```ts
+   export const contratoSchema = z.object({/* ... */})
+   export type ContratoInput = z.infer<typeof contratoSchema>
+   ```
+
+   Mensagens de erro em pt-BR. Os limites devem ser **os do backend**, para o que passa aqui não voltar como 400.
+
+2. **O schema valida o que o campo digita (string); uma função converte para o corpo da API** (`toManagerRequestBody`: tira máscara, converte número, omite `cnpj` vazio, porque o backend rejeita vazio). Não faça o schema devolver o corpo.
+3. **`useForm` + `zodResolver`** com `mode: 'onTouched'` e `reValidateMode: 'onChange'`, e os primitivos de `src/components/ui/form.tsx` (`Form`, `FormField`, `FormItem`, `FormLabel`, `FormControl`, `FormMessage`). Máscaras em `src/lib/forms/` (`formatCpf`, `formatCnpj`, `formatCep`, `phone-mask.ts`).
+4. **Mutation**: hook `useMutation` em `queries.ts` (modelo: `useCreateManagerRequest`). Na tela: `mutate(body, { onSuccess, onError })`. No `onError`, `isForbiddenError` → retorne; senão `form.setError('root', { message: getApiErrorMessage(error, 'Não foi possível …') })`.
+5. Estado de sucesso: a própria tela troca o formulário por uma confirmação (`createRequest.isSuccess`), com saída explícita (botão) se a rota esconde a `BottomNav`.
+6. **Formulários de autenticação** são outro caso: o erro vem de `toApiAuthError`, com `field` (modelo: `sign-in.tsx`).
+
+### Passo 8. Os três estados de tela: carregando, vazio e erro
+
+**Toda tela que lê dados trata os três, nesta ordem** (modelo literal em `patrocinadores.tsx`):
+
+```tsx
+{query.isPending ? (
+  <TableSkeleton columns={5} />
+) : query.isError ? (
+  <QueryErrorState
+    title="Não foi possível carregar os contratos"
+    error={query.error}
+    onRetry={() => void query.refetch()}
+    isRetrying={query.isFetching}
+  />
+) : items.length === 0 ? (
+  <EmptyState
+    ilustracao="sem-patrocinadores"
+    title="Nenhum contrato cadastrado"
+    description="…"
+  />
+) : (
+  /* the data */
+)}
+```
+
+| Estado         | Componente                                                                                                                                                                                                                                                                                          |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Carregando** | `Skeleton` (`src/components/ui/skeleton.tsx`) com **o tamanho da coisa real**, para o layout não pular. Prontos: `TableSkeleton`, `arena-card-skeleton.tsx`, `quadra-card-skeleton.tsx`, `replay-card-skeleton.tsx`. Para carregamento de rota inteira há `RouteFallback` (já ligado no `Suspense`) |
+| **Vazio**      | `EmptyState` com uma `ilustracao` (lista em `src/components/ilustracao.tsx`, tipo `IlustracaoNome`) ou um `icon`. Diferencie "nada cadastrado" de "filtro sem resultado" (`busca-vazia`), com ação para limpar o filtro                                                                             |
+| **Erro**       | `QueryErrorState` (ilustração conforme o tipo de falha, mensagem via `getApiErrorMessage`, botão "Tentar novamente", sem botão em 403)                                                                                                                                                              |
+
+Cuidados:
+
+- **Falha em dado secundário não pode esconder o principal.** `patrocinadores.tsx` usa `useQuadras()` só para rotular e ignora o erro dela ("falha em /quadras não pode esconder os patrocinadores").
+- **Mutation tem os seus estados**: botão com `disabled` + `aria-busy` + spinner (`Loader2`) enquanto `isPending`, erro inline em `role="alert"`.
+- **Acessibilidade e responsividade são critério de aceite** (RNF-02, RNF-05): tabela no desktop e lista de cards abaixo de `lg` (modelo: `patrocinadores.tsx` renderiza as duas); alvo de toque mínimo; foco devolvido ao fechar diálogos (`useReturnFocus`); `aria-label` em botão só-ícone.
+
+### Passo 9. Navegação
+
+Só **depois** que a rota existir (2.4):
+
+- admin: acrescente em `NAV_ITEMS`, em `src/pages/_layouts/admin.tsx`;
+- cliente: acrescente em `APP_NAV_ITEMS`, em `src/components/navigation/nav-items.ts` (com `roles` se for restrito). A `BottomNav`, a sidebar e o hub do perfil derivam da lista.
+
+### Passo 10. Confira nos dois modos
+
+```bash
+npm run dev          # mock (sem .env): entre com adm@x.com / cli@x.com / qualquer outro
+# real: cp .env.example .env, backend em :3000, front na :5173
+npx tsc -b           # tipos
+npm run lint         # eslint --fix + prettier --write em src/
+npm run build        # tsc -b && vite build
+npm run test         # vitest (os testes existentes; escrever teste novo é do QA)
+```
+
+Verifique nos dois modos: carregando, vazio (esvazie o mock), erro (derrube a rede ou o backend), e a tela em 360 px e em desktop.
+
+### Passo 11. O que **não** fazer
+
+| Não                                                          | Por quê / o que fazer                                                                                                                                         |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Criar arquivo em `test/`                                     | Os testes são do QA. A seção "Decisões de teste" da issue é o handoff                                                                                         |
+| `export default`                                             | Convenção do repo; o `lazyFrom` resolve por nome                                                                                                              |
+| Importar de `react-icons`                                    | O ESLint bloqueia. Só `lucide-react`                                                                                                                          |
+| Colocar cor fora de `src/style.css`                          | Nada de hex nem `oklch` em componente. Use os tokens (`bg-primary`, `text-tg-brand-text`, `bg-success`); token novo entra em `:root` **e** `.dark` e é medido |
+| Chamar axios direto na página                                | A página usa o hook; o hook usa a função de domínio                                                                                                           |
+| Pular o mock                                                 | O modo padrão é mock                                                                                                                                          |
+| Escrever em cache de lista com `setQueryData` de chave exata | Não casa a chave com parâmetros. Varra por prefixo (`getQueriesData`) ou use `useDeferredDelete`                                                              |
+| Mandar parâmetro vazio ou desconhecido                       | A querystring é `.strict()`. Use `compactParams`                                                                                                              |
+| Redirecionar para `/sign-in` porque uma requisição falhou    | Só `signed-out` confirmado (`getSessionStatus`) desloga (4.3)                                                                                                 |
+| Adicionar uma nova checagem de sessão                        | Soma ao limite de 100 req/min da arena (4.8)                                                                                                                  |
+| Mostrar `error.message` cru                                  | Passe por `getApiErrorMessage` (3.11)                                                                                                                         |
+| Item de menu antes da rota                                   | Jogou o admin para `/sign-in` (issue #36)                                                                                                                     |
+| Rodar `api:generate` esperando completar a camada            | O orval nunca gerou código; nada importa `endpoints.ts` nem `model/` (3.2)                                                                                    |
+| Comentário em pt-BR em código novo                           | Comentário de código novo: inglês, curto, caixa baixa, explicando o porquê. Commit, PR e documentação: pt-BR                                                  |
