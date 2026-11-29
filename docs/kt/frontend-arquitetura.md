@@ -107,7 +107,7 @@ O `NuqsAdapter` não está no `app.tsx`: está em `src/routes.tsx`, no wrapper `
 
 ### 2.3 Rotas, layouts e carregamento por área
 
-`src/routes.tsx` define uma árvore única sob `NuqsRouteWrapper` (que também traz o `Suspense` com `RouteFallback` e o `errorElement`):
+`src/routes.tsx` define uma árvore única sob `NuqsRouteWrapper` (o componente traz o `Suspense` com `RouteFallback`; o `errorElement` fica na mesma rota):
 
 | Layout        | Rotas                                                                                                       | Guarda                                                    |
 | ------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
@@ -197,7 +197,7 @@ A leitura é centralizada em `src/lib/api/queries.ts` (hooks `useQuery`/`useMuta
 
 ### 3.4 Toggle mock/real por domínio
 
-`VITE_USE_MOCKS` é lido em `src/env.ts`: **sem a variável, o valor é `true`** (só a string literal `"false"` desliga). Cada função de `src/lib/api/<domínio>.ts` começa com `if (env.VITE_USE_MOCKS) return mocks.fn(...)`. Os mocks ficam em `src/lib/api/mocks/<domínio>.ts`, devolvem **o mesmo envelope do backend** (`{ data }`, `{ data, pagination }` ou nada, conforme a rota), com 400 ms de atraso artificial, e partem dos dados-semente de `src/lib/mocks.ts`.
+`VITE_USE_MOCKS` é lido em `src/env.ts`: **sem a variável, o valor é `true`** (só a string literal `"false"` desliga). Cada função de `src/lib/api/<domínio>.ts` começa com `if (env.VITE_USE_MOCKS) return mocks.fn(...)`. Os mocks ficam em `src/lib/api/mocks/<domínio>.ts`, devolvem **o mesmo envelope do backend** (`{ data }`, `{ data, pagination }` ou nada, conforme a rota), em geral com 400 ms de atraso artificial, e partem dos dados-semente de `src/lib/mocks.ts`.
 
 | Modo | Como rodar                                                                                                                                                                                                 |
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
