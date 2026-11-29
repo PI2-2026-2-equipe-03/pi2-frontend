@@ -138,7 +138,7 @@ export function Perfil() {
                 <Link
                   key={item.to}
                   to={item.to}
-                  className="hover:bg-accent hover:text-accent-foreground focus-visible:ring-tg-brand-yellow/60 min-h-touch-min flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                  className="hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring min-h-touch-min flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
                 >
                   <Icon className="text-tg-brand-text size-5 shrink-0" />
                   <span className="flex-1">{item.label}</span>
