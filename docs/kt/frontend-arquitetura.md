@@ -633,3 +633,75 @@ Verifique nos dois modos: carregando, vazio (esvazie o mock), erro (derrube a re
 | Item de menu antes da rota                                   | Jogou o admin para `/sign-in` (issue #36)                                                                                                                     |
 | Rodar `api:generate` esperando completar a camada            | O orval nunca gerou código; nada importa `endpoints.ts` nem `model/` (3.2)                                                                                    |
 | Comentário em pt-BR em código novo                           | Comentário de código novo: inglês, curto, caixa baixa, explicando o porquê. Commit, PR e documentação: pt-BR                                                  |
+
+---
+
+## 6. Limitações conhecidas
+
+Tudo abaixo vem dos corpos dos PRs #115, #118 e #120 e é o que mais economiza tempo de quem chega. **São defeitos de backend ou contrato; não os "conserte" no front sem combinar.**
+
+| Limitação                                                                                                     | Efeito no front / como lidar                                                                                                                                                                                                                             | Origem     |
+| ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| **`GET /replays/:id` não devolve `arenaName` nem `createdAt`** (a lista devolve)                              | O detalhe fica sem o nome da arena (o eyebrow saiu) e o player rotula "Replay de {quadra}". Não busque listas só para isso: contraria o motivo do detalhe existir (link direto sem baixar a lista)                                                       | #115, #120 |
+| **Postgres do container roda em UTC** e o backend grava `data_geracao`/`hora_geracao` com `clock_timestamp()` | O **detalhe** do replay vem **3 h adiantado** (wall-clock UTC reinterpretado como `America/Fortaleza`) e o **filtro de data** erra o dia entre **21:00 e 23:59** locais. A **lista** está certa: usa `createdAt` (`timestamptz`)                         | #115       |
+| **Não "conserte" trocando `createdAt` por `recordingDate + recordingTime`**                                   | Parece resolver 10 linhas do seed e quebraria **todo replay real em +3 h**: `data_geracao + hora_geracao` é wall-clock sem fuso. `toIsoDateTime` deve continuar preferindo `createdAt`                                                                   | #120       |
+| **`q` de `GET /arenas` casa só o nome**                                                                       | A tela promete "arena ou cidade", então o texto digitado é buscado **no cliente**, sobre `useAllArenas`, e só a navegação sem texto pagina pela API                                                                                                      | #115       |
+| **Não existe `GET /cities`**; `/courts` não devolve o nome da arena                                           | `useAllArenas` baixa todas as arenas (teto de 5 páginas de 100). Rota B-11 resolve                                                                                                                                                                       | #115       |
+| **`time` de `GET /replays` casa o minuto exato**                                                              | Não é enviado; a faixa de 1 h é aplicada no cliente, então os chips de hora derivam só das páginas já carregadas. O conserto é uma rota de horas disponíveis ou `timeFrom`/`timeTo`                                                                      | #115       |
+| **`/auth/get-session` conta no limite de 100 req/min por IP**                                                 | Numa arena todos dividem o IP. O front não desloga em 429 e deduplica a checagem, mas **sem poder validar a sessão enquanto o limite estiver esgotado** (tela em branco, tentando de novo). O conserto é tirar a rota do limite ou dar uma regra própria | #118       |
+| **Seed de dev**: `replay.criado_em` tem hora sem relação com `hora_geracao`                                   | A diferença lista × detalhe nessas linhas é **artefato do seed**. Num replay criado por `POST /replays` os dois saem do mesmo instante. **Desconfie do dado de dev antes de consertar o produto** (`AGENTS.md`)                                          | #115, #120 |
+| **`arquivo_url` absoluto no seed** não passa pelo `presignGet`                                                | Sem `target="_blank"` o `download` cross-origin é ignorado e o navegador sai do app. Em produção (URL pré-assinada) não acontece                                                                                                                         | #120       |
+| **E-mail responde 503 em dev**                                                                                | O caminho feliz de "esqueci minha senha" só foi verificado com resposta simulada                                                                                                                                                                         | #120       |
+| **Exclusão otimista**: fechar a aba dentro dos 5 s perde o `DELETE`; o "X" do toast não cancela               | 3.10                                                                                                                                                                                                                                                     | #116       |
+| **`better-auth` interno** (`$store.atoms.session`, v1.7.10)                                                   | 4.4                                                                                                                                                                                                                                                      | #118       |
+| **`useAllArenas` trunca em 500 arenas**                                                                       | 3.9                                                                                                                                                                                                                                                      | #115       |
+| **Perfil `CLI` entra em `/app`, não em `/admin`**                                                             | Confirmar se é deliberado (backlog F6-01)                                                                                                                                                                                                                | #120       |
+
+Cada um dos follow-ups de backend acima (`arenaName`/`createdAt` no detalhe, `q` com `nome OR cidade`, rota de cidades e de horas, gravar `data_geracao`/`hora_geracao` no fuso da arena, `get-session` fora do rate limit) vive no repositório do backend.
+
+---
+
+## 7. Divergências entre o código e a documentação antiga
+
+Conferido contra o código em `0f4665b`. **Nenhum destes arquivos foi alterado** por esta entrega; o documento acima é a referência atual.
+
+### `docs/stack-frontend.md` (registro da Sprint 1)
+
+| Trecho                                                     | O que diz                                                                                               | O que o código faz hoje                                                                                                                                                    |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| §4.4 axios                                                 | "para autenticação centralizada quando o backend estiver pronto"                                        | A autenticação é por **cookie HttpOnly via better-auth** (`src/lib/auth/`). O axios cuida de `baseURL`, prefixo `/api`, `withCredentials` e dos efeitos globais de 401/403 |
+| (ausente)                                                  | Nenhuma menção a **better-auth**, **mocks**, **paginação**, **camada `lib/api`**                        | Os quatro existem e são o núcleo do app (seções 3 e 4)                                                                                                                     |
+| §5 roteamento                                              | Só os layouts `auth` e `app`; "Rotas centralizadas em `src/routes.tsx`"                                 | Há também `admin`; rotas **lazy por área** via barris `*-area.ts`; `RequireRole`; catch-alls                                                                               |
+| §6 organização de pastas                                   | Árvore com `components/{logo,theme,ui}`, `lib/{utils,react-query,schemas}`, `pages/{_layouts,auth,app}` | Faltam `lib/api`, `lib/auth`, `lib/forms`, `pages/admin`, `components/navigation`, `test/` e dezenas de arquivos (2.1)                                                     |
+| §6 convenções                                              | "Comentários em caixa baixa, **pt-BR**"                                                                 | `AGENTS.md`: comentários de código **novo** em **inglês**, curtos, caixa baixa; commit, PR e documentação em pt-BR                                                         |
+| §4.1 TanStack Query                                        | `staleTime` 5 min e `gcTime` 10 min                                                                     | Correto, mas incompleto: `refetchOnMount: false`, `retry` por classe de erro (4xx nunca repete) e `retry: 1` para listas do fluxo principal (`src/lib/react-query.ts`)     |
+| §2.2 "code splitting automático por rota"                  | Um chunk por rota                                                                                       | **Um chunk por área** (barris), mais `manualChunks` de vendor em `vite.config.ts`                                                                                          |
+| Links da §1 e §9 (`../../f-01-setup-do-frontend-…/docs/…`) | Apontam para outro repositório                                                                          | Resolvem **fora** deste repo; estão quebrados                                                                                                                              |
+| §6 e §9 "`vanhora-react`"                                  | Projeto de referência privado                                                                           | Irrelevante para quem chega; nada neste repo depende dele                                                                                                                  |
+
+### `docs/frontend-recomendacoes.md`
+
+| Trecho                    | O que diz                                                         | O que o código faz hoje                                                                                                                     |
+| ------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| item 9 e nota de 17/10    | "sem dependências de teste (Storybook, Vitest e Testing Library)" | O repo **tem** Vitest (`test/unit/`) e Playwright (`test/e2e/`); ver `package.json` e `vitest.config.ts`                                    |
+| "bibliotecas adicionadas" | `@radix-ui/react-avatar`, `react-hover-card`, `react-separator`   | **Não constam** em `package.json`; os primitivos vêm do pacote guarda-chuva `radix-ui` (mais `react-label`, `react-slot` e `react-tooltip`) |
+| item 7                    | Transição de rota com `AnimatePresence`                           | Implementada em **CSS** (`src/components/route-transition.tsx`), justamente para evitar o flash do `AnimatePresence`                        |
+
+### `AGENTS.md` (canônico; **não** foi editado, mas vale corrigir numa issue própria)
+
+| Trecho                               | O que diz                                                       | O que o código faz                                                                                                                                            |
+| ------------------------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "Bootstrap e providers"              | `Theme → QueryClient → Tooltip → Router`                        | `Theme → QueryClient → ErrorBoundary → Router`, com `ForbiddenDialog` e `Toaster` ao lado. `TooltipProvider` e `MotionConfig` ficam nos layouts `app`/`admin` |
+| "Rotas e layouts"                    | `/app`, `/app/replays`, `/app/arenas`, `/app/quadras`; `/admin` | Também `replays/:id`, `perfil`, `solicitar-gestor` e, em `/admin`, `quadras` e `patrocinadores` (mapeamento: #111)                                            |
+| "Camada de API: mutator ponto único" | Todas as chamadas passam por `customInstance`                   | `src/lib/api/auth.ts` usa `axiosInstance` direto (mesma instância e interceptors; só sem `cancel()`)                                                          |
+
+`README.md`: a tabela de stack não lista **better-auth**, e a árvore de "Estrutura" mostra só `pages/auth` e `pages/app`.
+
+---
+
+## 8. Referências
+
+- `AGENTS.md`: convenções, fluxo de trabalho, comandos, armadilhas de ambiente (canônico).
+- `docs/stack-frontend.md`: justificativa das bibliotecas (histórico da Sprint 1; ver seção 7 antes de usar).
+- PRs que moldaram o que está aqui: **#115** (F5-15, API e paginação), **#116** (FM-08, exclusão otimista), **#118** (F6-07, sessão), **#119/#120/#121** (F6-06/F6-01, tokens, foco e layout). Os corpos dos PRs guardam as medições e as decisões que não cabem em comentário de código.
+- Mapeamento de telas, rotas e requisitos: issue #111 (F6-05).
