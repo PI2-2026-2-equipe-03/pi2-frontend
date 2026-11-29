@@ -159,9 +159,10 @@ implementação. Exigências que fazem a auditoria valer:
 - **Diga o que passou.** A matriz de rota × breakpoint atende critério de aceite por si.
 - O relatório em markdown serve como o **"documento"** que o campo _Extra_ das issues pede.
 
-Capturas e relatórios ficam em `evidencias-sprint<N>/`, **fora dos repositórios** — não entram em
-commit. E anexo de imagem em issue do GitHub **não tem API**: os arquivos se arrastam na interface
-web.
+**Comprovantes entram em commit**, em `docs/prints/<issue>/` — a convenção já existe no repo
+(`docs/prints/f4-02/`, `f5-06/`, `f5-08/`…). Relatório longo de auditoria em markdown pode ficar
+junto. E anexo de imagem em issue do GitHub **não tem API**: para aparecer na issue, os arquivos se
+arrastam na interface web, mas versionados eles ficam de qualquer forma.
 
 ### Dimensione modelo e esforço
 
@@ -267,8 +268,10 @@ Quem escreve os testes neste projeto é o QA.
 ### Bootstrap e providers
 
 - `src/main.tsx` monta `<App />` dentro de `StrictMode`.
-- `src/app.tsx` empilha providers em ordem fixa (importa): **Theme → QueryClient → Tooltip →
-  Router**, com `<Toaster />` do `sonner` ao lado do router.
+- `src/app.tsx` empilha providers em ordem fixa (importa): **Theme → QueryClient → ErrorBoundary →
+  Router**, com `<ForbiddenDialog />` e o `<Toaster />` do `sonner` ao lado do router.
+- **`TooltipProvider` e `MotionConfig` não ficam aqui** — vivem nos layouts `app` e `admin`, para a
+  área de autenticação não carregá-los (ver o comentário em `src/app.tsx`).
 - `src/routes.tsx` define `createBrowserRouter` com um wrapper `NuqsAdapter` acima de todas as
   rotas (query params gerenciados por `nuqs` em qualquer tela).
 
@@ -277,9 +280,12 @@ Quem escreve os testes neste projeto é o QA.
 Três áreas, cada uma com seu layout em `src/pages/_layouts/`:
 
 - `/sign-in`, `/sign-up`, `/forgot-password`, `/reset-password` → `AuthLayout`
-- `/app`, `/app/replays`, `/app/arenas`, `/app/quadras` → `AppLayout` (área autenticada do cliente)
-- `/admin` → `AdminLayout`
-- `/` e `*` redirecionam para `/sign-in`.
+- `/app`, `/app/replays`, `/app/replays/:id`, `/app/arenas`, `/app/quadras`, `/app/perfil`,
+  `/app/solicitar-gestor` → `AppLayout` (área autenticada do cliente)
+- `/admin`, `/admin/quadras`, `/admin/patrocinadores` → `AdminLayout`
+- `/` e `*` redirecionam para `/sign-in`; dentro de `/admin` há um catch-all próprio.
+
+O mapeamento completo de rota → requisito é a issue #111 (F6-05).
 
 Páginas vivem em `src/pages/{auth,app,admin}/*.tsx`. Componentes específicos de cada área ficam em
 `src/pages/<área>/components/`.
@@ -298,7 +304,9 @@ Páginas vivem em `src/pages/{auth,app,admin}/*.tsx`. Componentes específicos d
   config ficam mantidas de propósito; decidir o futuro delas é assunto de outra issue. **Não
   escreva código assumindo que esses arquivos existem.**
 - Todas as chamadas passam pelo mutator `src/lib/api/mutator/axios-instance.ts`
-  (`customInstance`), ponto único para interceptors, baseURL e auth.
+  (`customInstance`), ponto único para interceptors, baseURL e auth — **com uma exceção**:
+  `src/lib/api/auth.ts` usa o `axiosInstance` exportado direto, pela mesma instância e com os mesmos
+  interceptors, só sem o `cancel()` do wrapper.
 - `queryClient` configurado em `src/lib/react-query.ts` (padrão `staleTime` 5min / `gcTime` 10min
   — ver `docs/stack-frontend.md`).
 - Dev: `vite.config.ts` proxia `/api` → `http://localhost:3000`. A env `VITE_API_URL` só é
