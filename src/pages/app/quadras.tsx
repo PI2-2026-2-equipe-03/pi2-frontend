@@ -607,7 +607,7 @@ export function Quadras() {
           description={
             hasActiveFilters
               ? 'Ajuste os filtros ou limpe para ver todas as quadras.'
-              : 'Nenhuma quadra cadastrada.'
+              : 'Ainda não há quadras cadastradas. Veja as arenas parceiras e volte em breve.'
           }
           action={
             hasActiveFilters ? (

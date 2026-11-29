@@ -216,7 +216,7 @@ export function Home() {
           <EmptyState
             ilustracao="sem-arenas"
             title="Nenhuma arena cadastrada"
-            description="Assim que uma arena for cadastrada, ela aparece aqui."
+            description="Ainda não há arenas parceiras cadastradas. Volte em breve: elas aparecem aqui assim que entrarem."
           />
         ) : hasQuery && matches.length === 0 ? (
           <EmptyState

@@ -82,7 +82,11 @@ function AdminOverview({ metrics }: { metrics: AdminMetricsDto }) {
         icon={Activity}
         title="Quadras mais acessadas"
         description="As 5 quadras com mais downloads de replays."
-        emptyMessage="Nenhum replay foi baixado até agora."
+        emptyMessage={
+          metrics.totalCourts === 0
+            ? 'Ainda não há quadras cadastradas no sistema.'
+            : 'Nenhum replay foi baixado até agora. Os acessos aparecem aqui assim que alguém baixar um replay.'
+        }
         items={metrics.mostAccessedCourts.map((court) => ({
           id: court.courtId,
           label: court.name,
@@ -121,7 +125,7 @@ function ManagerOverview({ metrics }: { metrics: ManagerMetricsDto }) {
           icon={Activity}
           title="Replays por quadra"
           description="Replays ativos em cada uma das suas quadras."
-          emptyMessage="Você ainda não tem quadras cadastradas."
+          emptyMessage="Você ainda não tem quadras cadastradas. Elas aparecem aqui assim que forem vinculadas à sua conta."
           items={metrics.courts.map((court) => ({
             id: court.id,
             label: court.name,
@@ -133,7 +137,7 @@ function ManagerOverview({ metrics }: { metrics: ManagerMetricsDto }) {
           icon={Clock}
           title="Horários de pico"
           description="Os 5 horários com mais downloads nas suas quadras."
-          emptyMessage="Nenhum replay das suas quadras foi baixado até agora."
+          emptyMessage="Nenhum replay das suas quadras foi baixado até agora. Os horários de pico aparecem depois dos primeiros downloads."
           items={metrics.peakHours.map((peak) => ({
             id: peak.hour,
             label: peak.hour,

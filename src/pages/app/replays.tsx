@@ -3,7 +3,7 @@ import { motion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { useQueryState } from 'nuqs'
 import { useCallback, useEffect, useMemo } from 'react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 
 import { CalendarSheet } from '@/components/calendar-sheet'
 import { CityCombobox } from '@/components/city-combobox'
@@ -322,14 +322,18 @@ export function Replays() {
                 ? `Essa data está fora da janela de ${RETENTION_DAYS} dias: os replays dela já expiraram. Escolha uma data mais recente ou limpe o filtro.`
                 : hasActiveFilters
                   ? 'Ajuste os filtros ou limpe para ver todos os replays.'
-                  : 'Nenhum replay disponível no momento.'
+                  : 'Ainda não há replays dos últimos 7 dias. Eles aparecem aqui logo depois de cada gravação e ficam disponíveis por 7 dias.'
             }
             action={
               hasActiveFilters ? (
                 <Button variant="brandOutline" onClick={clearFilters}>
                   Limpar filtros
                 </Button>
-              ) : undefined
+              ) : (
+                <Button asChild variant="brandOutline">
+                  <Link to="/app/quadras">Explorar quadras</Link>
+                </Button>
+              )
             }
           />
         ) : (

@@ -225,7 +225,7 @@ export function Arenas() {
           description={
             hasActiveFilters
               ? 'Ajuste os filtros para ver mais locais parceiros.'
-              : 'Nenhuma arena cadastrada no momento.'
+              : 'Ainda não há arenas parceiras cadastradas. Volte em breve: elas aparecem aqui assim que entrarem.'
           }
           action={
             hasActiveFilters ? (
