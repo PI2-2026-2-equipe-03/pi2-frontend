@@ -1,4 +1,4 @@
-import { Loader2, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 
 import {
   AlertDialog,
@@ -18,29 +18,21 @@ type ConfirmDeleteDialogProps = {
   title: string
   description: string
   confirmLabel?: string
-  isPending: boolean
   onConfirm: () => void
 }
 
-// quem chama fecha o modal quando a mutation termina: se a exclusão falhar,
-// ele continua aberto e dá para tentar de novo sem reabrir.
+// a exclusão é otimista (useDeferredDelete): quem chama fecha o modal no
+// onConfirm, então o diálogo não tem estado de espera.
 export function ConfirmDeleteDialog({
   open,
   onOpenChange,
   title,
   description,
   confirmLabel = 'Excluir',
-  isPending,
   onConfirm,
 }: ConfirmDeleteDialogProps) {
   return (
-    <AlertDialog
-      open={open}
-      onOpenChange={(next) => {
-        // esc não pode descartar uma requisição ainda em andamento
-        if (!isPending) onOpenChange(next)
-      }}
-    >
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle className="text-tg-brand-text">
@@ -49,22 +41,12 @@ export function ConfirmDeleteDialog({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isPending}>Cancelar</AlertDialogCancel>
+          <AlertDialogCancel>Cancelar</AlertDialogCancel>
           <AlertDialogAction
             className={buttonVariants({ variant: 'destructive' })}
-            disabled={isPending}
-            aria-busy={isPending}
-            onClick={(event) => {
-              // o radix fecha no clique da ação; aqui esperamos a requisição
-              event.preventDefault()
-              onConfirm()
-            }}
+            onClick={onConfirm}
           >
-            {isPending ? (
-              <Loader2 className="size-4 animate-spin md:size-5" />
-            ) : (
-              <Trash2 className="size-4" />
-            )}
+            <Trash2 className="size-4" />
             {confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>

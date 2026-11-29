@@ -1,6 +1,5 @@
 import { Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { toast } from 'sonner'
 
 import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog'
 import { EmptyState } from '@/components/empty-state'
@@ -22,7 +21,6 @@ import {
   usePatrocinadores,
   useQuadras,
 } from '@/lib/api/queries'
-import { getApiErrorMessage, isForbiddenError } from '@/lib/errors'
 import type { Id, PatrocinadorView, Quadra } from '@/lib/types'
 
 import { AdminPageHeader } from './components/admin-page-header'
@@ -113,22 +111,12 @@ export function AdminPatrocinadores() {
 
   function handleConfirm() {
     if (!target) return
-    deletePatrocinador.mutate(target.id, {
-      onSuccess: () => {
-        setDialogOpen(false)
-        toast.success('Patrocinador excluído')
-      },
-      onError: (error) => {
-        // o modal global de 403 assume daqui: excluir de novo não adiantaria
-        if (isForbiddenError(error)) {
-          setDialogOpen(false)
-          return
-        }
-        toast.error('Não foi possível excluir', {
-          description: getApiErrorMessage(error, 'Tente novamente.'),
-        })
-      },
+    // a linha sai na hora; falha, desfazer e 403 são tratados pelo hook
+    void deletePatrocinador.schedule(target.id, {
+      deletedMessage: 'Patrocinador excluído',
+      failedMessage: 'Não foi possível excluir o patrocinador',
     })
+    setDialogOpen(false)
   }
 
   return (
@@ -239,7 +227,6 @@ export function AdminPatrocinadores() {
         onOpenChange={setDialogOpen}
         title={`Excluir ${target?.nome ?? 'patrocinador'}?`}
         description="O patrocinador deixa de aparecer nos replays de todas as quadras vinculadas. Essa ação não pode ser desfeita."
-        isPending={deletePatrocinador.isPending}
         onConfirm={handleConfirm}
       />
     </div>
