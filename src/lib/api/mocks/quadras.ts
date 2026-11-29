@@ -29,7 +29,7 @@ export async function listQuadras({
   }
 }
 
-export async function deleteQuadra(id: string): Promise<void> {
+export async function deleteQuadra(id: string): Promise<{ message: string }> {
   await delay()
   if (!rows.some((q) => q.id === id)) {
     throw new UserFacingError('Quadra não encontrada.')
@@ -37,4 +37,5 @@ export async function deleteQuadra(id: string): Promise<void> {
   rows = rows.filter((q) => q.id !== id)
   removeCamerasOfQuadra(id)
   unlinkQuadra(id)
+  return { message: 'ok' }
 }

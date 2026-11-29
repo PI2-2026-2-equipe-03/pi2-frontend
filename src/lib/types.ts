@@ -49,7 +49,6 @@ export type Replay = {
 
 export type Patrocinador = {
   id: Id
-  gestorId: Id
   nome: string
   fotoUrl: string
   duracao: number

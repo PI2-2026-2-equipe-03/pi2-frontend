@@ -57,12 +57,11 @@ export function toCamera(dto: CameraDto): Camera {
 export function toPatrocinador(dto: PatrocinadorDto): PatrocinadorView {
   return {
     id: dto.id,
-    gestorId: dto.gestorId,
-    nome: dto.nome,
-    fotoUrl: dto.fotoUrl,
-    duracao: dto.duracao,
-    valor: Number(dto.valor),
-    quadraIds: dto.quadraIds,
+    nome: dto.name,
+    fotoUrl: dto.imageUrl,
+    duracao: dto.duration,
+    valor: dto.value,
+    quadraIds: dto.courtIds,
   }
 }
 

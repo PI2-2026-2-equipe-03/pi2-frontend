@@ -15,9 +15,6 @@ type ListQuadrasResponse = {
   data: QuadraDto[]
 }
 
-// DELETE /courts/:id ainda não existe no backend (B3-02).
-const DELETE_READY = false
-
 // GET /courts is not paginated: no page/limit here
 export type ListQuadrasParams = {
   arenaId?: string
@@ -35,12 +32,7 @@ export function listQuadras(params: ListQuadrasParams = {}) {
 
 export function deleteQuadra(id: string) {
   if (env.VITE_USE_MOCKS) return mocks.deleteQuadra(id)
-  if (!DELETE_READY) {
-    return Promise.reject(
-      new Error('A exclusão de quadras ainda não está disponível na API.'),
-    )
-  }
-  return customInstance<void>({
+  return customInstance<{ message: string }>({
     url: `/courts/${id}`,
     method: 'DELETE',
   })

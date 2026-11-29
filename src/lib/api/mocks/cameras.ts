@@ -16,12 +16,13 @@ export async function listCameras(): Promise<{ data: CameraDto[] }> {
   return { data: rows.map((c) => ({ ...c })) }
 }
 
-export async function deleteCamera(id: string): Promise<void> {
+export async function deleteCamera(id: string): Promise<{ message: string }> {
   await delay()
   if (!rows.some((c) => c.id === id)) {
     throw new UserFacingError('Câmera não encontrada.')
   }
   rows = rows.filter((c) => c.id !== id)
+  return { message: 'ok' }
 }
 
 // espelha o ON DELETE CASCADE de quadra → camera
