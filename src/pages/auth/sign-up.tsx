@@ -37,7 +37,7 @@ async function performSignUp(input: SignUpInput): Promise<void> {
 // min-w-0 lets a cell shrink past the intrinsic width of its input: without it
 // the two columns refuse to fit the 448px card and the row overflows
 const fieldClasses = 'min-w-0'
-const fullWidthClasses = 'min-w-0 sm:col-span-2'
+const fullWidthClasses = 'min-w-0 @min-[34rem]:col-span-2'
 
 export function SignUp() {
   const navigate = useNavigate()
@@ -93,7 +93,7 @@ export function SignUp() {
   const isSubmitting = signUpMutation.isPending
 
   return (
-    <AuthCard>
+    <AuthCard className="max-w-xl">
       <div className="mb-6 space-y-1">
         <h1 className="text-tg-brand-text text-2xl font-bold">
           Criar sua conta
@@ -104,15 +104,16 @@ export function SignUp() {
       </div>
 
       <Form {...form}>
-        {/* two columns from sm: stacked, the five fields plus the rule list
-        pushed "Criar conta" past the 656px the form column has at 1366x768.
-        the dom stays in reading order so tab still goes name -> email ->
+        {/* two columns when the layout column is 34rem wide (container query,
+        not viewport: at 768px the column is narrower than at 640px). stacked,
+        the five fields plus the rule list pushed "Criar conta" past the 656px
+        the form column has at 1366x768. the dom stays in reading order so tab still goes name -> email ->
         phone -> password -> confirm. rows stretch, so an error under one of a
         pair grows its cell downwards without nudging the field beside it. */}
         <form
           onSubmit={form.handleSubmit(onSubmit)}
           noValidate
-          className="grid grid-cols-1 gap-5 sm:grid-cols-2"
+          className="grid grid-cols-1 gap-5 @min-[34rem]:grid-cols-2"
           aria-label="Formulário de criação de conta"
         >
           <FormField
@@ -260,7 +261,7 @@ export function SignUp() {
             variant="brand"
             disabled={isSubmitting}
             aria-busy={isSubmitting}
-            className={cn(authSubmitClasses, 'sm:col-span-2')}
+            className={cn(authSubmitClasses, '@min-[34rem]:col-span-2')}
           >
             {isSubmitting ? (
               <>
