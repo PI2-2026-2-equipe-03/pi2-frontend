@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 
 // icon buttons sit on the brand blue, so they need white text and a white hover
 export const headerIconClasses =
-  'rounded-full text-white transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-white/40'
+  'rounded-full text-white transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-white/60'
 
 type SiteHeaderProps = {
   logoTo: string

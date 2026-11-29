@@ -224,7 +224,7 @@ export function BottomSheet({
         {showCloseButton ? (
           <SheetClose
             aria-label="Fechar"
-            className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 size-touch-min absolute top-2 right-3 inline-flex items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none"
+            className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring/70 size-touch-min absolute top-2 right-3 inline-flex items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none"
           >
             <X className="size-5" aria-hidden />
           </SheetClose>
