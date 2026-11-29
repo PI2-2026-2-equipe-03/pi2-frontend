@@ -10,9 +10,18 @@ import { QueryErrorState } from '@/components/query-error-state'
 import { SearchCombobox } from '@/components/search-combobox'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { citiesFromArenas, useArenas, useQuadras } from '@/lib/api/queries'
+import {
+  citiesFromArenas,
+  useAllArenas,
+  useArenas,
+  useQuadras,
+} from '@/lib/api/queries'
 import { motionTokens } from '@/lib/motion'
-import { usePagination } from '@/lib/pagination'
+import {
+  DEFAULT_PAGE_SIZE,
+  usePagination,
+  useRequestedPage,
+} from '@/lib/pagination'
 import { createArenaSuggestions } from '@/lib/search'
 
 import { ArenaCard } from './components/arena-card'
@@ -54,14 +63,33 @@ export function Arenas() {
     defaultValue: CITY_ANY,
   })
 
-  const arenasQuery = useArenas()
+  // every arena: city options, search suggestions and the text search below
+  // all need the whole set (see listAllArenas)
+  const allArenasQuery = useAllArenas()
   const quadrasQuery = useQuadras()
 
-  const arenas = useMemo(() => arenasQuery.data ?? [], [arenasQuery.data])
+  const arenas = useMemo(() => allArenasQuery.data ?? [], [allArenasQuery.data])
   const quadras = useMemo(() => quadrasQuery.data ?? [], [quadrasQuery.data])
 
-  const isLoading = arenasQuery.isPending
-  const isError = arenasQuery.isError
+  // the backend's `q` only matches the arena name, not the city, and this
+  // search promises both. so a typed term is searched on the client, over the
+  // full set, and only the plain browse (with or without a city) pages through
+  // the api. `cidade` goes to the api in that mode.
+  const hasText = Boolean(q.trim())
+
+  const requestedPage = useRequestedPage('page')
+  const pageQuery = useArenas(
+    {
+      page: requestedPage,
+      limit: DEFAULT_PAGE_SIZE,
+      cidade: cidade === CITY_ANY ? undefined : cidade,
+    },
+    !hasText,
+  )
+  const activeQuery = hasText ? allArenasQuery : pageQuery
+
+  const isLoading = activeQuery.isPending
+  const isError = activeQuery.isError
 
   const cidadesDisponiveis = useMemo(() => citiesFromArenas(arenas), [arenas])
 
@@ -79,21 +107,31 @@ export function Arenas() {
   }, [quadras])
 
   const arenasFiltradas = useMemo(() => {
+    if (!hasText) return []
     const termo = normalize(q)
     return arenas.filter((arena) => {
       const passaCidade = cidade === CITY_ANY || arena.cidade === cidade
       const passaBusca =
-        !termo ||
         normalize(arena.nome).includes(termo) ||
         normalize(arena.cidade).includes(termo)
       return passaCidade && passaBusca
     })
-  }, [arenas, cidade, q])
+  }, [arenas, cidade, hasText, q])
 
+  const serverPage = pageQuery.data
   const pagination = usePagination({
-    items: arenasFiltradas,
+    items: hasText ? arenasFiltradas : (serverPage?.items ?? []),
+    pageSize: DEFAULT_PAGE_SIZE,
     pageParam: 'page',
+    // undefined = paginate in memory; null = api mode, first response pending
+    totalPages: hasText
+      ? undefined
+      : (serverPage?.pagination.totalPages ?? null),
   })
+
+  const matchingCount = hasText
+    ? arenasFiltradas.length
+    : (serverPage?.pagination.total ?? 0)
 
   function resetPage() {
     pagination.setPage(1)
@@ -119,7 +157,7 @@ export function Arenas() {
           </p>
         </div>
         <Badge variant="outline" className="tabular-nums">
-          {arenasFiltradas.length} de {arenas.length}
+          {matchingCount} de {Math.max(arenas.length, matchingCount)}
         </Badge>
       </header>
 
@@ -173,11 +211,11 @@ export function Arenas() {
       ) : isError ? (
         <QueryErrorState
           title="Não foi possível carregar as arenas"
-          error={arenasQuery.error}
-          onRetry={() => void arenasQuery.refetch()}
-          isRetrying={arenasQuery.isRefetching}
+          error={activeQuery.error}
+          onRetry={() => void activeQuery.refetch()}
+          isRetrying={activeQuery.isRefetching}
         />
-      ) : arenasFiltradas.length === 0 ? (
+      ) : matchingCount === 0 ? (
         <EmptyState
           ilustracao={hasActiveFilters ? 'busca-vazia' : 'sem-arenas'}
           title="Nenhuma arena encontrada"

@@ -2,7 +2,11 @@ import type { ArenaDto } from '@/lib/api/arenas'
 import type { CameraDto } from '@/lib/api/cameras'
 import type { PatrocinadorDto } from '@/lib/api/patrocinadores'
 import type { QuadraDto } from '@/lib/api/quadras'
-import type { ReplayDto, ReplaySponsorDto } from '@/lib/api/replays'
+import type {
+  ReplayDetailDto,
+  ReplayDto,
+  ReplaySponsorDto,
+} from '@/lib/api/replays'
 import {
   type Arena,
   type Camera,
@@ -10,6 +14,7 @@ import {
   type PatrocinadorView,
   type Quadra,
   REPLAY_DURATION_SECONDS,
+  type ReplayDetailView,
   type ReplayStatus,
   type ReplayView,
 } from '@/lib/types'
@@ -122,26 +127,18 @@ export function toReplayView(dto: ReplayDto): ReplayView {
   }
 }
 
-// the home shows one highlight, so projecting the whole list to find it is
-// waste. GET /replays already excludes deleted and expired items, which is why
-// there is no status filter here.
-export function toFeaturedReplayView(
-  dtos: readonly ReplayDto[],
-): ReplayView | undefined {
-  let newest: ReplayDto | undefined
-  let newestAt = Number.NEGATIVE_INFINITY
-
-  for (const dto of dtos) {
-    const recordedAt = new Date(
-      toIsoDateTime(dto.recordingDate, dto.recordingTime, dto.createdAt),
-    ).getTime()
-    if (recordedAt > newestAt) {
-      newest = dto
-      newestAt = recordedAt
-    }
+// its own projection on purpose: the detail route is not the list item with
+// fewer fields, and sharing toReplayView would invite filling what it lacks
+export function toReplayDetailView(dto: ReplayDetailDto): ReplayDetailView {
+  return {
+    id: dto.id,
+    court: { id: dto.court.id, nome: dto.court.name },
+    city: dto.city,
+    recordedAt: dto.recordedAt,
+    duration: dto.duration,
+    expiresAt: dto.expiresAt,
+    arquivoUrl: dto.videoUrl,
   }
-
-  return newest ? toReplayView(newest) : undefined
 }
 
 export function resolveMediaUrl(path: string): string {

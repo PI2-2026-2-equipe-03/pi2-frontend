@@ -1,3 +1,4 @@
+import Axios from 'axios'
 import {
   ArrowLeft,
   Calendar,
@@ -15,7 +16,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { resolveMediaUrl } from '@/lib/api/mappers'
-import { useReplays } from '@/lib/api/queries'
+import { useReplay } from '@/lib/api/queries'
 import { useReplayDownload } from '@/lib/use-replay-download'
 import { cn } from '@/lib/utils'
 
@@ -40,15 +41,19 @@ const SHELL =
 export function ReplayDetail() {
   const { id } = useParams<{ id: string }>()
 
-  const replaysQuery = useReplays()
-  const view = replaysQuery.data?.find((r) => r.id === id)
+  const replayQuery = useReplay(id)
+  const view = replayQuery.data
 
   const { download, isPending, canDownload } = useReplayDownload(id)
 
-  const isLoading = replaysQuery.isPending
-  const isError = replaysQuery.isError
-  const notFound = !isLoading && !isError && !view
-  const isDeleted = view?.status === 'deleted'
+  // the route answers 404 for anything that is not available: unknown id,
+  // expired or removed, so all three land on the same screen
+  const isNotFoundError =
+    Axios.isAxiosError(replayQuery.error) &&
+    replayQuery.error.response?.status === 404
+  const isLoading = Boolean(id) && replayQuery.isPending
+  const isError = replayQuery.isError && !isNotFoundError
+  const notFound = !id || isNotFoundError
 
   return (
     <div className={SHELL}>
@@ -78,14 +83,14 @@ export function ReplayDetail() {
             action={
               <Button
                 variant="brandOutline"
-                onClick={() => void replaysQuery.refetch()}
-                disabled={replaysQuery.isRefetching}
-                aria-busy={replaysQuery.isRefetching}
+                onClick={() => void replayQuery.refetch()}
+                disabled={replayQuery.isRefetching}
+                aria-busy={replayQuery.isRefetching}
               >
                 <RefreshCw
                   className={cn(
                     'size-4 md:size-5',
-                    replaysQuery.isRefetching && 'animate-spin',
+                    replayQuery.isRefetching && 'animate-spin',
                   )}
                 />
                 Tentar novamente
@@ -98,7 +103,7 @@ export function ReplayDetail() {
           <EmptyState
             ilustracao="replay-expirado"
             title="Replay não encontrado"
-            description="O replay pode ter expirado ou sido removido."
+            description="O link pode estar errado, ou o replay expirou ou foi removido."
             action={
               <Button asChild variant="brandOutline">
                 <Link to="/app/replays">Voltar à lista</Link>
@@ -111,7 +116,7 @@ export function ReplayDetail() {
           <div className="relative min-h-0 overflow-hidden bg-black">
             <ReplayPlayer
               src={resolveMediaUrl(view.arquivoUrl)}
-              label={`Replay de ${view.court.nome} - ${view.arena.nome}`}
+              label={`Replay de ${view.court.nome}`}
               className="size-full object-contain"
             />
             {/* badges fora do caminho dos controls nativos (barra inferior) */}
@@ -125,14 +130,9 @@ export function ReplayDetail() {
           </div>
 
           <div className="flex min-h-0 flex-col gap-4 overflow-y-auto p-5 md:p-6">
-            <div>
-              <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-                {view.arena.nome}
-              </p>
-              <h1 className="text-tg-brand-text text-[clamp(1.25rem,2.5vw,1.75rem)] leading-tight font-bold">
-                {view.court.nome}
-              </h1>
-            </div>
+            <h1 className="text-tg-brand-text text-[clamp(1.25rem,2.5vw,1.75rem)] leading-tight font-bold">
+              {view.court.nome}
+            </h1>
 
             <dl className="text-muted-foreground grid gap-2 text-sm">
               <div className="flex items-center gap-2">
@@ -155,7 +155,7 @@ export function ReplayDetail() {
               <Button
                 variant="brand"
                 className="w-full"
-                disabled={isPending || isDeleted || !canDownload}
+                disabled={isPending || !canDownload}
                 aria-busy={isPending}
                 onClick={() => download()}
               >
@@ -166,11 +166,6 @@ export function ReplayDetail() {
                 )}
                 Baixar replay
               </Button>
-              {isDeleted ? (
-                <p className="text-muted-foreground text-sm">
-                  Este replay foi removido e não pode ser baixado.
-                </p>
-              ) : null}
             </div>
           </div>
         </Card>

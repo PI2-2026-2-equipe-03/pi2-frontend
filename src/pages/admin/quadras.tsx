@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/table'
 import {
   indexById,
-  useArenas,
+  useAllArenas,
   useCameras,
   useDeleteCamera,
   useDeleteQuadra,
@@ -119,7 +119,7 @@ export function AdminQuadras() {
   const quadrasQuery = useQuadras()
   const camerasQuery = useCameras()
   // nome da arena é detalhe: falha em /arenas não pode esconder a tabela
-  const arenasQuery = useArenas()
+  const arenasQuery = useAllArenas()
   const deleteQuadra = useDeleteQuadra()
   const deleteCamera = useDeleteCamera()
 

@@ -30,7 +30,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { resolveMediaUrl } from '@/lib/api/mappers'
 import {
   citiesFromArenas,
-  useArenas,
+  useAllArenas,
   useQuadras,
   useReplays,
 } from '@/lib/api/queries'
@@ -81,17 +81,16 @@ const STATUS_OPTIONS: ReadonlyArray<{ value: StatusFilter; label: string }> = [
 const RECENT_REPLAYS_LIMIT = 3
 
 // montado só com o detalhe aberto: a request de replays sai quando o usuário
-// abre a quadra (ou reaproveita o cache de useReplays da tela de replays).
+// abre a quadra. the court filter and the page size go to the api, which
+// already sorts newest first.
 function CourtRecentReplays({ courtId }: { courtId: Quadra['id'] }) {
-  const replaysQuery = useReplays()
+  const replaysQuery = useReplays({
+    courtId,
+    page: 1,
+    limit: RECENT_REPLAYS_LIMIT,
+  })
 
-  const replaysDaQuadra = useMemo(
-    () =>
-      (replaysQuery.data ?? [])
-        .filter((replay) => replay.court.id === courtId)
-        .slice(0, RECENT_REPLAYS_LIMIT),
-    [courtId, replaysQuery.data],
-  )
+  const replaysDaQuadra = replaysQuery.data?.items ?? []
 
   if (replaysQuery.isPending) {
     return (
@@ -378,7 +377,7 @@ export function Quadras() {
   const [arenaQ, setArenaQ] = useQueryState('q', { defaultValue: '' })
   const [from, setFrom] = useQueryState('from', { defaultValue: '' })
 
-  const arenasQuery = useArenas()
+  const arenasQuery = useAllArenas()
   const quadrasQuery = useQuadras()
 
   const arenas = useMemo(() => arenasQuery.data ?? [], [arenasQuery.data])
