@@ -10,7 +10,7 @@ import { SearchCombobox } from '@/components/search-combobox'
 import { Button } from '@/components/ui/button'
 import {
   citiesFromArenas,
-  useArenas,
+  useAllArenas,
   useFeaturedReplay,
   useQuadras,
 } from '@/lib/api/queries'
@@ -51,7 +51,7 @@ export function Home() {
   const navigate = useNavigate()
   const [q, setQ] = useQueryState('q', { defaultValue: '' })
 
-  const arenasQuery = useArenas()
+  const arenasQuery = useAllArenas()
   const quadrasQuery = useQuadras()
   const featuredQuery = useFeaturedReplay()
 

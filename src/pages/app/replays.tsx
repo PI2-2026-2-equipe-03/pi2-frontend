@@ -18,9 +18,10 @@ import {
   citiesFromArenas,
   indexById,
   queryKeys,
-  useArenas,
+  type ReplayFilters,
+  useAllArenas,
   useQuadras,
-  useReplays,
+  useReplaysInfinite,
 } from '@/lib/api/queries'
 import {
   isWithinWindow,
@@ -29,9 +30,9 @@ import {
   RETENTION_DAYS,
   retentionWindow,
 } from '@/lib/dates'
-import { useClientInfiniteList } from '@/lib/infinite-list'
 import { motionTokens } from '@/lib/motion'
 import { createCourtSuggestions } from '@/lib/search'
+import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { useScrollRestoration } from '@/lib/use-scroll-restoration'
 
 import { HourChips } from './components/hour-chips'
@@ -91,15 +92,32 @@ export function Replays() {
     if (date && !parsedDate) setDate(null)
   }, [date, parsedDate, setDate])
 
-  const replaysQuery = useReplays()
-  const arenasQuery = useArenas()
+  const arenasQuery = useAllArenas()
   const quadrasQuery = useQuadras()
 
-  const replays = useMemo(() => replaysQuery.data ?? [], [replaysQuery.data])
+  // typing goes straight to the input and the url; only the request waits
+  const debouncedCourtQ = useDebouncedValue(courtQ)
+
+  // everything but the hour goes to the api. the key carries each filter, so
+  // any change is a new cache entry and the list starts over at page 1
+  const filters = useMemo<ReplayFilters>(
+    () => ({
+      city: city === CITY_ANY ? undefined : city,
+      courtId: courtId || undefined,
+      // a picked court already pins the id; the text is then just its label
+      courtName: courtId ? undefined : debouncedCourtQ,
+      date: dateKey ?? undefined,
+    }),
+    [city, courtId, dateKey, debouncedCourtQ],
+  )
+  const infinite = useReplaysInfinite(filters)
+
+  const replays = infinite.items
   const arenas = useMemo(() => arenasQuery.data ?? [], [arenasQuery.data])
   const quadras = useMemo(() => quadrasQuery.data ?? [], [quadrasQuery.data])
 
-  const isError = replaysQuery.isError
+  const isLoading = infinite.isPending
+  const isError = infinite.isError
 
   const dataset = useMemo(() => ({ arenas, quadras }), [arenas, quadras])
   const fetchSuggestions = useMemo(
@@ -109,7 +127,11 @@ export function Replays() {
 
   const cityOptions = useMemo(() => citiesFromArenas(arenas), [arenas])
 
-  // só oferece os horários que têm gravação, em faixas de 1h ("16:00" = 16:00–16:59)
+  // só oferece os horários que têm gravação, em faixas de 1h ("16:00" = 16:00–16:59).
+  // derived from the pages loaded so far, so the chips narrow along with what
+  // has come back: a band that only exists on a page not fetched yet is not
+  // offered. the real fix is a dedicated route for the available hours; loading
+  // everything just to draw the chips is not an option.
   const hourOptions = useMemo(() => {
     const set = new Set(
       replays.map((replay) => localHourKey(new Date(replay.recordedAt))),
@@ -125,41 +147,22 @@ export function Replays() {
     return arena ? `${quadra.nome} - ${arena.nome}` : quadra.nome
   }, [arenas, courtId, quadras])
 
+  // the api matches `time` on the exact minute, while the ui means a one-hour
+  // band and real recordings land on odd minutes (16:23:47), so `time` is never
+  // sent: the band is applied here, over what the api already returned
   const replaysFiltrados = useMemo(() => {
-    return replays.filter((replay) => {
-      const recordedAt = new Date(replay.recordedAt)
-      const passaCity = city === CITY_ANY || replay.city === city
-      const passaCourt = !courtId || replay.court.id === courtId
-      const passaDate = !dateKey || localDateKey(recordedAt) === dateKey
-      const passaHour = hour === HOUR_ANY || localHourKey(recordedAt) === hour
-      return passaCity && passaCourt && passaDate && passaHour
-    })
-  }, [city, courtId, dateKey, hour, replays])
-
-  // the key carries everything the slicing depends on, so a filter change or a
-  // refresh starts the list over at page 1 — and an unchanged key hands every
-  // loaded page back from the cache when the detail screen releases the list
-  const infinite = useClientInfiniteList({
-    queryKey: [
-      ...queryKeys.replays,
-      'infinite',
-      replaysQuery.dataUpdatedAt,
-      { city, dateKey, hour, courtId },
-    ],
-    items: replaysFiltrados,
-    enabled: !replaysQuery.isPending,
-  })
-
-  // the slice lands a microtask after the source does: folded in here, the
-  // list waits on the skeleton instead of blinking through "fim da lista"
-  const isLoading = replaysQuery.isPending || infinite.isPending
+    if (hour === HOUR_ANY) return replays
+    return replays.filter(
+      (replay) => localHourKey(new Date(replay.recordedAt)) === hour,
+    )
+  }, [hour, replays])
 
   // coming back to item 40 needs the pages up to it already loaded — the
   // infinite cache is what returns them, and only then is the page tall
   // enough for the saved offset to mean anything
   useScrollRestoration(
     location.key,
-    !isLoading && !isError && infinite.items.length > 0,
+    !isLoading && !isError && replaysFiltrados.length > 0,
   )
 
   const refresh = useCallback(
@@ -168,7 +171,11 @@ export function Replays() {
   )
 
   const hasActiveFilters = Boolean(
-    (city && city !== CITY_ANY) || dateKey || hour !== HOUR_ANY || courtId,
+    (city && city !== CITY_ANY) ||
+    dateKey ||
+    hour !== HOUR_ANY ||
+    courtId ||
+    courtQ,
   )
 
   // with no numbered pages left, a filter that shrinks the list would drop
@@ -300,11 +307,11 @@ export function Replays() {
         ) : isError ? (
           <QueryErrorState
             title="Não foi possível carregar os replays"
-            error={replaysQuery.error}
-            onRetry={() => void replaysQuery.refetch()}
-            isRetrying={replaysQuery.isRefetching}
+            error={infinite.error}
+            onRetry={infinite.refetch}
+            isRetrying={infinite.isRefetching}
           />
-        ) : replaysFiltrados.length === 0 ? (
+        ) : replaysFiltrados.length === 0 && !infinite.hasNextPage ? (
           <EmptyState
             ilustracao={hasActiveFilters ? 'busca-vazia' : 'sem-replays'}
             title="Nenhum replay encontrado"
@@ -333,7 +340,7 @@ export function Replays() {
               animate="visible"
               className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
             >
-              {infinite.items.map((replay) => (
+              {replaysFiltrados.map((replay) => (
                 <motion.li key={replay.id} variants={itemVariants}>
                   <ReplayCard replay={replay} />
                 </motion.li>
@@ -343,8 +350,13 @@ export function Replays() {
               hasNextPage={infinite.hasNextPage}
               isFetchingNextPage={infinite.isFetchingNextPage}
               onLoadMore={infinite.fetchNextPage}
-              loadedCount={infinite.items.length}
-              totalCount={replaysFiltrados.length}
+              loadedCount={replaysFiltrados.length}
+              // with the hour band on, the api's total says nothing about it
+              totalCount={
+                hour === HOUR_ANY && infinite.hasNextPage
+                  ? infinite.total
+                  : replaysFiltrados.length
+              }
               itemLabel="replay"
             />
           </>

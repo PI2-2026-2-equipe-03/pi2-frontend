@@ -1,67 +1,64 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useCallback, useMemo, useRef } from 'react'
 
-// B-01 (server pagination) does not exist and GET /replays still answers 500,
-// so the pages are sliced here, on the client. every page boundary in the app
-// lives in this file: when the api starts paginating, `queryFn` and
-// `getNextPageParam` change and no screen has to.
-export const CLIENT_PAGE_SIZE = 6
+import type { PaginatedResponse } from '@/lib/api/pagination'
 
-// the slice comes from the page index, never from "what is left over": a
-// reactive filter that shrinks the source list cannot make the next page skip
-// or repeat an item, because page n is always items[n*size .. n*size+size).
-export function clientPageSlice<T>(
-  items: readonly T[],
-  pageIndex: number,
-  pageSize: number,
-): T[] {
-  const start = Math.max(0, pageIndex) * pageSize
-  return items.slice(start, start + pageSize)
-}
+// every page boundary of the infinite lists lives in this file: the api
+// paginates and `getNextPageParam` reads the `pagination` it sends back, so no
+// screen knows how pages are cut.
+export const INFINITE_PAGE_SIZE = 6
 
-type UseClientInfiniteListOptions<T> = {
+type UseServerInfiniteListOptions<TDto, TItem> = {
   /**
-   * must change whenever `items` changes — filters and the source's
-   * `dataUpdatedAt` belong in here. the already loaded pages are cached under
-   * this key, which is what brings the list back whole after the detail screen
-   * unmounts it.
+   * must carry every filter that changes what the api returns: each
+   * combination gets its own cache entry, which also brings the loaded pages
+   * back whole after the detail screen unmounts the list, and a filter change
+   * starts over at page 1.
    */
   queryKey: readonly unknown[]
-  items: readonly T[]
-  pageSize?: number
+  fetchPage: (page: number) => Promise<PaginatedResponse<TDto>>
+  select: (dto: TDto) => TItem
   enabled?: boolean
 }
 
-export type UseClientInfiniteListResult<T> = {
-  items: T[]
+export type UseServerInfiniteListResult<TItem> = {
+  items: TItem[]
+  total: number
   hasNextPage: boolean
   isFetchingNextPage: boolean
   isPending: boolean
+  isError: boolean
+  error: unknown
+  isRefetching: boolean
   loadedPages: number
   fetchNextPage: () => void
+  refetch: () => void
 }
 
-export function useClientInfiniteList<T>({
+export function useServerInfiniteList<TDto, TItem>({
   queryKey,
-  items,
-  pageSize = CLIENT_PAGE_SIZE,
+  fetchPage,
+  select,
   enabled = true,
-}: UseClientInfiniteListOptions<T>): UseClientInfiniteListResult<T> {
+}: UseServerInfiniteListOptions<
+  TDto,
+  TItem
+>): UseServerInfiniteListResult<TItem> {
   const query = useInfiniteQuery({
     queryKey,
     enabled,
-    initialPageParam: 0,
-    queryFn: ({ pageParam }) => clientPageSlice(items, pageParam, pageSize),
-    getNextPageParam: (_lastPage, _pages, lastPageParam) => {
-      const next = lastPageParam + 1
-      return next * pageSize < items.length ? next : undefined
-    },
-    // slicing a list that is already in memory costs nothing and must never
-    // put the screen back into its loading state
-    staleTime: Infinity,
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => fetchPage(pageParam),
+    getNextPageParam: ({ pagination }) =>
+      pagination.currentPage < pagination.totalPages
+        ? pagination.currentPage + 1
+        : undefined,
   })
 
-  const flat = useMemo(() => query.data?.pages.flat() ?? [], [query.data])
+  const items = useMemo(
+    () => query.data?.pages.flatMap((page) => page.data.map(select)) ?? [],
+    [query.data, select],
+  )
 
   // stable identity: the scroll sentinel observes on this callback, and a new
   // function every render would tear the observer down and rebuild it
@@ -73,13 +70,21 @@ export function useClientInfiniteList<T>({
       void current.fetchNextPage()
     }
   }, [])
+  const refetch = useCallback(() => {
+    void live.current.refetch()
+  }, [])
 
   return {
-    items: flat as T[],
+    items,
+    total: query.data?.pages[0]?.pagination.total ?? 0,
     hasNextPage: query.hasNextPage,
     isFetchingNextPage: query.isFetchingNextPage,
     isPending: query.isPending,
+    isError: query.isError,
+    error: query.error,
+    isRefetching: query.isRefetching,
     loadedPages: query.data?.pages.length ?? 0,
     fetchNextPage,
+    refetch,
   }
 }
