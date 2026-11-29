@@ -2,6 +2,7 @@
 // rollup emits one chunk per area instead of one per screen.
 export { AppLayout } from '@/pages/_layouts/app'
 export { Arenas } from '@/pages/app/arenas'
+export { SolicitarGestorSkeleton } from '@/pages/app/components/solicitar-gestor-skeleton'
 export { Home } from '@/pages/app/home'
 export { Perfil } from '@/pages/app/perfil'
 export { Quadras } from '@/pages/app/quadras'

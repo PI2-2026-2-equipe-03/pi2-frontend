@@ -6,54 +6,82 @@ function digitsOf(value: string): string {
   return value.replace(/\D/g, '')
 }
 
-// limites iguais aos do backend: o que passa aqui não volta como 400
+// required free text: an empty field is told what to type, a too-short one the
+// minimum. limits match the backend, so what passes here never comes back as 400
+function requiredText(options: {
+  empty: string
+  tooShort: string
+  max: number
+  tooLong: string
+}) {
+  return z
+    .string()
+    .trim()
+    .min(1, options.empty)
+    .min(2, options.tooShort)
+    .max(options.max, options.tooLong)
+}
+
 export const managerRequestSchema = z.object({
   cpf: z
     .string()
     .refine(
+      (value) => digitsOf(value).length > 0,
+      'Informe o CPF do responsável',
+    )
+    .refine(
       (value) => digitsOf(value).length === 11,
-      'Informe os 11 dígitos do CPF',
+      'O CPF deve ter 11 dígitos, como 000.000.000-00',
     ),
   cnpj: z
     .string()
     .refine(
       (value) => value === '' || digitsOf(value).length === 14,
-      'Informe os 14 dígitos do CNPJ',
+      'O CNPJ deve ter 14 dígitos, como 00.000.000/0000-00, ou ficar em branco',
     ),
-  companyName: z
-    .string()
-    .trim()
-    .min(2, 'Informe a razão social')
-    .max(150, 'Use no máximo 150 caracteres'),
+  companyName: requiredText({
+    empty: 'Informe a razão social da empresa',
+    tooShort: 'A razão social precisa ter pelo menos 2 letras',
+    max: 150,
+    tooLong: 'A razão social pode ter no máximo 150 caracteres',
+  }),
   courtQuantity: z
     .string()
+    .min(1, 'Informe quantas quadras a arena tem')
     .refine(
       (value) =>
         /^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 1000,
-      'Informe um número de 1 a 1000',
+      'Informe um número inteiro de 1 a 1000',
     ),
-  street: z
-    .string()
-    .trim()
-    .min(2, 'Informe a rua')
-    .max(150, 'Use no máximo 150 caracteres'),
-  neighborhood: z
-    .string()
-    .trim()
-    .min(2, 'Informe o bairro')
-    .max(100, 'Use no máximo 100 caracteres'),
+  street: requiredText({
+    empty: 'Informe a rua da arena',
+    tooShort: 'O nome da rua precisa ter pelo menos 2 letras',
+    max: 150,
+    tooLong: 'O nome da rua pode ter no máximo 150 caracteres',
+  }),
+  neighborhood: requiredText({
+    empty: 'Informe o bairro da arena',
+    tooShort: 'O nome do bairro precisa ter pelo menos 2 letras',
+    max: 100,
+    tooLong: 'O nome do bairro pode ter no máximo 100 caracteres',
+  }),
   zipCode: z
     .string()
+    .refine((value) => digitsOf(value).length > 0, 'Informe o CEP da arena')
     .refine(
       (value) => digitsOf(value).length === 8,
-      'Informe os 8 dígitos do CEP',
+      'O CEP deve ter 8 dígitos, como 00000-000',
     ),
-  city: z
+  city: requiredText({
+    empty: 'Informe a cidade da arena',
+    tooShort: 'O nome da cidade precisa ter pelo menos 2 letras',
+    max: 100,
+    tooLong: 'O nome da cidade pode ter no máximo 100 caracteres',
+  }),
+  state: z
     .string()
-    .trim()
-    .min(2, 'Informe a cidade')
-    .max(100, 'Use no máximo 100 caracteres'),
-  state: z.string().regex(/^[A-Za-z]{2}$/, 'Informe a sigla do estado'),
+    .min(1, 'Informe a sigla do estado, como CE')
+    .regex(/^[A-Za-z]{2}$/, 'Use a sigla de 2 letras do estado, como CE'),
 })
 
 export type ManagerRequestInput = z.infer<typeof managerRequestSchema>

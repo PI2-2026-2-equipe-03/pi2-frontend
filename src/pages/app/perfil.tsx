@@ -48,7 +48,7 @@ function ProfileSkeleton() {
           </div>
         ))}
       </div>
-      <Skeleton className="h-10 w-full sm:w-32 md:h-9" />
+      <Skeleton className="h-touch-min dense:h-9 w-full sm:w-32" />
     </Card>
   )
 }

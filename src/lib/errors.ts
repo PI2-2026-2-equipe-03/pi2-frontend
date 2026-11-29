@@ -1,8 +1,11 @@
 import Axios from 'axios'
 
+// the backend always answers { error: { code, message } }; the flat shape is
+// kept for the better-auth routes that are proxied as they come
 type ErrorEnvelope = {
   message?: string
-  error?: { message?: string }
+  code?: string
+  error?: { message?: string; code?: string }
 }
 
 export type AuthFailure = {
@@ -36,20 +39,29 @@ const SERVER_MESSAGE =
 const TOO_MANY_ATTEMPTS_MESSAGE =
   'Muitas tentativas seguidas. Aguarde alguns minutos e tente novamente.'
 
+export const INVALID_CREDENTIALS_MESSAGE =
+  'E-mail ou senha incorretos. Confira os dados e tente de novo.'
+const ACCOUNT_EXISTS_MESSAGE =
+  'Este e-mail já tem cadastro. Entre na sua conta ou use outro e-mail.'
+
+const VALIDATION_MESSAGE = 'Confira os dados informados e tente novamente.'
+
 const AUTH_MESSAGES: Record<string, string> = {
-  INVALID_EMAIL_OR_PASSWORD: 'Usuário ou senha inválidos',
-  INVALID_PASSWORD: 'Usuário ou senha inválidos',
+  INVALID_EMAIL_OR_PASSWORD: INVALID_CREDENTIALS_MESSAGE,
+  INVALID_PASSWORD: INVALID_CREDENTIALS_MESSAGE,
   EMAIL_NOT_VERIFIED: 'Confirme seu e-mail antes de entrar',
-  USER_NOT_FOUND: 'Conta não encontrada',
-  USER_ALREADY_EXISTS: 'E-mail já cadastrado no sistema',
-  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: 'E-mail já cadastrado no sistema',
-  INVALID_EMAIL: 'E-mail inválido',
-  PASSWORD_TOO_SHORT: 'A senha é muito curta',
-  PASSWORD_TOO_LONG: 'A senha é muito longa',
+  USER_NOT_FOUND:
+    'Não encontramos uma conta com esse e-mail. Confira o endereço ou crie uma conta.',
+  USER_ALREADY_EXISTS: ACCOUNT_EXISTS_MESSAGE,
+  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: ACCOUNT_EXISTS_MESSAGE,
+  INVALID_EMAIL: 'Confira o e-mail: ele precisa ter o formato nome@dominio.com',
+  PASSWORD_TOO_SHORT: 'A senha é muito curta: use pelo menos 8 caracteres',
+  PASSWORD_TOO_LONG: 'A senha é muito longa: use no máximo 72 caracteres',
   SESSION_EXPIRED: SESSION_EXPIRED_MESSAGE,
   FAILED_TO_CREATE_USER: 'Não foi possível criar a conta',
   FAILED_TO_CREATE_SESSION: 'Não foi possível iniciar a sessão',
-  PHONE_ALREADY_EXISTS: 'Telefone já cadastrado',
+  PHONE_ALREADY_EXISTS:
+    'Este telefone já está em uso em outra conta. Informe outro número.',
   ACCOUNT_LOCKED: 'Conta bloqueada temporariamente. Aguarde 15 minutos.',
   TOKEN_EXPIRED: 'Link expirado. Solicite um novo.',
   TOKEN_INVALID: 'Link inválido. Solicite um novo.',
@@ -60,7 +72,7 @@ const AUTH_MESSAGES: Record<string, string> = {
   // the backend answers these in english or with a "field: reason" line, which
   // read as noise next to the form's own pt-BR messages
   INVALID_ORIGIN: 'Não foi possível validar o acesso. Recarregue a página.',
-  VALIDATION_ERROR: 'Confira os dados informados e tente novamente.',
+  VALIDATION_ERROR: VALIDATION_MESSAGE,
 }
 
 const AUTH_FIELDS: Record<string, AuthField> = {
@@ -140,7 +152,7 @@ export function toApiAuthError(
 
   const status = error.response?.status
   const data = error.response?.data
-  const code = data?.code
+  const code = data?.error?.code ?? data?.code
 
   const mapped = code ? AUTH_MESSAGES[code] : undefined
   const field = code ? AUTH_FIELDS[code] : undefined
@@ -155,6 +167,14 @@ export function toApiAuthError(
       'root',
     )
   if (status && status >= 500) return new AuthRequestError(SERVER_MESSAGE)
+  // the register route answers 409 without telling e-mail from phone, so the
+  // message names both and it lands under the form instead of one field
+  if (status === 409) {
+    return new AuthRequestError(
+      'Já existe uma conta com este e-mail ou telefone. Entre na sua conta ou use outros dados.',
+      'root',
+    )
+  }
 
   const msg = data?.message?.trim() || data?.error?.message?.trim()
   return new AuthRequestError(msg || fallback, field)
@@ -180,6 +200,11 @@ export function getApiErrorMessage(error: unknown, fallback: string): string {
   if (error.response.status >= 500) return SERVER_MESSAGE
 
   const data = error.response.data
+  // "address.zipCode: O CEP deve conter 8 dígitos" reads as a log line: the
+  // form already marks the fields, so this is only the summary
+  if ((data?.error?.code ?? data?.code) === 'VALIDATION_ERROR') {
+    return VALIDATION_MESSAGE
+  }
   if (data?.message?.trim()) return data.message
   if (data?.error?.message?.trim()) return data.error.message
 

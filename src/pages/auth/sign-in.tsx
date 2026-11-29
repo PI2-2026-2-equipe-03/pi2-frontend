@@ -22,7 +22,11 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import { SESSION_EXPIRED_MESSAGE, toApiAuthError } from '@/lib/errors'
+import {
+  INVALID_CREDENTIALS_MESSAGE,
+  SESSION_EXPIRED_MESSAGE,
+  toApiAuthError,
+} from '@/lib/errors'
 import { type SignInInput, signInSchema } from '@/lib/schemas/sign-in-schema'
 import { AuthCard, authSubmitClasses } from '@/pages/auth/components/auth-card'
 import { homePathAfterSignIn, performSignIn } from '@/pages/auth/sign-in-flow'
@@ -57,7 +61,7 @@ export function SignIn() {
       await request
       navigate(await homePathAfterSignIn(), { replace: true })
     } catch (error) {
-      const authError = toApiAuthError(error, 'Usuário ou senha inválidos')
+      const authError = toApiAuthError(error, INVALID_CREDENTIALS_MESSAGE)
       const field =
         authError.field === 'email' || authError.field === 'password'
           ? authError.field

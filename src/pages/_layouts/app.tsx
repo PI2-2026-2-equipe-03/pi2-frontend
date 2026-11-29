@@ -9,6 +9,7 @@ import {
   headerIconClasses,
   SiteHeader,
 } from '@/components/navigation/site-header'
+import { RouteFallback } from '@/components/route-fallback'
 import { RouteTransition } from '@/components/route-transition'
 import { ThemeToggle } from '@/components/theme/theme-toggle'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -25,8 +26,9 @@ export function AppLayout() {
     (match) => (match.handle as RouteHandle | undefined)?.hideBottomNav,
   )
 
+  // the same shell the chunk fallback draws: no blank frame between the two
   if (isPending || !session) {
-    return null
+    return <RouteFallback />
   }
 
   return (

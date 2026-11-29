@@ -102,7 +102,10 @@ export function RankingChartSkeleton() {
           <Skeleton className="size-5 shrink-0" />
           <Skeleton className="h-5 w-1/2" />
         </div>
-        <Skeleton className="mt-2 h-3.5 w-3/4" />
+        {/* the description wraps to two lines on a phone */}
+        <div className="mt-1 flex h-10 items-start sm:h-5 sm:items-center">
+          <Skeleton className="h-3.5 w-3/4" />
+        </div>
       </div>
       <div className="flex flex-col gap-3">
         {Array.from({ length: 5 }, (_, index) => (

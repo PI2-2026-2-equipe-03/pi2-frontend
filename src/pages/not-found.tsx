@@ -6,6 +6,7 @@ import {
   headerIconClasses,
   SiteHeader,
 } from '@/components/navigation/site-header'
+import { RouteFallback } from '@/components/route-fallback'
 import { ThemeToggle } from '@/components/theme/theme-toggle'
 import { Button } from '@/components/ui/button'
 import { useAuthSession } from '@/lib/auth/session'
@@ -26,7 +27,7 @@ export function NotFound({ embedded = false }: NotFoundProps) {
 
   // the cta destination follows the session, so showing it before the probe
   // settles would offer the wrong way out
-  if (isPending) return null
+  if (isPending) return embedded ? null : <RouteFallback />
 
   const signedIn = Boolean(session)
   const backTo = signedIn ? '/app' : '/sign-in'

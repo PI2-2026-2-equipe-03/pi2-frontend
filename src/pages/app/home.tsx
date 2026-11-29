@@ -1,13 +1,15 @@
 import { motion } from 'framer-motion'
-import { RefreshCw, Video } from 'lucide-react'
+import { Video } from 'lucide-react'
 import { useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { EmptyState } from '@/components/empty-state'
-import { FeaturedCard } from '@/components/featured-card'
+import { FeaturedCard, FeaturedCardSkeleton } from '@/components/featured-card'
+import { QueryErrorState } from '@/components/query-error-state'
 import { SearchCombobox } from '@/components/search-combobox'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import {
   citiesFromArenas,
   useAllArenas,
@@ -17,7 +19,6 @@ import {
 import { motionTokens } from '@/lib/motion'
 import type { Suggestion } from '@/lib/search'
 import { createArenaSuggestions, suggestArenas } from '@/lib/search'
-import { cn } from '@/lib/utils'
 
 import { ArenaCard } from './components/arena-card'
 import { ArenaCardSkeleton } from './components/arena-card-skeleton'
@@ -131,7 +132,20 @@ export function Home() {
             emptyMessage="Nenhuma arena encontrada."
             size="hero"
           />
-          {cities.length > 0 ? (
+          {arenasQuery.isPending ? (
+            // the pills arrive with the arenas and push the page down by a row
+            // or two: hold their place
+            <ul
+              aria-hidden
+              className="mt-3 flex flex-wrap justify-center gap-2"
+            >
+              {Array.from({ length: 4 }, (_, index) => (
+                <li key={index}>
+                  <Skeleton className="h-touch-min w-28 rounded-full" />
+                </li>
+              ))}
+            </ul>
+          ) : cities.length > 0 ? (
             <ul
               aria-label="Cidades"
               className="mt-3 flex flex-wrap justify-center gap-2"
@@ -157,7 +171,9 @@ export function Home() {
 
       {hasQuery ? null : <HowItWorks />}
 
-      {hasQuery ? null : featuredReplay ? (
+      {hasQuery ? null : featuredQuery.isPending ? (
+        <FeaturedCardSkeleton />
+      ) : featuredReplay ? (
         <FeaturedCard replay={featuredReplay} />
       ) : null}
 
@@ -186,35 +202,21 @@ export function Home() {
             ))}
           </ul>
         ) : hasLoadError ? (
-          <EmptyState
-            ilustracao="sem-conexao"
+          <QueryErrorState
             title="Não foi possível carregar as arenas"
-            description="Confira se a API está no ar e tente novamente."
-            action={
-              <Button
-                variant="brandOutline"
-                onClick={() => {
-                  void arenasQuery.refetch()
-                  void quadrasQuery.refetch()
-                }}
-                disabled={arenasQuery.isRefetching}
-                aria-busy={arenasQuery.isRefetching}
-              >
-                <RefreshCw
-                  className={cn(
-                    'size-4 md:size-5',
-                    arenasQuery.isRefetching && 'animate-spin',
-                  )}
-                />
-                Tentar novamente
-              </Button>
-            }
+            error={arenasQuery.error ?? quadrasQuery.error}
+            onRetry={() => {
+              // only what failed: the other query is already in cache
+              if (arenasQuery.isError) void arenasQuery.refetch()
+              if (quadrasQuery.isError) void quadrasQuery.refetch()
+            }}
+            isRetrying={arenasQuery.isFetching || quadrasQuery.isFetching}
           />
         ) : arenas.length === 0 ? (
           <EmptyState
             ilustracao="sem-arenas"
             title="Nenhuma arena cadastrada"
-            description="Assim que uma arena for cadastrada, ela aparece aqui."
+            description="Ainda não há arenas parceiras cadastradas. Volte em breve: elas aparecem aqui assim que entrarem."
           />
         ) : hasQuery && matches.length === 0 ? (
           <EmptyState

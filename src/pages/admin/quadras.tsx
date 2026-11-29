@@ -182,7 +182,7 @@ export function AdminQuadras() {
       />
 
       {isLoading ? (
-        <TableSkeleton columns={5} />
+        <TableSkeleton columns={5} mobileFooter="camera" />
       ) : isError ? (
         <QueryErrorState
           title="Não foi possível carregar as quadras"

@@ -19,6 +19,7 @@ import { Card } from '@/components/ui/card'
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -50,6 +51,8 @@ type TextFieldProps = {
   control: Control<ManagerRequestInput>
   name: keyof ManagerRequestInput
   label: string
+  // the format or the limit, said before the user gets it wrong
+  description?: string
   placeholder?: string
   type?: HTMLInputTypeAttribute
   autoComplete?: string
@@ -62,6 +65,7 @@ function TextField({
   control,
   name,
   label,
+  description,
   placeholder,
   type = 'text',
   autoComplete,
@@ -90,6 +94,9 @@ function TextField({
               }
             />
           </FormControl>
+          {description ? (
+            <FormDescription>{description}</FormDescription>
+          ) : null}
           <FormMessage />
         </FormItem>
       )}
@@ -219,6 +226,7 @@ export function SolicitarGestor() {
               control={form.control}
               name="cnpj"
               label="CNPJ (opcional)"
+              description="Só se a arena tiver CNPJ; 14 dígitos."
               placeholder="00.000.000/0000-00"
               type="tel"
               autoComplete="off"
@@ -236,6 +244,7 @@ export function SolicitarGestor() {
               control={form.control}
               name="courtQuantity"
               label="Quantidade de quadras"
+              description="Quantas quadras a arena tem, de 1 a 1000."
               type="tel"
               autoComplete="off"
               inputMode="numeric"
@@ -275,6 +284,7 @@ export function SolicitarGestor() {
               control={form.control}
               name="state"
               label="UF"
+              description="Sigla de 2 letras, como CE."
               placeholder="CE"
               autoComplete="address-level1"
               format={formatState}

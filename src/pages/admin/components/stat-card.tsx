@@ -51,7 +51,8 @@ export function StatCard({
   )
 }
 
-// same box and line heights as StatCard, so the number does not shift the grid
+// same box and line heights as StatCard (32/40px header, 37px/40px value, 16px
+// hint), so the number does not shift the grid
 export function StatCardSkeleton() {
   return (
     <div className="bg-card border-border flex min-h-24 flex-col justify-between gap-2 rounded-xl border p-3 sm:min-h-32 sm:gap-4 sm:p-4">
@@ -59,8 +60,12 @@ export function StatCardSkeleton() {
         <Skeleton className="mt-0.5 h-3 w-2/3 sm:h-4" />
         <Skeleton className="size-8 shrink-0 rounded-full sm:size-10" />
       </div>
-      <Skeleton className="h-8 w-1/3 sm:h-10" />
-      <Skeleton className="h-3 w-3/4" />
+      <div className="flex h-[2.3333rem] items-center sm:h-10">
+        <Skeleton className="h-6 w-1/3 sm:h-8" />
+      </div>
+      <div className="flex h-4 items-center">
+        <Skeleton className="h-3 w-3/4" />
+      </div>
     </div>
   )
 }
