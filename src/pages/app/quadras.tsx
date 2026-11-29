@@ -145,21 +145,27 @@ function CourtRecentReplays({ courtId }: { courtId: Quadra['id'] }) {
     <ul className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1">
       {replaysDaQuadra.map((replay) => (
         <li key={replay.id} className="w-40 shrink-0 sm:w-44">
-          <div className="relative h-24 w-full overflow-hidden rounded-md sm:h-[6.25rem]">
-            <ReplayThumb
-              src={resolveMediaUrl(replay.arquivoUrl)}
-              className="size-full object-cover"
-            />
-            <span className="bg-background/90 text-foreground absolute right-1.5 bottom-1.5 rounded-md px-1.5 py-0.5 text-[10px] tabular-nums backdrop-blur">
-              {replay.duration}s
-            </span>
-            <div className="absolute top-1.5 left-1.5">
-              <ReplayExpiry expiresAt={replay.expiresAt} withIcon={false} />
+          <Link
+            to={`/app/replays/${replay.id}`}
+            aria-label={`Abrir replay de ${dateFormatter.format(new Date(replay.recordedAt))}`}
+            className="focus-visible:ring-ring group block rounded-md focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+          >
+            <div className="relative h-24 w-full overflow-hidden rounded-md sm:h-[6.25rem]">
+              <ReplayThumb
+                src={resolveMediaUrl(replay.arquivoUrl)}
+                className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+              />
+              <span className="bg-background/90 text-foreground absolute right-1.5 bottom-1.5 rounded-md px-1.5 py-0.5 text-[10px] tabular-nums backdrop-blur">
+                {replay.duration}s
+              </span>
+              <div className="absolute top-1.5 left-1.5">
+                <ReplayExpiry expiresAt={replay.expiresAt} withIcon={false} />
+              </div>
             </div>
-          </div>
-          <p className="text-muted-foreground mt-1.5 text-xs">
-            {dateFormatter.format(new Date(replay.recordedAt))}
-          </p>
+            <p className="text-muted-foreground group-hover:text-foreground mt-1.5 text-xs transition-colors">
+              {dateFormatter.format(new Date(replay.recordedAt))}
+            </p>
+          </Link>
         </li>
       ))}
     </ul>
@@ -307,8 +313,8 @@ function QuadraCard({
             className={cn(
               'absolute top-3 left-3 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold backdrop-blur',
               quadra.disponivel
-                ? 'bg-emerald-500/90 text-white'
-                : 'bg-red-500/90 text-white',
+                ? 'bg-success text-success-foreground'
+                : 'bg-danger text-danger-foreground',
             )}
           >
             {quadra.disponivel ? 'Disponível' : 'Indisponível'}
@@ -325,7 +331,7 @@ function QuadraCard({
 
           {/* título sobreposto na parte inferior da imagem */}
           <div className="absolute right-5 bottom-4 left-5 space-y-0.5 text-white">
-            <p className="text-xs font-medium tracking-wide text-white/80 uppercase">
+            <p className="text-xs font-medium tracking-wide text-white uppercase">
               {arena?.nome ?? 'Arena desconhecida'}
             </p>
             <DialogTitle className="text-2xl leading-tight font-bold tracking-tight drop-shadow-sm md:text-3xl">
@@ -467,11 +473,11 @@ export function Quadras() {
             <Link to="/app" className="hover:text-foreground">
               Início
             </Link>
-            <ChevronRight className="size-3" />
+            <ChevronRight className="size-3.5" />
             <Link to="/app/arenas" className="hover:text-foreground">
               Arenas
             </Link>
-            <ChevronRight className="size-3" />
+            <ChevronRight className="size-3.5" />
             <span className="text-foreground font-medium">
               {arenaSelecionada.nome}
             </span>
@@ -487,7 +493,7 @@ export function Quadras() {
             </h1>
             {isDeepLinked && arenaSelecionada ? (
               <p className="text-muted-foreground flex items-center gap-1 text-sm">
-                <MapPin className="size-3" />
+                <MapPin className="size-3.5" />
                 {arenaSelecionada.cidade}
               </p>
             ) : (

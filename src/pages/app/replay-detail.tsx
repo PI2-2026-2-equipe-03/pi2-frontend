@@ -6,6 +6,7 @@ import {
   Loader2,
   MapPin,
   RefreshCw,
+  Share2,
 } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 
@@ -17,6 +18,7 @@ import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { resolveMediaUrl } from '@/lib/api/mappers'
 import { useReplay } from '@/lib/api/queries'
+import { shareReplay } from '@/lib/share-replay'
 import { useReplayDownload } from '@/lib/use-replay-download'
 import { cn } from '@/lib/utils'
 
@@ -172,7 +174,17 @@ export function ReplayDetail() {
                 ) : (
                   <Download className="size-4" />
                 )}
-                Baixar replay
+                {isPending ? 'Preparando…' : 'Baixar replay'}
+              </Button>
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() =>
+                  void shareReplay(view.id, `Replay de ${view.court.nome}`)
+                }
+              >
+                <Share2 className="size-4" />
+                Compartilhar
               </Button>
             </div>
           </div>

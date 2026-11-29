@@ -10,13 +10,23 @@ import {
 } from '@/components/repeteco-icons'
 import { RepetecoLoader } from '@/components/repeteco-loader'
 
-const Toaster = ({ ...props }: ToasterProps) => {
+// top-positioned toasts start under the sticky header: with the default 24px
+// they covered the theme toggle and the avatar. it lives here, not in app.tsx,
+// so the app root keeps only the bottom offsets it computes
+const TOAST_TOP_OFFSET = 'calc(var(--tg-header-height) + 16px)'
+
+const Toaster = ({ offset, ...props }: ToasterProps) => {
   const { theme = 'system' } = useTheme()
+  const offsetWithHeader: ToasterProps['offset'] =
+    offset !== null && typeof offset === 'object'
+      ? { top: TOAST_TOP_OFFSET, ...offset }
+      : (offset ?? { top: TOAST_TOP_OFFSET })
 
   return (
     <Sonner
       theme={theme as ToasterProps['theme']}
       className="toaster group"
+      offset={offsetWithHeader}
       // ícones da marca; o loader fica sem rótulo porque o próprio toast já é anunciado
       icons={{
         success: <IconeSucesso className="size-4" />,

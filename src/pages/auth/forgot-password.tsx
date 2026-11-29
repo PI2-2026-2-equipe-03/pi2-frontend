@@ -1,8 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
-import { Loader2, Mail } from 'lucide-react'
+import { Loader2, Mail, MailCheck } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -23,8 +24,15 @@ import {
 } from '@/lib/schemas/forgot-password-schema'
 import { AuthCard, authSubmitClasses } from '@/pages/auth/components/auth-card'
 
+// the backend rate-limits the e-mail endpoint, so "Reenviar" waits a bit
+const RESEND_COOLDOWN_MS = 30_000
+
 export function ForgotPassword() {
-  const navigate = useNavigate()
+  // e-mail the link went to; its presence swaps the form for the confirmation
+  const [sentTo, setSentTo] = useState<string | null>(null)
+  const [resendAt, setResendAt] = useState(0)
+  const [now, setNow] = useState(() => Date.now())
+  const [resendError, setResendError] = useState<string | null>(null)
 
   const form = useForm<ForgotPasswordInput>({
     resolver: zodResolver(forgotPasswordSchema),
@@ -38,16 +46,27 @@ export function ForgotPassword() {
       forgotPassword({ email: data.email }),
   })
 
+  const secondsLeft = Math.max(0, Math.ceil((resendAt - now) / 1000))
+
+  useEffect(() => {
+    if (!resendAt) return
+    const timer = window.setInterval(() => {
+      setNow(Date.now())
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [resendAt])
+
   async function onSubmit(data: ForgotPasswordInput) {
     try {
       const request = mutation.mutateAsync(data)
       void toast.promise(request, {
         loading: 'Enviando…',
         success: 'Verifique seu e-mail',
-        error: (error: Error) => error.message,
       })
       await request
-      navigate('/sign-in', { replace: true })
+      setSentTo(data.email)
+      setNow(Date.now())
+      setResendAt(Date.now() + RESEND_COOLDOWN_MS)
     } catch (error) {
       const authError = toApiAuthError(
         error,
@@ -59,6 +78,81 @@ export function ForgotPassword() {
   }
 
   const isSubmitting = mutation.isPending
+
+  async function resend() {
+    if (!sentTo || isSubmitting || secondsLeft > 0) return
+    setResendError(null)
+    try {
+      const request = mutation.mutateAsync({ email: sentTo })
+      void toast.promise(request, {
+        loading: 'Reenviando…',
+        success: 'Link reenviado',
+      })
+      await request
+      setNow(Date.now())
+      setResendAt(Date.now() + RESEND_COOLDOWN_MS)
+    } catch (error) {
+      setResendError(
+        toApiAuthError(error, 'Não foi possível reenviar o link').message,
+      )
+    }
+  }
+
+  if (sentTo) {
+    return (
+      <AuthCard>
+        <div className="space-y-4 text-center">
+          <MailCheck
+            className="text-tg-brand-text mx-auto size-10"
+            aria-hidden
+          />
+          <h1 className="text-tg-brand-text text-2xl font-bold">
+            Verifique seu e-mail
+          </h1>
+          <p className="text-muted-foreground text-sm" role="status">
+            Enviamos um link de recuperação para{' '}
+            <strong className="text-foreground font-medium break-words">
+              {sentTo}
+            </strong>
+            . Ele pode levar alguns minutos e, às vezes, cai no spam.
+          </p>
+
+          {resendError ? (
+            <p role="alert" className="text-destructive text-sm">
+              {resendError}
+            </p>
+          ) : null}
+
+          <Button
+            type="button"
+            variant="brandOutline"
+            disabled={isSubmitting || secondsLeft > 0}
+            aria-busy={isSubmitting}
+            onClick={() => void resend()}
+            className={authSubmitClasses}
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="mr-2 size-4 animate-spin md:size-5" />
+                Reenviando…
+              </>
+            ) : secondsLeft > 0 ? (
+              `Reenviar em ${secondsLeft}s`
+            ) : (
+              'Reenviar link'
+            )}
+          </Button>
+
+          <Link
+            to="/sign-in"
+            className="text-primary min-h-touch-min dense:min-h-0 inline-flex items-center text-sm font-medium hover:underline"
+          >
+            Voltar ao login
+          </Link>
+        </div>
+      </AuthCard>
+    )
+  }
 
   return (
     <AuthCard>

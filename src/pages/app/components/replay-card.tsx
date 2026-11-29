@@ -1,6 +1,5 @@
 import { Calendar, Download, Loader2, MapPin, Play, Share2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { toast } from 'sonner'
 
 import { ReplayExpiry } from '@/components/replay-expiry'
 import { ReplayThumb } from '@/components/replay-thumb'
@@ -8,6 +7,7 @@ import { SponsorBadge } from '@/components/sponsor-badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { resolveMediaUrl } from '@/lib/api/mappers'
+import { shareReplay } from '@/lib/share-replay'
 import type { ReplayView } from '@/lib/types'
 import { useReplayDownload } from '@/lib/use-replay-download'
 
@@ -33,14 +33,6 @@ export function ReplayCard({ replay }: ReplayCardProps) {
   const watchUrl = resolveMediaUrl(replay.arquivoUrl)
 
   const { download, isPending } = useReplayDownload(replay.id)
-
-  function handleShare() {
-    const shareUrl = watchUrl || window.location.href
-    void navigator.clipboard.writeText(shareUrl).then(
-      () => toast.success('Link copiado'),
-      () => toast.error('Não foi possível copiar o link'),
-    )
-  }
 
   return (
     <Card className="group border-border/60 shadow-card hover:border-tg-brand-blue/40 hover:shadow-card-hover has-focus-visible:ring-ring/40 relative cursor-pointer overflow-hidden rounded-2xl py-0 transition-all duration-200 hover:-translate-y-0.5 has-focus-visible:ring-4">
@@ -111,7 +103,11 @@ export function ReplayCard({ replay }: ReplayCardProps) {
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={`Baixar replay de ${title}`}
+              aria-label={
+                isPending
+                  ? `Preparando download de ${title}…`
+                  : `Baixar replay de ${title}`
+              }
               aria-busy={isPending}
               disabled={isPending}
               onClick={() => download()}
@@ -126,7 +122,7 @@ export function ReplayCard({ replay }: ReplayCardProps) {
               variant="ghost"
               size="icon-sm"
               aria-label={`Compartilhar replay de ${title}`}
-              onClick={handleShare}
+              onClick={() => void shareReplay(replay.id, title)}
             >
               <Share2 className="size-4" />
             </Button>

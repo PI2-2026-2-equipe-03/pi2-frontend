@@ -23,6 +23,7 @@ import { type SignUpInput, signUpSchema } from '@/lib/schemas/sign-up-schema'
 import { cn } from '@/lib/utils'
 import { AuthCard, authSubmitClasses } from '@/pages/auth/components/auth-card'
 import { PasswordRequirements } from '@/pages/auth/components/password-requirements'
+import { homePathAfterSignIn, performSignIn } from '@/pages/auth/sign-in-flow'
 
 async function performSignUp(input: SignUpInput): Promise<void> {
   await registerUser({
@@ -74,10 +75,8 @@ export function SignUp() {
       void toast.promise(request, {
         loading: 'Criando conta…',
         success: 'Conta criada com sucesso',
-        error: (error: Error) => error.message,
       })
       await request
-      navigate('/sign-in', { replace: true })
     } catch (error) {
       const authError = toApiAuthError(error, 'Não foi possível criar a conta')
       const field =
@@ -87,10 +86,22 @@ export function SignUp() {
           ? authError.field
           : 'root'
       form.setError(field, { message: authError.message })
+      return
+    }
+
+    // the account is already usable (no e-mail check), so sign it in instead
+    // of sending the user to retype what they just typed
+    try {
+      await performSignIn({ email: data.email, password: data.password })
+      navigate(await homePathAfterSignIn(), { replace: true })
+    } catch {
+      // account exists but the automatic sign-in failed: hand the e-mail over
+      navigate('/sign-in', { replace: true, state: { email: data.email } })
     }
   }
 
-  const isSubmitting = signUpMutation.isPending
+  // formState covers the automatic sign-in that follows the request
+  const isSubmitting = signUpMutation.isPending || form.formState.isSubmitting
 
   return (
     <AuthCard className="max-w-xl">

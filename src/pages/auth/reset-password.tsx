@@ -57,7 +57,6 @@ export function ResetPassword() {
       void toast.promise(request, {
         loading: 'Salvando…',
         success: 'Senha redefinida com sucesso!',
-        error: (error: Error) => error.message,
       })
       await request
       navigate('/sign-in', { replace: true })
