@@ -50,12 +50,12 @@ git worktree remove ../pi2-frontend-f6-05
 <seu-usuário>/f<sprint>-<issue>-<slug>
 ```
 
-| Parte | De onde vem | Exemplo |
-| --- | --- | --- |
-| `<seu-usuário>` | como o GitHub te identifica | `KaikMcpe12`, `alanbfx` |
-| `<sprint>` | o milestone da issue | `Sprint 6` → `6`, `Sprint Mobile` → `m` |
-| `<issue>` | a numeração **dentro da sprint**, que está no título da issue | `F6-05 – …` → `05` |
-| `<slug>` | 2 a 4 palavras em caixa baixa, sem acento | `doc-kt-rotas` |
+| Parte           | De onde vem                                                   | Exemplo                                 |
+| --------------- | ------------------------------------------------------------- | --------------------------------------- |
+| `<seu-usuário>` | como o GitHub te identifica                                   | `KaikMcpe12`, `alanbfx`                 |
+| `<sprint>`      | o milestone da issue                                          | `Sprint 6` → `6`, `Sprint Mobile` → `m` |
+| `<issue>`       | a numeração **dentro da sprint**, que está no título da issue | `F6-05 – …` → `05`                      |
+| `<slug>`        | 2 a 4 palavras em caixa baixa, sem acento                     | `doc-kt-rotas`                          |
 
 Resultado: `KaikMcpe12/f6-05-doc-kt-rotas`, `alanbfx/fm-08-feedback-otimista`.
 
@@ -93,7 +93,7 @@ gh pr create --base main --title "F6-05: documenta o mapeamento de rotas por per
 ```
 
 - O PR **exige** a branch no `origin` — não existe PR no GitHub a partir de branch só local. O que
-  não persiste é a branch *depois do merge*, e a árvore de trabalho local.
+  não persiste é a branch _depois do merge_, e a árvore de trabalho local.
 - Corpo com `Closes #<número do GitHub>`, para a issue fechar junto com o merge.
 - Merge só **depois da validação**: verificação manual com print ou vídeo anexado à issue, como o
   time já faz.
@@ -111,7 +111,97 @@ commit — mais uma razão para o título do PR seguir o mesmo formato do commit
 `.specs/issues/` guarda o corpo das issues em markdown (formato híbrido decidido com o time:
 `Estimativa`, `Critérios de Aceitação`, `Entrega Esperada`, `Comprovante de Entrega` por fora;
 `User Stories`, `Decisões de implementação`, `Decisões de teste`, `Fora de escopo` por dentro).
-A seção *Decisões de teste* é **handoff para o QA**, não tarefa de quem implementa.
+A seção _Decisões de teste_ é **handoff para o QA**, não tarefa de quem implementa.
+
+## Orquestração de agentes
+
+Vale para qualquer agente que **delegue trabalho a outro**: workers do Orca, sub-agents do Claude
+Code (`.claude/agents/`), ou o que mais apareça. Tudo abaixo saiu de erro cometido, não de teoria.
+
+### Quem escreve a spec particiona os arquivos
+
+**Um autor só escreve as specs de um lote.** Não ponha dois agentes a especificar issues que se
+sobrepõem — eles propõem mudanças no mesmo arquivo e os filhos colidem.
+
+Toda spec de lote carrega **a lista de arquivos que são do worker e a lista do que ele não pode
+tocar**, com a regra: _fora da sua partição, relate e não toque; se o conserto exigir cruzar a
+linha, pergunte antes_. Cada arquivo tem **um dono único** — quando dois itens caem no mesmo
+arquivo, o arquivo inteiro vai para um dos dois e o outro é avisado de quem faz a parte dele.
+
+O motivo é concreto: a F5-15 trocou a chave de cache para `['quadras','list',params]` enquanto a
+FM-08 escrevia com `setQueryData(['quadras'])`, que casa chave exata. **As duas branches passaram no
+CI isoladas e o defeito só existia depois do merge** — a linha não saía da tela, "Desfazer" virava
+no-op e o `DELETE` partia de qualquer forma. Conflito semântico não aparece como conflito de texto.
+
+### Revise o merge, não só cada branch
+
+Antes de mergear um lote, **junte as branches num worktree descartável e rode o build ali**. Revisar
+cada PR isolado não encontra o que só existe na combinação.
+
+```bash
+git worktree add --detach /tmp/merge-test origin/<branch-a>
+cd /tmp/merge-test && git merge --no-commit --no-ff origin/<branch-b>
+```
+
+E rode `npx tsc -b`, `npx eslint src` e `npx vitest run` **você mesmo** em cada árvore, em vez de
+aceitar a saída que o worker relatou.
+
+### Audite antes de especificar, quando a informação está nos pixels
+
+Issue aberta de UI (usabilidade, responsividade, acessibilidade) não se especifica lendo código.
+Rode uma **fase de auditoria que não edita nada** e só mede, antes de escrever a spec de
+implementação. Exigências que fazem a auditoria valer:
+
+- **Número, não impressão.** Contraste sem a razão calculada é ruído; alvo de toque sem o retângulo
+  medido também. Meça por script (o Playwright já é dependência) e use a imagem como ilustração.
+- **Cada achado diz a que issue pertence** (`F6-01`, `F6-06`, `ambas`, `backlog`) e se o conserto é
+  **token global ou classe local**. É esse campo que permite particionar depois.
+- **Diga o que passou.** A matriz de rota × breakpoint atende critério de aceite por si.
+- O relatório em markdown serve como o **"documento"** que o campo _Extra_ das issues pede.
+
+Capturas e relatórios ficam em `evidencias-sprint<N>/`, **fora dos repositórios** — não entram em
+commit. E anexo de imagem em issue do GitHub **não tem API**: os arquivos se arrastam na interface
+web.
+
+### Dimensione modelo e esforço
+
+- **Sonnet** no mecânico com spec fechado; **Opus** só onde há decisão de desenho ou investigação de
+  causa. Tarefa de uma ou duas linhas que você mesmo já especificou: faça direto, sem agente.
+- **Passe `--effort` sempre.** O padrão é `high` e isso é desperdício no mecânico, onde `medium`
+  entrega igual. `high` fica para o que exige juízo. Esquecer a flag já custou uma janela inteira de
+  cota.
+- **No máximo dois workers em paralelo por janela.** O que estoura a cota é o número de agentes
+  simultâneos, não a versão do modelo.
+- **Não desça de versão para economizar.** Sonnet 5 e Sonnet 5.5 custam o mesmo (US$ 2 / US$ 10 por
+  milhão), e Sonnet 4.6 custa **mais** (US$ 3 / US$ 15); a Anthropic tem baixado o preço nas versões
+  novas. A economia real está em **Haiku** (US$ 0,10 / US$ 0,50, ~20× mais barato) para o
+  verdadeiramente mecânico.
+- **O que mais barateia não é o modelo, é o levantamento prévio.** Spec que chega com o contrato do
+  backend tabelado (parâmetros, tipos, códigos de erro, nomes de campo), números de linha e as
+  decisões de desenho já fechadas faz Sonnet dar conta de tarefa que, com spec vago, exigiria Opus e
+  ainda voltaria errada.
+
+### Spec de worker: o que não pode faltar
+
+- **As decisões de desenho já tomadas**, marcadas como tomadas, para o worker não redecidir.
+- **As armadilhas conhecidas.** Exemplos reais: o seed de replay em hora cheia faz um filtro de
+  minuto exato _parecer_ funcionar; a flag `ENDPOINT_READY` liga o GET junto com o DELETE.
+- **A validação, com a ordem de colar a saída real.** "Passou" sem saída não conta.
+- **Ordem dos commits**, porque é por ela que a revisão acontece.
+- **`ask` antes de improvisar.** Vale: workers já corrigiram diagnóstico errado do orquestrador mais
+  de uma vez.
+- **Commitar enquanto avança**, cada bloco coerente, sem acumular até o fim. Três workers caíram no
+  limite de uso com trabalho real feito e **zero commits**.
+
+### Desconfie do dado de dev antes de consertar o produto
+
+Achado medido contra o banco de dev pode estar descrevendo o seed, não o código. Confirme lendo o
+backend e o histórico antes de aceitar o conserto proposto.
+
+Caso real: o seed gravava `replay.criado_em` com hora fixa, sem relação com `hora_geracao`, e um
+agente concluiu — com gravidade alta — que o front devia parar de usar `createdAt`. A troca
+consertaria 10 linhas de seed e **quebraria todo replay real em +3h**, porque `criado_em` é
+`timestamptz` e `data_geracao + hora_geracao` é wall-clock sem fuso.
 
 ## Comandos
 
@@ -134,6 +224,31 @@ Alternativa via Docker: `docker compose up` (sobe o dev server mapeando `.:/app`
 
 **Observação sobre `api:generate`**: lê de `http://localhost:3000/api/openapi.json` — o backend
 precisa estar no ar para rodar.
+
+### Trabalhar contra a API real (armadilhas do ambiente)
+
+- **O backend só confia na origem `:5173`** (`CORS_ORIGINS`). Em qualquer outra porta, chamada
+  autenticada volta **403 `Invalid origin`** — não é bug de front. Dois agentes não cabem na 5173 ao
+  mesmo tempo: o segundo sobe numa porta livre e reescreve o header `Origin` com um proxy
+  descartável, **sem alterar `vite.config.ts`**.
+- **Rate limit de 100 requisições/min por IP**, e `/auth/get-session` conta. Varredura automatizada
+  estoura sozinha, e workers paralelos dividem a mesma cota. Para medir layout, contraste, caixa de
+  elemento ou `scrollWidth` **não é preciso API real** — use modo mock (`npm run dev`) e não dispute
+  cota.
+- **As contas de autenticação não vêm do `docker compose up`.** O override monta
+  `src/db/seed/seed.sql`, que o Postgres só executa em volume novo, e ele popula arena/quadra/replay
+  mas **não** as contas do Better Auth. Essas vêm de um script TS que o compose nunca chama:
+
+```bash
+docker exec tagravado-backend-dev sh -c 'cd /app && npm run db:seed'
+```
+
+Isso cria `adm@tagravado.test`, `cli@tagravado.test` (gestor, dono das arenas, vê `/admin`) e
+`usr@tagravado.test`. É idempotente, então serve para repor dado que um teste consumiu.
+
+- **Exclusão segura em teste:** `DELETE /cameras/:id` não tem cascade e o seed recria as câmeras por
+  UUID fixo. Já `DELETE /courts/:id` leva câmeras, vínculos de patrocínio e replays junto — não
+  deixe completar numa validação.
 
 ### Testes
 

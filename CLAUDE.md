@@ -18,6 +18,26 @@ estilo `mattpocock/skills`):
 Agents customizados ficariam em `.claude/agents/` (vazio no momento). `.agents/skills/` existe mas
 também está vazio.
 
+## Delegação e sub-agents
+
+A seção **Orquestração de agentes** do `AGENTS.md` é normativa aqui e vale para **qualquer** forma de
+delegar: worker do Orca, sub-agent via ferramenta `Agent`, ou um agent customizado em
+`.claude/agents/`. Leia-a antes de despachar a primeira tarefa, não depois.
+
+O que é específico do Claude Code:
+
+- **Um sub-agent começa com contexto frio.** Ele re-deriva o que esta conversa já sabe (convenções,
+  stack, contrato do backend, estado do banco). Por isso a regra do `AGENTS.md` de **levantar antes
+  de despachar** importa mais aqui: o que você não puser na spec, ele descobre de novo, pago.
+- **Delegue o que suja contexto, não o que exige decisão.** Varredura de capturas em vários
+  breakpoints e temas, auditoria de medição, busca ampla em muitos arquivos: delegue, e peça **o
+  achado, não o despejo**. Escrever spec e particionar arquivos fica com quem tem o contexto.
+- **Se um agent customizado entrar em `.claude/agents/`**, o `model` e o `reasoning effort` dele vêm
+  do frontmatter do próprio arquivo. Então a regra de dimensionamento do `AGENTS.md` (`effort`
+  explícito, `medium` no mecânico) se aplica **ao escrever o agent**, e não na chamada.
+- Para orquestração no Orca, os comandos e as referências vêm de
+  `orca skills get orchestration` — não adivinhe flags.
+
 ## Assinatura dos commits
 
 Antes de commitar, identifique o autor da máquina:
