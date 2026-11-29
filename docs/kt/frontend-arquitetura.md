@@ -327,3 +327,100 @@ Limites: fechar a aba ou recarregar dentro dos 5 s **perde a exclusão em silên
 | `UserFacingError`                                                                     | para o mock (e o código) lançar uma mensagem que **pode** ir à tela                                                                                                                                                                                                                                                                 |
 
 Padrão em `onError` de mutation: `if (isForbiddenError(error)) return` (o modal global já falou) e só então `form.setError('root', { message: getApiErrorMessage(error, 'Não foi possível …') })`.
+
+---
+
+## 4. Autenticação e controle de sessão
+
+Este é o trecho mais frágil do código. Foi reescrito na F6-07 (#118) e depende de **API interna** do better-auth. Leia a seção inteira antes de mexer em `src/lib/auth/`.
+
+### 4.1 Modelo: cookie HttpOnly, dois canais com o backend
+
+- **A sessão é um cookie HttpOnly** emitido pelo backend (better-auth). O JavaScript **não lê** o cookie e **não guarda token**: o `token` que `POST /auth/login` devolve não é usado em modo real, e não há header `Authorization`. O axios só precisa de `withCredentials: true` (3.3).
+- O front fala com o backend por **dois canais**, e confundi-los é a origem de bugs:
+
+| Canal                                 | Arquivo                  | Para quê                                                                                                                                                                                   |
+| ------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **axios** (`axiosInstance`)           | `src/lib/api/auth.ts`    | rotas customizadas do backend: `/auth/login`, `/auth/register`, `/auth/forgot-password`, `/auth/reset-password`. (`GET /me`, em `src/lib/api/me.ts`, também é axios, via `customInstance`) |
+| **better-auth client** (`authClient`) | `src/lib/auth/client.ts` | sessão: `get-session`, `sign-out`, `change-password`. `baseURL` é a origem **sem** `/api`, `basePath` é `/api/auth`                                                                        |
+
+- O _hook_ que a UI usa é `useAuthSession` (`src/lib/auth/session.ts`). **Não chame `authClient.useSession()` nem `authClient.getSession()` em componente**: o hook existe para unificar mock/real e para deduplicar a checagem (4.4).
+- `src/lib/auth/forbidden-signal.ts` liga o interceptor do axios (fora do React) ao modal global de 403 (`ForbiddenDialog`, lido com `useSyncExternalStore`).
+
+### 4.2 Entrar e cadastrar
+
+`src/pages/auth/sign-in-flow.ts` tem as duas funções do fluxo, usadas pelo login **e** pelo cadastro:
+
+1. `performSignIn({ email, password })` → `loginUser` (axios, `POST /auth/login`; o backend responde com o cookie) e depois `authClient.getSession()`, que **atualiza o átomo de sessão** do better-auth. Sem este segundo passo o guarda poderia ver "sem sessão" por um instante e redirecionar de volta.
+2. `homePathAfterSignIn()` → `queryClient.fetchQuery` de `queryKeys.me` com `staleTime: 0` (`GET /me`) e devolve `/admin` se o perfil for `ADM`, senão `/app`. **`CLI` cai em `/app`** e chega ao admin pelo item "Gestão" do menu (o backlog da F6-01 pergunta se isso é deliberado). Se `/me` falhar, vai para `/app`.
+
+O **cadastro** (`sign-up.tsx`) chama `registerUser` e, em seguida, `performSignIn` + `homePathAfterSignIn`. Se o login automático falhar, volta para `/sign-in` com `state: { email }`, que a tela de login usa como e-mail inicial.
+
+Erros de login/cadastro passam por `toApiAuthError` (3.11) e caem no campo certo do formulário (`email`, `password` ou `root`).
+
+### 4.3 A regra central: `getSessionStatus` (`src/lib/auth/session-status.ts`)
+
+É função **pura** (o ponto natural para teste de unidade; o PR #118 o sugere ao QA) e é o coração da regra:
+
+| Leitura da checagem de sessão                           | `SessionStatus` | O que o app faz                                 |
+| ------------------------------------------------------- | --------------- | ----------------------------------------------- |
+| há usuário                                              | `authenticated` | segue                                           |
+| **200 sem usuário** (resposta sem erro, sessão nula)    | `signed-out`    | desloga                                         |
+| **401**                                                 | `signed-out`    | desloga                                         |
+| **429**, **5xx**, **403**, falha de rede (sem `status`) | **`unknown`**   | **não desloga ninguém**; espera e tenta de novo |
+
+**Por quê.** Numa arena todos os clientes dividem o **mesmo IP**, e o backend conta `/auth/get-session` no limite de **100 req/min por IP**. Se `429` valesse como "deslogado", o limite estourado derrubaria a arena inteira de uma vez, e cada login novo pioraria o problema. Falha da _checagem_ não é ausência de _sessão_.
+
+Detalhe de implementação: `isUnauthorizedFailure` (`src/lib/errors.ts`) só aceita `status === 401`. O better-auth reporta falha de transporte **sem** `status`, então rede caída nunca vira "deslogado".
+
+### 4.4 `useAuthSession`: uma checagem por carga
+
+`useAuthSession()` devolve `{ data: { user } | null, isPending }`. O que ele faz em modo real:
+
+- **Estado vem do átomo do better-auth** (`authClient.useSession()`), que busca `get-session` sozinho ao montar. Antes da F6-07, cada montagem de guarda/menu/404 disparava o próprio `getSession`: eram **6 requisições por carga em dev e 3 em produção** (StrictMode dobra efeitos). Hoje é **1** (medido no PR #118, inclusive com 4 navegações internas).
+- **Dedupe por promessa em escopo de módulo** (`probeInFlight`): só a promessa _em andamento_ é compartilhada, nunca o resultado; o `StrictMode` (montar/desmontar/montar) divide uma requisição e uma checagem posterior nunca reaproveita resposta velha.
+- `settleSession` evita o `refetch` cego: com _chunks_ lazy, os efeitos podem rodar depois de o átomo já ter buscado. Ele compara o estado do átomo no primeiro render (`renderedState`) com o atual; se mudou, já houve um ciclo e não há o que pedir. Se o átomo está em `isRefetching`, espera esse ciclo em vez de cancelá-lo.
+- `probeSettled` marca que uma checagem terminou com algo montado; montagens tardias (o `ProfileMenu`, depois do layout) reaproveitam em vez de perguntar de novo. Se **ninguém** está montado por mais de `UNMOUNT_GRACE_MS` (1 s, por exemplo na tela de login), o flag zera: a próxima área autenticada confere de novo.
+- **`unknown` fica pendente e tenta de novo** com _backoff_ de 2 s dobrando até 30 s (`scheduleRetry`), para a re-tentativa não alimentar o limite que causou a falha.
+- Se o usuário já era conhecido, **ele é mantido** durante a falha: o `429` com a tela aberta não tira ninguém dela.
+- `isPending` é verdadeiro enquanto a primeira checagem não terminou **ou** enquanto o estado é `unknown` e não há usuário. **Os layouts renderizam `null` enquanto pendentes**, então, sem usuário conhecido e com falha persistente, a tela fica em branco tentando de novo (é pendência registrada no PR #118; uma tela "não foi possível verificar a sessão" exigiria mexer nos layouts).
+
+> **Dívida conhecida: este módulo usa API interna do better-auth.** `SessionAtom = typeof authClient.$store.atoms.session`, com `.get()`, `.listen()` e `.refetch` do estado. Está travado na versão **1.7.10** (`package-lock.json`). Um _upgrade_ da biblioteca pode mudar esse contrato: o sintoma esperado é o **`tsc -b` quebrar** em `session.ts`. Se acontecer, não "silencie" o tipo: reconfirme o comportamento de dedupe (1 requisição por carga, nenhum logout em 429) antes de aceitar a versão nova.
+
+### 4.5 Expiração, saída e o guarda de sessão
+
+Todos em `src/lib/auth/session.ts`.
+
+- **`useSessionGuard()`** envolve `useAuthSession` e navega para fora quando a ausência de sessão está **confirmada** (`data` nulo e `isPending` falso, ou seja, 200 nulo ou 401). Quem o usa: `AppLayout` e `RequireRole`. Para onde vai:
+  - `/sign-in?reason=session-expired` quando a sessão sumiu sozinha. A `sign-in.tsx` lê `reason=session-expired` e mostra `SESSION_EXPIRED_MESSAGE`.
+  - `/sign-in` (sem aviso) quando o usuário **pediu** para sair (`signingOut`).
+  - Em modo real o cookie é invisível, então quem abre `/app` sem nunca ter logado também vê o aviso (decisão registrada no PR #118). Em mock vale a regra antiga: só avisa se já houve sessão (`hadSession`).
+- **`expireSession()`** é chamada pelo interceptor do axios em **qualquer 401 fora de `/api/auth/*`** (3.3). Vários 401 simultâneos chegam aqui; só o primeiro age (`expiring`). Ela chama `authClient.signOut()` (para o cookie não ressuscitar a sessão) e faz `window.location.assign('/sign-in?reason=session-expired')`; a **recarga completa** zera o cache em memória.
+- **`signOut()`** é o logout voluntário: marca `signingOut` (o flag volta a `false` quando um guarda monta de novo, ou seja, no próximo login) (um 401 tardio durante o logout não é expiração), zera a checagem, limpa a sessão de mock **ou** chama `authClient.signOut()`, e termina com `queryClient.clear()` (os dados do usuário anterior não podem sobreviver). Quem navega depois é o chamador (`SideNavFooter`, `ProfileMenu`, `change-password-dialog.tsx`: `navigate('/sign-in', { replace: true })`).
+- **Troca de senha** (`src/lib/auth/change-password.ts`): usa `authClient.changePassword` com `revokeOtherSessions: true` (quem troca senha por suspeita de invasão não pode deixar o invasor logado em outro aparelho). O servidor emite um cookie novo para a sessão atual; `sessionAlive` diz se ele chegou. Se não, o diálogo avisa, chama `signOut()` e manda para `/sign-in`, para o usuário nunca ser ejetado sem motivo. Nesta rota o proxy do backend reescreve o 401 como "e-mail ou senha inválidos", que não faz sentido dentro do app; o código o trata como sessão ausente (`SESSION_EXPIRED_MESSAGE`).
+
+### 4.6 Autorização: perfil, `RequireRole` e 403
+
+- `UserRole` é `'ADM' | 'CLI' | 'USR'` (`src/lib/types.ts`), os mesmos códigos da tabela de perfil do backend. O perfil vem de `GET /me` (`useCurrentUser`), **não** do `useAuthSession` (que só conhece id, nome e e-mail).
+- **`RequireRole`** (`src/components/require-role.tsx`) **só adapta a interface**: quem autoriza de verdade é o backend, em cada rota. Na dúvida **nega**: sem perfil confirmado, o conteúdo protegido não é montado. Os estados: carregando → `null`; `/me` falhou → `QueryErrorState` com "Tentar novamente"; perfil fora de `roles` → `EmptyState` "Acesso não permitido".
+  - `/admin` → `roles={['ADM', 'CLI']}`; `/app/solicitar-gestor` → `roles={['USR']}`.
+  - Está **lazy** de propósito (puxa a camada de API e o `authClient`, que `/sign-in` não precisa).
+- **403 é global**: o interceptor abre o `ForbiddenDialog` ("Acesso não permitido") em qualquer 403, **exceto** em `/api/me`. Por isso, **não dispare uma chamada que a rota do perfil atual não aceita** (as métricas têm hooks separados com `enabled`: "cada rota só aceita o seu perfil, disparar a outra abriria o modal de 403"). E em `onError` de mutation, `isForbiddenError` → não repita a mensagem em toast.
+- Itens de menu com `roles` (`nav-items.ts`) escondem a opção; isso é cosmético, o servidor continua sendo a barreira.
+
+### 4.7 Modo mock tem caminho próprio
+
+Com `VITE_USE_MOCKS=true` **a sessão não passa pela API**:
+
+- A sessão fica em `localStorage`, chave `auth:v1` (`getMockSession`, `saveMockSession`, `clearMockSession` em `session.ts`). Só existe em modo mock.
+- `mocks/auth.ts` grava essa sessão no `loginUser` e o `getMe` do mock a lê. O perfil sai do e-mail (`adm…` → ADM, `cli…` → CLI, demais → USR) e o nome é derivado do e-mail.
+- `useAuthSession` devolve a sessão do `localStorage` com `isPending: false`; `useSessionGuard` só avisa "expirou" se houve sessão nesta visita.
+- `authClient.useSession()` **continua sendo chamado** (regra dos hooks), então o átomo ainda pode tentar `get-session` em segundo plano; o resultado é descartado. E `performSignIn` chama `authClient.getSession()` também em mock, ignorando o retorno.
+- Cadastro em mock **não autentica**, igual ao backend; a tela dispara o login em seguida.
+
+### 4.8 Armadilhas de sessão
+
+- **Não trate falha de checagem como logout.** Qualquer ramo novo que redirecione para `/sign-in` precisa partir de `getSessionStatus === 'signed-out'`, nunca de "deu erro".
+- **Não adicione uma segunda chamada de `getSession`** em componente: ela soma ao limite de 100 req/min compartilhado pela arena.
+- **O 401 de `/api/auth/*` é credencial inválida, não sessão expirada.** O interceptor já distingue; se criar rota nova sob `/auth/`, ela herda isso.
+- Teste manual que vale repetir ao mexer aqui: com a API real, interceptar `get-session` e devolver 429, 500, 401 e 200 com `null`. O comportamento esperado está na tabela do PR #118 (429/500 com usuário na tela: segue em `/app`; 401 ou 200 nulo: `/sign-in?reason=session-expired`; "Sair" pelo menu: `/sign-in` sem aviso).
