@@ -687,7 +687,7 @@ Conferido contra o código em `0f4665b`. **Nenhum destes arquivos foi alterado**
 | "bibliotecas adicionadas" | `@radix-ui/react-avatar`, `react-hover-card`, `react-separator`   | **Não constam** em `package.json`; os primitivos vêm do pacote guarda-chuva `radix-ui` (mais `react-label`, `react-slot` e `react-tooltip`) |
 | item 7                    | Transição de rota com `AnimatePresence`                           | Implementada em **CSS** (`src/components/route-transition.tsx`), justamente para evitar o flash do `AnimatePresence`                        |
 
-### `AGENTS.md` (canônico; **não** foi editado, mas vale corrigir numa issue própria)
+### `AGENTS.md` (canônico; os três itens abaixo **já foram corrigidos** — ver histórico)
 
 | Trecho                               | O que diz                                                       | O que o código faz                                                                                                                                            |
 | ------------------------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
