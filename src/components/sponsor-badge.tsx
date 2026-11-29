@@ -21,11 +21,15 @@ export function SponsorBadge({ nome, fotoUrl, className }: SponsorBadgeProps) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
+        {/* role=img so the aria-label is allowed: a bare span has the generic
+            role, where aria-label is a prohibited attribute. it also names both
+            branches below, the logo and the initial fallback. */}
         <span
           className={cn(
             'bg-background/90 ring-background/80 inline-flex size-9 items-center justify-center overflow-hidden rounded-full shadow-sm ring-2 backdrop-blur',
             className,
           )}
+          role="img"
           aria-label={`Patrocínio: ${nome}`}
         >
           {showFallback ? (

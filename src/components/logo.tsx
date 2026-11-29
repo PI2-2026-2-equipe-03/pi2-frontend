@@ -67,11 +67,16 @@ export function Logo({ className, to, variant = 'full' }: LogoProps) {
 
   if (!to) return wrapper
 
+  // the focus ring is opaque on purpose: this logo only ever sits on the blue
+  // header, where yellow at /60 measures 2.89:1 (light) and 2.42:1 (dark),
+  // under the 3:1 wcag threshold for a focus indicator. opaque gives 5.85 and
+  // 4.51. the same yellow on a light surface is 1.69:1, which is why the bottom
+  // nav uses ring-ring instead — do not unify the two.
   return (
     <Link
       to={to}
       aria-label="Ir para a página inicial"
-      className="focus-visible:ring-tg-brand-yellow/60 touch-hitbox relative inline-flex items-center rounded-sm transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:outline-none"
+      className="focus-visible:ring-tg-brand-yellow touch-hitbox relative inline-flex items-center rounded-sm transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:outline-none"
     >
       {wrapper}
     </Link>
