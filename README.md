@@ -82,9 +82,11 @@ src/
 Convenções:
 
 - Arquivos em kebab-case; named exports (nada de `default export`).
-- Comentários curtos, em pt-BR, em caixa baixa.
+- Comentários curtos em inglês, em caixa baixa, explicando o porquê (só em código novo).
 - Path alias `@/` → `src/`.
 - Sem CSS Modules / CSS-in-JS, só Tailwind + tokens do shadcn.
+- Fluxo de trabalho (issue → branch → PR), nome de branch e mensagem de commit:
+  ver [`AGENTS.md`](AGENTS.md).
 
 ## Time
 
