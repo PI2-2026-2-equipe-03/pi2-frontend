@@ -17,7 +17,7 @@ export function ArenaCard({ arena, quadrasCount = 0 }: ArenaCardProps) {
       to={`/app/quadras?arena=${arena.id}&from=arena`}
       className="group block focus-visible:outline-none"
     >
-      <Card className="border-border/60 shadow-card hover:border-tg-brand-blue/40 hover:shadow-card-hover group-focus-visible:ring-ring/40 h-full cursor-pointer overflow-hidden rounded-2xl py-0 transition-all duration-200 group-focus-visible:ring-4 hover:-translate-y-0.5">
+      <Card className="border-border/60 shadow-card hover:border-tg-brand-blue/40 hover:shadow-card-hover group-focus-visible:ring-ring/70 h-full cursor-pointer overflow-hidden rounded-2xl py-0 transition-all duration-200 group-focus-visible:ring-4 hover:-translate-y-0.5">
         <div className="relative aspect-[16/10] overflow-hidden">
           <MediaThumb
             src={arena.fotoUrl}

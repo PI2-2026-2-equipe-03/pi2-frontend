@@ -35,7 +35,7 @@ export function ReplayCard({ replay }: ReplayCardProps) {
   const { download, isPending } = useReplayDownload(replay.id)
 
   return (
-    <Card className="group border-border/60 shadow-card hover:border-tg-brand-blue/40 hover:shadow-card-hover has-focus-visible:ring-ring/40 relative cursor-pointer overflow-hidden rounded-2xl py-0 transition-all duration-200 hover:-translate-y-0.5 has-focus-visible:ring-4">
+    <Card className="group border-border/60 shadow-card hover:border-tg-brand-blue/40 hover:shadow-card-hover has-focus-visible:ring-ring/70 relative cursor-pointer overflow-hidden rounded-2xl py-0 transition-all duration-200 hover:-translate-y-0.5 has-focus-visible:ring-4">
       {/* stretched link: o card inteiro navega sem aninhar os botões num anchor */}
       <Link
         to={detailHref}

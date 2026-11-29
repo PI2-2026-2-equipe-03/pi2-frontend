@@ -199,7 +199,7 @@ function QuadraCard({
         event.preventDefault()
         event.currentTarget.click()
       }}
-      className="group border-border/60 shadow-card hover:border-tg-brand-blue/40 hover:shadow-card-hover focus-visible:ring-ring/40 cursor-pointer overflow-hidden rounded-2xl py-0 text-left transition-all duration-200 hover:-translate-y-0.5 focus-visible:ring-4 focus-visible:outline-none"
+      className="group border-border/60 shadow-card hover:border-tg-brand-blue/40 hover:shadow-card-hover focus-visible:ring-ring/70 cursor-pointer overflow-hidden rounded-2xl py-0 text-left transition-all duration-200 hover:-translate-y-0.5 focus-visible:ring-4 focus-visible:outline-none"
     >
       <div className="relative h-28 overflow-hidden">
         <MediaThumb
