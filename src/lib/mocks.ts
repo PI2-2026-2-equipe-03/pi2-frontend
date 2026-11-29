@@ -125,7 +125,6 @@ export const CAMERAS: readonly Camera[] = [
 export const PATROCINADORES: readonly Patrocinador[] = [
   {
     id: '1',
-    gestorId: '101',
     nome: 'Posto do Zé',
     fotoUrl: 'https://api.dicebear.com/9.x/initials/svg?seed=PZ&radius=50',
     duracao: 10,
@@ -133,7 +132,6 @@ export const PATROCINADORES: readonly Patrocinador[] = [
   },
   {
     id: '2',
-    gestorId: '102',
     nome: 'Beats Esporte',
     fotoUrl: 'https://api.dicebear.com/9.x/initials/svg?seed=BE&radius=50',
     duracao: 10,
@@ -141,7 +139,6 @@ export const PATROCINADORES: readonly Patrocinador[] = [
   },
   {
     id: '3',
-    gestorId: '103',
     nome: 'Charito Café',
     fotoUrl: 'https://api.dicebear.com/9.x/initials/svg?seed=CC&radius=50',
     duracao: 10,
@@ -149,7 +146,6 @@ export const PATROCINADORES: readonly Patrocinador[] = [
   },
   {
     id: '4',
-    gestorId: '105',
     nome: 'Padel Pro Shop',
     fotoUrl: 'https://api.dicebear.com/9.x/initials/svg?seed=PP&radius=50',
     duracao: 10,

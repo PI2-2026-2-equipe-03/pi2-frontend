@@ -1,10 +1,5 @@
 // ponto único de leitura de cada domínio
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 
 import {
   listAllArenas,
@@ -52,6 +47,7 @@ import type {
   ReplayDetailView,
   ReplayView,
 } from '@/lib/types'
+import { useDeferredDelete } from '@/lib/use-deferred-delete'
 
 // `arenas`, `quadras` and `replays` stay as prefixes (invalidation hits every
 // variant); the factories below carry the params, so each filter and page
@@ -207,40 +203,39 @@ export function useCreateManagerRequest() {
   })
 }
 
-// onSuccess devolve a promise do refetch: a mutation só termina quando a
-// lista já voltou sem o item, então o modal não fecha mostrando a linha antiga.
+// exclusões são otimistas e postergadas (ver use-deferred-delete.ts): a linha
+// sai da lista na hora e o DELETE só parte quando a janela de "Desfazer" fecha.
+// as listas guardam o envelope `{ data }`, então a remoção age sobre ele.
 export function useDeleteQuadra() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (id: Id) => deleteQuadra(id),
+  return useDeferredDelete({
+    kind: 'quadra',
+    listKey: queryKeys.quadras,
+    request: deleteQuadra,
     // o cascade do banco leva junto câmeras, vínculos de patrocínio e replays
-    onSuccess: () =>
-      Promise.all(
-        [
-          queryKeys.quadras,
-          queryKeys.cameras,
-          queryKeys.patrocinadores,
-          queryKeys.replays,
-        ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
-      ),
+    invalidate: [
+      queryKeys.quadras,
+      queryKeys.cameras,
+      queryKeys.patrocinadores,
+      queryKeys.replays,
+    ],
   })
 }
 
 export function useDeleteCamera() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (id: Id) => deleteCamera(id),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: queryKeys.cameras }),
+  return useDeferredDelete({
+    kind: 'camera',
+    listKey: queryKeys.cameras,
+    request: deleteCamera,
+    invalidate: [queryKeys.cameras],
   })
 }
 
 export function useDeletePatrocinador() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (id: Id) => deletePatrocinador(id),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: queryKeys.patrocinadores }),
+  return useDeferredDelete({
+    kind: 'patrocinador',
+    listKey: queryKeys.patrocinadores,
+    request: deletePatrocinador,
+    invalidate: [queryKeys.patrocinadores],
   })
 }
 

@@ -1,6 +1,5 @@
 import { Trash2, VideoOff } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { toast } from 'sonner'
 
 import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog'
 import { EmptyState } from '@/components/empty-state'
@@ -23,7 +22,6 @@ import {
   useDeleteQuadra,
   useQuadras,
 } from '@/lib/api/queries'
-import { getApiErrorMessage, isForbiddenError } from '@/lib/errors'
 import type { Camera, Quadra } from '@/lib/types'
 
 import { AdminPageHeader } from './components/admin-page-header'
@@ -141,7 +139,6 @@ export function AdminQuadras() {
 
   const isLoading = quadrasQuery.isPending || camerasQuery.isPending
   const isError = quadrasQuery.isError || camerasQuery.isError
-  const isDeleting = deleteQuadra.isPending || deleteCamera.isPending
 
   function openDialog(next: DeleteTarget) {
     setTarget(next)
@@ -155,29 +152,19 @@ export function AdminQuadras() {
 
   function handleConfirm() {
     if (!target) return
-    const callbacks = {
-      onSuccess: () => {
-        setDialogOpen(false)
-        toast.success(
-          target.kind === 'quadra' ? 'Quadra excluída' : 'Câmera excluída',
-        )
-      },
-      onError: (error: unknown) => {
-        // o modal global de 403 assume daqui: excluir de novo não adiantaria
-        if (isForbiddenError(error)) {
-          setDialogOpen(false)
-          return
-        }
-        toast.error('Não foi possível excluir', {
-          description: getApiErrorMessage(error, 'Tente novamente.'),
-        })
-      },
-    }
+    // a linha sai na hora; falha, desfazer e 403 são tratados pelo hook
     if (target.kind === 'quadra') {
-      deleteQuadra.mutate(target.quadra.id, callbacks)
+      void deleteQuadra.schedule(target.quadra.id, {
+        deletedMessage: 'Quadra excluída',
+        failedMessage: 'Não foi possível excluir a quadra',
+      })
     } else {
-      deleteCamera.mutate(target.camera.id, callbacks)
+      void deleteCamera.schedule(target.camera.id, {
+        deletedMessage: 'Câmera excluída',
+        failedMessage: 'Não foi possível excluir a câmera',
+      })
     }
+    setDialogOpen(false)
   }
 
   const copy = dialogCopy(target)
@@ -308,7 +295,6 @@ export function AdminQuadras() {
         onOpenChange={setDialogOpen}
         title={copy.title}
         description={copy.description}
-        isPending={isDeleting}
         onConfirm={handleConfirm}
       />
     </div>

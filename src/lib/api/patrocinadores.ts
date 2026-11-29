@@ -2,31 +2,25 @@ import { env } from '@/env'
 import * as mocks from '@/lib/api/mocks/patrocinadores'
 import { customInstance } from '@/lib/api/mutator/axios-instance'
 
-// backend usa "sponsors" (inglês) — o wrapper traduz para o domínio em pt
+// backend usa "sponsors" com campos em inglês; o domínio é pt e o mapper
+// traduz (toPatrocinador)
 export type PatrocinadorDto = {
   id: string
-  gestorId: string
-  nome: string
-  fotoUrl: string | null
-  duracao: number
-  // NUMERIC do postgres chega como string pelo driver pg
-  valor: number | string
-  quadraIds: string[]
+  name: string
+  imageUrl: string | null
+  // seconds on screen
+  duration: number
+  // the backend casts NUMERIC to float8, so this is a number, not a string
+  value: number
+  courtIds: string[]
 }
 
 type ListPatrocinadoresResponse = {
   data: PatrocinadorDto[]
 }
 
-// GET/DELETE /sponsors ainda não existem no backend (B3-02). até lá o
-// domínio fica no mock mesmo com VITE_USE_MOCKS=false; quando a rota sair, é
-// só virar esta flag.
-const ENDPOINT_READY = false
-
-const fromMocks = env.VITE_USE_MOCKS || !ENDPOINT_READY
-
 export function listPatrocinadores() {
-  if (fromMocks) return mocks.listPatrocinadores()
+  if (env.VITE_USE_MOCKS) return mocks.listPatrocinadores()
   return customInstance<ListPatrocinadoresResponse>({
     url: '/sponsors',
     method: 'GET',
@@ -34,8 +28,8 @@ export function listPatrocinadores() {
 }
 
 export function deletePatrocinador(id: string) {
-  if (fromMocks) return mocks.deletePatrocinador(id)
-  return customInstance<void>({
+  if (env.VITE_USE_MOCKS) return mocks.deletePatrocinador(id)
+  return customInstance<{ message: string }>({
     url: `/sponsors/${id}`,
     method: 'DELETE',
   })
