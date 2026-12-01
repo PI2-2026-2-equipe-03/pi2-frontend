@@ -1,49 +1,29 @@
 import { MotionConfig } from 'framer-motion'
-import { ArrowLeft, Gauge, Handshake, LayoutGrid, Menu } from 'lucide-react'
-import { useRef } from 'react'
+import { ArrowLeft } from 'lucide-react'
 import { Link, Outlet } from 'react-router-dom'
 
-import { Logo } from '@/components/logo'
+import { BottomNav, bottomNavInset } from '@/components/navigation/bottom-nav'
 import { ProfileMenu } from '@/components/navigation/profile-menu'
 import {
-  type NavItem,
-  SideNav,
-  SideNavFooter,
-} from '@/components/navigation/side-nav'
+  ADMIN_NAV_ITEMS,
+  ADMIN_TAB_ITEMS,
+} from '@/components/navigation/nav-items'
+import { SideNav, SideNavFooter } from '@/components/navigation/side-nav'
 import {
   headerIconClasses,
   SiteHeader,
 } from '@/components/navigation/site-header'
 import { RouteTransition } from '@/components/route-transition'
 import { ThemeToggle } from '@/components/theme/theme-toggle'
-import { Button } from '@/components/ui/button'
 import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu'
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 
-// only routes that exist: cameras, usuarios and replays fell into the global
-// catch-all and threw a signed-in admin out to /sign-in (#36). they come back
-// together with their screens
-const NAV_ITEMS: readonly NavItem[] = [
-  { label: 'Dashboard', to: '/admin', icon: Gauge, end: true },
-  { label: 'Quadras', to: '/admin/quadras', icon: LayoutGrid },
-  { label: 'Patrocinadores', to: '/admin/patrocinadores', icon: Handshake },
-]
-
 // layout do administrador: topbar azul + sidebar escuro + main
 export function AdminLayout() {
-  const drawerNavRef = useRef<HTMLDivElement>(null)
-
   return (
     // reducedMotion="user" is what honors prefers-reduced-motion for every
     // framer animation in this area; it lives here, not at the root, so the
@@ -51,54 +31,8 @@ export function AdminLayout() {
     <MotionConfig reducedMotion="user">
       <TooltipProvider>
         <div className="bg-background text-foreground flex min-h-svh flex-col">
-          <SiteHeader
-            logoTo="/admin"
-            leading={
-              <Sheet>
-                <SheetTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Abrir menu"
-                    className={cn(headerIconClasses, 'lg:hidden')}
-                  >
-                    <Menu className="size-5" />
-                  </Button>
-                </SheetTrigger>
-                <SheetContent
-                  side="left"
-                  className="bg-sidebar text-sidebar-foreground flex w-64 flex-col justify-between border-none p-0"
-                  // radix skips links when picking the initial focus, which
-                  // lands on "Sair"; start on the first nav item instead
-                  onOpenAutoFocus={(event) => {
-                    const first =
-                      drawerNavRef.current?.querySelector<HTMLElement>('a')
-                    if (!first) return
-                    event.preventDefault()
-                    first.focus()
-                  }}
-                >
-                  <div>
-                    <SheetHeader className="border-sidebar-border/40 border-b">
-                      <SheetTitle className="text-sidebar-foreground">
-                        <Logo to="/admin" />
-                      </SheetTitle>
-                    </SheetHeader>
-                    <div ref={drawerNavRef} className="py-4">
-                      <SideNav
-                        items={NAV_ITEMS}
-                        pillId="admin-nav-pill-mobile"
-                      />
-                    </div>
-                  </div>
-                  <div className="border-sidebar-border/40 border-t py-4">
-                    <SideNavFooter />
-                  </div>
-                </SheetContent>
-              </Sheet>
-            }
-          >
+          {/* the hamburger is gone: below lg the BottomNav navigates */}
+          <SiteHeader logoTo="/admin">
             <ProfileMenu
               className={headerIconClasses}
               extraItems={
@@ -116,9 +50,11 @@ export function AdminLayout() {
             <ThemeToggle className={headerIconClasses} />
           </SiteHeader>
 
-          <div className="flex flex-1">
+          {/* the inset lives on the row, not on <main>, so it adds to the page
+              padding instead of competing with it */}
+          <div className={cn('flex flex-1', bottomNavInset)}>
             <aside className="bg-sidebar text-sidebar-foreground border-sidebar-border z-sidebar top-header sticky hidden h-[calc(100svh-var(--tg-header-height))] w-56 shrink-0 flex-col justify-between overflow-y-auto border-r py-6 lg:flex">
-              <SideNav items={NAV_ITEMS} pillId="admin-nav-pill" />
+              <SideNav items={ADMIN_NAV_ITEMS} pillId="admin-nav-pill" />
               <SideNavFooter />
             </aside>
 
@@ -128,6 +64,8 @@ export function AdminLayout() {
               </RouteTransition>
             </main>
           </div>
+
+          <BottomNav items={ADMIN_TAB_ITEMS} />
         </div>
       </TooltipProvider>
     </MotionConfig>
