@@ -3,11 +3,11 @@ import { ArrowLeft } from 'lucide-react'
 import { Link, Outlet } from 'react-router-dom'
 
 import { BottomNav, bottomNavInset } from '@/components/navigation/bottom-nav'
-import { ProfileMenu } from '@/components/navigation/profile-menu'
 import {
   ADMIN_NAV_ITEMS,
   ADMIN_TAB_ITEMS,
 } from '@/components/navigation/nav-items'
+import { ProfileMenu } from '@/components/navigation/profile-menu'
 import { SideNav, SideNavFooter } from '@/components/navigation/side-nav'
 import {
   headerIconClasses,

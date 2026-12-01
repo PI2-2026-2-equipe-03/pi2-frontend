@@ -20,18 +20,20 @@ type SideNavProps = {
   onNavigate?: () => void
   // desktop and mobile sheet are mounted together; ids must not collide
   pillId?: string
+  ariaLabel?: string
 }
 
 export function SideNav({
   items,
   onNavigate,
   pillId = 'side-nav-pill',
+  ariaLabel = 'Navegação lateral',
 }: SideNavProps) {
   const { data: currentUser } = useCurrentUser()
   const visible = visibleNavItems(items, currentUser?.role)
 
   return (
-    <nav className="flex flex-col gap-1 px-3">
+    <nav aria-label={ariaLabel} className="flex flex-col gap-1 px-3">
       {visible.map((item) => {
         const Icon = item.icon
         return (
