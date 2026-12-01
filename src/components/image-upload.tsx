@@ -5,7 +5,11 @@ import * as React from 'react'
 import { Button } from '@/components/ui/button'
 import { type UploadContext, uploadImage } from '@/lib/api/uploads'
 import { hideForbidden } from '@/lib/auth/forbidden-signal'
-import { getApiErrorMessage } from '@/lib/errors'
+import {
+  getApiErrorMessage,
+  UPLOAD_TOO_LARGE_MESSAGE,
+  UPLOAD_UNSUPPORTED_MESSAGE,
+} from '@/lib/errors'
 import { cn } from '@/lib/utils'
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024 // 5MB
@@ -57,10 +61,10 @@ export function ImageUpload({
 
   const validateFile = (file: File): string | null => {
     if (file.size > MAX_FILE_SIZE) {
-      return 'A imagem precisa ter até 5MB. Escolha um arquivo menor.'
+      return UPLOAD_TOO_LARGE_MESSAGE
     }
     if (!ALLOWED_TYPES.includes(file.type)) {
-      return 'Formato não suportado. Use PNG, JPG ou WebP.'
+      return UPLOAD_UNSUPPORTED_MESSAGE
     }
     return null
   }

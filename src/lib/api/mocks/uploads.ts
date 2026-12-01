@@ -1,5 +1,8 @@
 import type { UploadContext, UploadImageResponse } from '@/lib/api/uploads'
-import { UserFacingError } from '@/lib/errors'
+import {
+  UPLOAD_TOO_LARGE_MESSAGE,
+  UPLOAD_UNSUPPORTED_MESSAGE,
+} from '@/lib/errors'
 
 const MOCK_DELAY_MS = 400
 const MAX_FILE_SIZE = 5 * 1024 * 1024 // 5MB
@@ -25,6 +28,22 @@ function isErrorTriggerFile(file: File, status: number): boolean {
   }
 }
 
+function createMockAxiosError(status: number, message: string) {
+  // mimics the shape Axios produces: error.response.status, error.response.data
+  const error = new Error(message) as Error & {
+    response: { status: number; data: { error: { message: string } } }
+    isAxiosError: true
+    config: { url: string }
+  }
+  error.isAxiosError = true
+  error.config = { url: '/api/uploads' }
+  error.response = {
+    status,
+    data: { error: { message } },
+  }
+  return error
+}
+
 export async function uploadImage(
   file: File,
   _context: UploadContext,
@@ -33,46 +52,29 @@ export async function uploadImage(
 
   // simulate 413: file too large
   if (isErrorTriggerFile(file, 413)) {
-    const error = new UserFacingError(
-      'Arquivo muito grande. A imagem precisa ter até 5MB.',
-    )
-    ;(error as UserFacingError & { status: number }).status = 413
-    throw error
+    throw createMockAxiosError(413, UPLOAD_TOO_LARGE_MESSAGE)
   }
 
   // simulate 415: unsupported format
   if (isErrorTriggerFile(file, 415)) {
-    const error = new UserFacingError(
-      'Formato não suportado. Use PNG, JPG ou WebP.',
-    )
-    ;(error as UserFacingError & { status: number }).status = 415
-    throw error
+    throw createMockAxiosError(415, UPLOAD_UNSUPPORTED_MESSAGE)
   }
 
   // simulate 503: storage unavailable
   if (isErrorTriggerFile(file, 503)) {
-    const error = new UserFacingError(
+    throw createMockAxiosError(
+      503,
       'Armazenamento de imagens não configurado.',
     )
-    ;(error as UserFacingError & { status: number }).status = 503
-    throw error
   }
 
-  // client-side validation (mirrors server)
+  // safety net for direct api calls; the component's validateFile answers first
   if (file.size > MAX_FILE_SIZE) {
-    const error = new UserFacingError(
-      'Arquivo muito grande. A imagem precisa ter até 5MB.',
-    )
-    ;(error as UserFacingError & { status: number }).status = 413
-    throw error
+    throw createMockAxiosError(413, UPLOAD_TOO_LARGE_MESSAGE)
   }
 
   if (!ALLOWED_TYPES.includes(file.type)) {
-    const error = new UserFacingError(
-      'Formato não suportado. Use PNG, JPG ou WebP.',
-    )
-    ;(error as UserFacingError & { status: number }).status = 415
-    throw error
+    throw createMockAxiosError(415, UPLOAD_UNSUPPORTED_MESSAGE)
   }
 
   // success: return a blob URL that simulates the real backend response
