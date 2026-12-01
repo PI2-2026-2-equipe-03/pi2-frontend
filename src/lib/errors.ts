@@ -193,6 +193,12 @@ export function getApiErrorMessage(error: unknown, fallback: string): string {
   // textos neutros de propósito: o motivo detalhado do backend não vai para a tela
   if (error.response?.status === 401) return SESSION_EXPIRED_MESSAGE
   if (error.response?.status === 403) return FORBIDDEN_MESSAGE
+  // upload: arquivo acima de 5MB
+  if (error.response?.status === 413)
+    return 'A imagem precisa ter até 5MB. Escolha um arquivo menor.'
+  // upload: formato não suportado (não é multipart, MIME recusado, ou não é imagem de verdade)
+  if (error.response?.status === 415)
+    return 'Formato não suportado. Use PNG, JPG ou WebP.'
 
   if (!error.response) return NETWORK_MESSAGE
   // before data.message: a 5xx body is the server's own text ("boom"), not
