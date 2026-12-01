@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { LogOut, User } from 'lucide-react'
+import { ArrowLeft, LogOut, User } from 'lucide-react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 
 import { useCurrentUser } from '@/lib/api/queries'
@@ -74,9 +74,15 @@ type SideNavFooterProps = {
   onNavigate?: () => void
   // admin has no profile screen of its own, so it omits the shortcut
   profileTo?: string
+  // when true, adds "Voltar ao app" above the logout button, visually separated
+  showBackToApp?: boolean
 }
 
-export function SideNavFooter({ onNavigate, profileTo }: SideNavFooterProps) {
+export function SideNavFooter({
+  onNavigate,
+  profileTo,
+  showBackToApp = false,
+}: SideNavFooterProps) {
   const navigate = useNavigate()
 
   async function handleLogout() {
@@ -92,6 +98,15 @@ export function SideNavFooter({ onNavigate, profileTo }: SideNavFooterProps) {
           <User className="size-4" />
           Perfil
         </Link>
+      ) : null}
+      {showBackToApp ? (
+        <>
+          <Link to="/app" onClick={onNavigate} className={rowClasses}>
+            <ArrowLeft className="size-4" />
+            Voltar ao app
+          </Link>
+          <div className="border-sidebar-border/40 my-1 border-t" />
+        </>
       ) : null}
       <button
         type="button"

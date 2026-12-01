@@ -55,7 +55,7 @@ export function AdminLayout() {
           <div className={cn('flex flex-1', bottomNavInset)}>
             <aside className="bg-sidebar text-sidebar-foreground border-sidebar-border z-sidebar top-header sticky hidden h-[calc(100svh-var(--tg-header-height))] w-56 shrink-0 flex-col justify-between overflow-y-auto border-r py-6 lg:flex">
               <SideNav items={ADMIN_NAV_ITEMS} pillId="admin-nav-pill" />
-              <SideNavFooter />
+              <SideNavFooter showBackToApp />
             </aside>
 
             <main className="min-w-0 flex-1 p-4 md:p-8">
