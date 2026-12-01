@@ -1,7 +1,10 @@
 import type { LucideIcon } from 'lucide-react'
 import {
+  ArrowLeft,
   Briefcase,
   Film,
+  Gauge,
+  Handshake,
   Home,
   LayoutDashboard,
   LayoutGrid,
@@ -58,6 +61,21 @@ export const APP_TAB_ITEMS: readonly NavItem[] = [
 export const APP_SECONDARY_ITEMS: readonly NavItem[] = APP_NAV_ITEMS.filter(
   (item) => !TAB_ROUTES.includes(item.to),
 )
+
+// single source for the admin area: the sidebar derives from this list, so a
+// destination is declared exactly once
+export const ADMIN_NAV_ITEMS: readonly NavItem[] = [
+  { label: 'Dashboard', to: '/admin', icon: Gauge, end: true },
+  { label: 'Quadras', to: '/admin/quadras', icon: LayoutGrid },
+  { label: 'Patrocinadores', to: '/admin/patrocinadores', icon: Handshake },
+]
+
+// the app tab is not a section of admin, so it does not come from
+// ADMIN_NAV_ITEMS; the first three do, and a new section is one item there
+export const ADMIN_TAB_ITEMS: readonly NavItem[] = [
+  ...ADMIN_NAV_ITEMS,
+  { label: 'App', to: '/app', icon: ArrowLeft },
+]
 
 // one role filter for every consumer of the lists above
 export function visibleNavItems(
