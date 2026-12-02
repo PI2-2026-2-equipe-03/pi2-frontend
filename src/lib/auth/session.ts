@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { env } from '@/env'
@@ -253,6 +253,16 @@ export async function signOut(): Promise<void> {
     await authClient.signOut()
   }
   queryClient.clear()
+}
+
+// the one place that ends a session on purpose: every "Sair" (profile page,
+// header menu, side nav) calls this instead of repeating signOut + redirect
+export function useSignOut(): () => Promise<void> {
+  const navigate = useNavigate()
+  return useCallback(async () => {
+    await signOut()
+    navigate('/sign-in', { replace: true })
+  }, [navigate])
 }
 
 const SESSION_EXPIRED_PATH = '/sign-in?reason=session-expired'

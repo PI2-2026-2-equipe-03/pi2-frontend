@@ -1,0 +1,48 @@
+{
+  "mainControls390": [
+    "Alterar senha",
+    "Claro",
+    "Escuro",
+    "Sistema",
+    "Quadras",
+    "Gestão",
+    "Sair"
+  ],
+  "sairButton": {
+    "width": 316,
+    "height": 44
+  },
+  "bottomGap": {
+    "cardBottom": 771.328125,
+    "barTop": 787,
+    "scrollMax": 190,
+    "scrollY": 190,
+    "hasNav": true
+  },
+  "themeChecks": "ok",
+  "menuItems": [
+    "Meu perfil",
+    "Sair"
+  ],
+  "outrasSecoes_usr": [
+    "Quadras",
+    "Solicitar gestão"
+  ],
+  "outrasSecoes_cli": [
+    "Quadras",
+    "Gestão"
+  ],
+  "outrasSecoes_adm": [
+    "Quadras",
+    "Gestão"
+  ],
+  "sairDesktop": {
+    "width": 75,
+    "height": 36
+  },
+  "useSignOutCalls": {
+    "pages/app/components/sign-out-card.tsx": 1,
+    "components/navigation/profile-menu.tsx": 1,
+    "components/navigation/side-nav.tsx": 1
+  }
+}

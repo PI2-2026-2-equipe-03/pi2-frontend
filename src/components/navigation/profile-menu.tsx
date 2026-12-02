@@ -1,6 +1,6 @@
-import { LogOut, Settings, User } from 'lucide-react'
+import { LogOut, User } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 
 import { AvatarUsuario } from '@/components/avatar-usuario'
 import { Button } from '@/components/ui/button'
@@ -18,7 +18,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import { useCurrentUser } from '@/lib/api/queries'
-import { signOut, useAuthSession } from '@/lib/auth/session'
+import { useAuthSession, useSignOut } from '@/lib/auth/session'
 
 type ProfileMenuProps = {
   profileTo?: string
@@ -32,15 +32,11 @@ export function ProfileMenu({
   extraItems,
   className,
 }: ProfileMenuProps) {
-  const navigate = useNavigate()
   const { data: currentUser } = useCurrentUser()
   // session is available at once; /me can lag behind on first paint
   const { data: session } = useAuthSession()
 
-  async function handleLogout() {
-    await signOut()
-    navigate('/sign-in', { replace: true })
-  }
+  const handleLogout = useSignOut()
 
   return (
     <DropdownMenu>
@@ -79,10 +75,6 @@ export function ProfileMenu({
             <User className="size-4" />
             Meu perfil
           </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem disabled>
-          <Settings className="size-4" />
-          Configurações
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem

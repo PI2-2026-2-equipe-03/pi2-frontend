@@ -12,7 +12,9 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useCurrentUser } from '@/lib/api/queries'
 import type { UserRole } from '@/lib/types'
 
+import { AppearanceCard } from './components/appearance-card'
 import { ChangePasswordDialog } from './components/change-password-dialog'
+import { SignOutCard } from './components/sign-out-card'
 
 const ROLE_LABELS: Record<UserRole, string> = {
   ADM: 'Administrador',
@@ -53,7 +55,28 @@ function ProfileSkeleton() {
   )
 }
 
-// tela de perfil, dados de GET /me
+// same rows as the loaded "Outras seções": the role is only known after /me,
+// and the sign-out card sits below, so the list must not pop in and push it
+function SecondarySkeleton() {
+  return (
+    <Card role="status" aria-busy="true" className="gap-1 p-2">
+      <span className="sr-only">Carregando outras seções…</span>
+      <div className="flex h-5 items-center px-3 pt-1">
+        <Skeleton className="h-3.5 w-28" />
+      </div>
+      {Array.from({ length: 2 }, (_, index) => (
+        <div key={index} className="h-touch-min flex items-center gap-3 px-3">
+          <Skeleton className="size-5 shrink-0" />
+          <Skeleton className="h-4 w-1/3" />
+        </div>
+      ))}
+    </Card>
+  )
+}
+
+// tela de perfil, dados de GET /me. blocks, top to bottom: account data (the
+// only /me-dependent one, and where a name/photo form belongs), appearance,
+// other sections, session
 export function Perfil() {
   const currentUser = useCurrentUser()
   const secondaryItems = visibleNavItems(
@@ -123,10 +146,14 @@ export function Perfil() {
         </Card>
       )}
 
+      <AppearanceCard />
+
       {/* d-01 moved Quadras, Solicitar gestão and Gestão out of the bottom
           tabs, so the profile is the way to them. the list is derived from the
           shared nav items, not retyped */}
-      {secondaryItems.length > 0 ? (
+      {currentUser.isPending ? (
+        <SecondarySkeleton />
+      ) : secondaryItems.length > 0 ? (
         <Card className="gap-1 p-2">
           <h2 className="text-muted-foreground px-3 pt-1 text-sm font-medium">
             Outras seções
@@ -149,6 +176,8 @@ export function Perfil() {
           </nav>
         </Card>
       ) : null}
+
+      <SignOutCard />
     </div>
   )
 }
