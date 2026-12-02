@@ -1,0 +1,23 @@
+{
+  "sairComMeEmErro": {
+    "width": 316,
+    "height": 44,
+    "meCalls": 2
+  },
+  "sairComMeEmErroResultado": {
+    "url": "http://localhost:50806/sign-in",
+    "signOutCalls": 1
+  },
+  "esqueleto": {
+    "loading": {
+      "sairTop": 896.328125,
+      "aparenciaTop": 564.328125,
+      "pageHeight": 1034
+    },
+    "loaded": {
+      "sairTop": 896.328125,
+      "aparenciaTop": 564.328125,
+      "pageHeight": 1034
+    }
+  }
+}
