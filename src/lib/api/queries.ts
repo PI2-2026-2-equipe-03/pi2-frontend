@@ -8,12 +8,16 @@ import {
 import { toast } from 'sonner'
 
 import {
+  createArena,
+  deleteArena,
   issueAgentToken,
   listAllArenas,
   listArenaAgentTokens,
   listArenas,
   type ListArenasParams,
   revokeAgentToken,
+  updateArena,
+  type UpdateArenaBody,
 } from '@/lib/api/arenas'
 import { deleteCamera, listCameras } from '@/lib/api/cameras'
 import {
@@ -329,5 +333,36 @@ export function useDeleteReplay() {
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.replays })
     },
+  })
+}
+
+// arena writes are not optimistic: delete answers 409 when the arena still has
+// courts, and a row that vanished only to come back would read as a bug. the
+// `arenas` prefix covers the page, the "all" list and the agent status list
+export function useCreateArena() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: createArena,
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.arenas }),
+  })
+}
+
+export function useUpdateArena() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: UpdateArenaBody }) =>
+      updateArena(id, body),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.arenas }),
+  })
+}
+
+export function useDeleteArena() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: deleteArena,
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.arenas }),
   })
 }
