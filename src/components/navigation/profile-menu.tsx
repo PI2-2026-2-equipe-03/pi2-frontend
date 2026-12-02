@@ -1,4 +1,4 @@
-import { LogOut, Settings, User } from 'lucide-react'
+import { LogOut, User } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -75,10 +75,6 @@ export function ProfileMenu({
             <User className="size-4" />
             Meu perfil
           </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem disabled>
-          <Settings className="size-4" />
-          Configurações
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
