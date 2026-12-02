@@ -1,4 +1,4 @@
-import type { ArenaAgent } from '@/lib/types'
+import type { ArenaAgent, UserRole } from '@/lib/types'
 
 export type AgentTokenAction = 'issue' | 'reissue' | 'revoke'
 
@@ -15,3 +15,17 @@ export function agentTokenActions(
 export function isRevokeConfirmed(typed: string, arenaCode: string): boolean {
   return typed.trim() === arenaCode
 }
+
+// the agent token routes are ADM-only in the backend
+export function canManageAgentTokens(role: UserRole | undefined): boolean {
+  return role === 'ADM'
+}
+
+// POST /arenas: a CLI is identified by the session, an ADM has to send the
+// clienteId of a manager and no route lists managers (pi2-backend#81)
+export function canCreateArena(role: UserRole | undefined): boolean {
+  return role === 'CLI'
+}
+
+export const ADMIN_ARENA_CREATE_BLOCKER_URL =
+  'https://github.com/PI2-2026-2-equipe-03/pi2-backend/issues/81'

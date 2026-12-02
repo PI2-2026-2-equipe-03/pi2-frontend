@@ -130,9 +130,10 @@ export function useAllArenas() {
 }
 
 // ADM only: arenas with the agent token status (never the token itself)
-export function useArenaAgentTokens(params: ListArenasParams) {
+export function useArenaAgentTokens(params: ListArenasParams, enabled = true) {
   return useQuery({
     queryKey: queryKeys.arenaAgentTokenList(params),
+    enabled,
     queryFn: () => listArenaAgentTokens(params),
     placeholderData: keepPreviousData,
     select: (response): Page<ArenaAgentStatus> => ({

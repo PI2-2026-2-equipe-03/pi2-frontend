@@ -1,9 +1,22 @@
-import { Check, Copy, KeyRound, RefreshCw, Search, Trash2 } from 'lucide-react'
+import {
+  Check,
+  Copy,
+  ExternalLink,
+  Info,
+  KeyRound,
+  MapPin,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Search,
+  Trash2,
+} from 'lucide-react'
 import { useQueryState } from 'nuqs'
-import { useRef, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { EmptyState } from '@/components/empty-state'
+import { MediaThumb } from '@/components/media-thumb'
 import { PaginationControl } from '@/components/pagination-control'
 import { QueryErrorState } from '@/components/query-error-state'
 import { Badge } from '@/components/ui/badge'
@@ -18,10 +31,20 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { useArenaAgentTokens } from '@/lib/api/queries'
-import { type AgentTokenAction, agentTokenActions } from '@/lib/arena-agent'
+import {
+  useArenaAgentTokens,
+  useArenas,
+  useCurrentUser,
+} from '@/lib/api/queries'
+import {
+  ADMIN_ARENA_CREATE_BLOCKER_URL,
+  type AgentTokenAction,
+  agentTokenActions,
+  canCreateArena,
+  canManageAgentTokens,
+} from '@/lib/arena-agent'
 import { usePagination, useRequestedPage } from '@/lib/pagination'
-import type { ArenaAgentStatus } from '@/lib/types'
+import type { Arena, ArenaAgent, ArenaAgentStatus } from '@/lib/types'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { useReturnFocus } from '@/lib/use-return-focus'
 
@@ -30,6 +53,8 @@ import {
   IssueAgentTokenDialog,
   RevokeAgentTokenDialog,
 } from './components/agent-token-dialogs'
+import { ArenaFormDialog } from './components/arena-form-dialog'
+import { DeleteArenaDialog } from './components/delete-arena-dialog'
 import { TableSkeleton } from './components/table-skeleton'
 
 const PAGE_SIZE = 10
@@ -48,8 +73,20 @@ function formatDateTime(iso: string) {
 
 type DialogKind = 'issue' | 'revoke'
 
-function AgentStatus({ arena }: { arena: ArenaAgentStatus }) {
-  const { agent } = arena
+type AgentInfo =
+  | { state: 'loading' }
+  | { state: 'unavailable' }
+  | { state: 'ready'; agent: ArenaAgent | null }
+
+function AgentStatus({ info }: { info: AgentInfo }) {
+  if (info.state === 'loading') {
+    return <span className="text-muted-foreground text-sm">Carregando…</span>
+  }
+  // never guess "sem token": the buttons below depend on it
+  if (info.state === 'unavailable') {
+    return <Badge variant="secondary">Status indisponível</Badge>
+  }
+  const { agent } = info
   if (!agent) return <Badge variant="secondary">Sem token</Badge>
   return (
     <div className="flex flex-col items-start gap-1">
@@ -107,15 +144,17 @@ const ACTION_COPY: Record<
 }
 
 function AgentTokenActions({
-  arena,
+  arenaName,
+  agent,
   onAction,
 }: {
-  arena: ArenaAgentStatus
+  arenaName: string
+  agent: ArenaAgent | null
   onAction: (kind: DialogKind) => void
 }) {
   return (
-    <div className="flex flex-wrap gap-2 lg:justify-end">
-      {agentTokenActions(arena.agent).map((action) => {
+    <>
+      {agentTokenActions(agent).map((action) => {
         const { label, dialog } = ACTION_COPY[action]
         return (
           <Button
@@ -128,7 +167,7 @@ function AgentTokenActions({
                 ? 'text-destructive hover:bg-destructive/10 hover:text-destructive'
                 : undefined
             }
-            aria-label={`${label} da ${arena.nome}`}
+            aria-label={`${label} da ${arenaName}`}
             onClick={() => onAction(dialog)}
           >
             {action === 'issue' && <KeyRound />}
@@ -138,21 +177,179 @@ function AgentTokenActions({
           </Button>
         )
       })}
+    </>
+  )
+}
+
+type ArenaRowActionsProps = {
+  arena: Arena
+  // undefined = status not known (loading or failed): no token button at all
+  agent: ArenaAgent | null | undefined
+  manageTokens: boolean
+  // table rows get icon buttons, cards get labelled ones
+  compact: boolean
+  onToken: (kind: DialogKind) => void
+  onEdit: () => void
+  onDelete: () => void
+}
+
+function ArenaRowActions({
+  arena,
+  agent,
+  manageTokens,
+  compact,
+  onToken,
+  onEdit,
+  onDelete,
+}: ArenaRowActionsProps) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+      {manageTokens && agent !== undefined ? (
+        <AgentTokenActions
+          arenaName={arena.nome}
+          agent={agent}
+          onAction={onToken}
+        />
+      ) : null}
+      <Button
+        type="button"
+        size={compact ? 'icon-sm' : 'sm'}
+        variant={compact ? 'ghost' : 'outline'}
+        aria-label={`Editar ${arena.nome}`}
+        title={compact ? 'Editar' : undefined}
+        onClick={onEdit}
+      >
+        <Pencil />
+        {compact ? null : 'Editar'}
+      </Button>
+      <Button
+        type="button"
+        size={compact ? 'icon-sm' : 'sm'}
+        variant={compact ? 'ghost' : 'outline'}
+        aria-label={`Excluir ${arena.nome}`}
+        title={compact ? 'Excluir' : undefined}
+        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+        onClick={onDelete}
+      >
+        <Trash2 />
+        {compact ? null : 'Excluir'}
+      </Button>
     </div>
   )
 }
 
-// tokens do agente de gravação por arena (ADM). o valor do token nunca é
-// listado: só aparece no modal, logo após a geração
+function ArenaIdentity({ arena }: { arena: Arena }) {
+  return (
+    <div className="flex min-w-0 items-start gap-3">
+      <div className="size-14 shrink-0 overflow-hidden rounded-lg">
+        <MediaThumb
+          src={arena.fotoUrl}
+          alt={`Foto da ${arena.nome}`}
+          kind="arena"
+          className="size-full object-cover"
+        />
+      </div>
+      <div className="min-w-0">
+        <p className="font-semibold break-words">{arena.nome}</p>
+        <p className="text-muted-foreground text-sm break-words">
+          {arena.cidade}
+        </p>
+        <p className="text-muted-foreground flex items-start gap-1 text-sm">
+          <MapPin className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+          <span className="break-words">{arena.endereco}</span>
+        </p>
+      </div>
+    </div>
+  )
+}
+
+// POST /arenas needs a manager id from an ADM and there is no route to list
+// managers: the button stays on screen, off, with the reason next to it. a
+// missing button with no word would read as a bug
+function AdminCreateBlocked() {
+  const noteId = useId()
+  return (
+    <div className="flex flex-col gap-2">
+      <Button
+        type="button"
+        // aria-disabled, not disabled: it stays focusable, so the note below is
+        // read together with the button
+        aria-disabled="true"
+        aria-describedby={noteId}
+        className="cursor-not-allowed opacity-50"
+        onClick={(event) => event.preventDefault()}
+      >
+        <Plus />
+        Cadastrar arena
+      </Button>
+      <p
+        id={noteId}
+        className="text-muted-foreground flex max-w-xl items-start gap-2 text-sm"
+      >
+        <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <span>
+          O cadastro de arena pelo administrador ainda não está disponível: ele
+          depende de uma rota de listagem de gestores no backend.{' '}
+          <a
+            href={ADMIN_ARENA_CREATE_BLOCKER_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="text-tg-brand-text inline-flex items-center gap-1 font-medium underline underline-offset-2"
+          >
+            Acompanhar no backend
+            <ExternalLink className="size-3" aria-hidden />
+          </a>
+        </span>
+      </p>
+    </div>
+  )
+}
+
+// arenas of the gestão area: list, register, edit, delete and, for the ADM, the
+// recording agent token. the token value is never listed: it only appears in
+// the modal right after it is generated
 export function AdminArenas() {
+  const role = useCurrentUser().data?.role
+  const manageTokens = canManageAgentTokens(role)
+  const mayCreate = canCreateArena(role)
+
   const [q, setQ] = useQueryState('q', { defaultValue: '' })
   const search = useDebouncedValue(q.trim())
   const requestedPage = useRequestedPage('page')
-  const query = useArenaAgentTokens({
+  const params = {
     page: requestedPage,
     limit: PAGE_SIZE,
     q: search || undefined,
-  })
+  }
+  // the list comes from GET /arenas, which has the address and the photo. the
+  // agent status route has neither, so for the ADM it is fetched with the same
+  // filters and page (same ORDER BY nome, id) and joined by arena id
+  const query = useArenas(params)
+  const agentsQuery = useArenaAgentTokens(params, manageTokens)
+
+  const agentById = useMemo(
+    () =>
+      new Map(
+        (agentsQuery.data?.items ?? []).map((item) => [item.id, item.agent]),
+      ),
+    [agentsQuery.data],
+  )
+
+  function agentInfoOf(arena: Arena): AgentInfo {
+    if (agentById.has(arena.id)) {
+      return { state: 'ready', agent: agentById.get(arena.id) ?? null }
+    }
+    // a placeholder page (the previous one, while the next loads) is not an answer
+    return agentsQuery.isError ||
+      (agentsQuery.isSuccess && !agentsQuery.isPlaceholderData)
+      ? { state: 'unavailable' }
+      : { state: 'loading' }
+  }
+
+  function agentOf(arena: Arena): ArenaAgent | null | undefined {
+    const info = agentInfoOf(arena)
+    return info.state === 'ready' ? info.agent : undefined
+  }
 
   const pagination = usePagination({
     items: query.data?.items ?? [],
@@ -161,49 +358,103 @@ export function AdminArenas() {
     totalPages: query.data?.pagination.totalPages ?? null,
   })
 
-  // the arena outlives `open` so the dialog copy survives the close animation
-  const [target, setTarget] = useState<ArenaAgentStatus | null>(null)
-  const [openDialog, setOpenDialog] = useState<DialogKind | null>(null)
+  // every dialog keeps its target past `open` so the copy survives the close
+  // animation. a null form target means "register"
+  const [tokenTarget, setTokenTarget] = useState<ArenaAgentStatus | null>(null)
+  const [tokenDialog, setTokenDialog] = useState<DialogKind | null>(null)
+  const [formTarget, setFormTarget] = useState<Arena | null>(null)
+  const [formOpen, setFormOpen] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<Arena | null>(null)
+  const [deleteOpen, setDeleteOpen] = useState(false)
   const titleRef = useRef<HTMLHeadingElement>(null)
   const returnFocus = useReturnFocus(titleRef)
 
-  function handleAction(arena: ArenaAgentStatus, kind: DialogKind) {
+  function handleToken(arena: Arena, kind: DialogKind) {
+    const agent = agentOf(arena)
+    if (agent === undefined) return
     returnFocus.capture()
-    setTarget(arena)
-    setOpenDialog(kind)
+    setTokenTarget({
+      id: arena.id,
+      codigo: arena.codigo,
+      nome: arena.nome,
+      cidade: arena.cidade,
+      agent,
+    })
+    setTokenDialog(kind)
   }
 
-  function handleOpenChange(open: boolean) {
-    if (!open) setOpenDialog(null)
+  function handleEdit(arena: Arena | null) {
+    returnFocus.capture()
+    setFormTarget(arena)
+    setFormOpen(true)
+  }
+
+  function handleDelete(arena: Arena) {
+    returnFocus.capture()
+    setDeleteTarget(arena)
+    setDeleteOpen(true)
   }
 
   const rows = pagination.pageItems
+  const showAgentColumn = manageTokens
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-8">
       <AdminPageHeader
         titleRef={titleRef}
         title="Arenas e agentes"
-        description="Gere ou exclua o token do agente de gravação de cada arena"
+        description="Cadastre e edite as arenas e gerencie o token do agente de gravação"
       />
 
-      <div className="relative max-w-sm">
-        <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-        <Input
-          type="search"
-          aria-label="Buscar arena pelo nome"
-          placeholder="Buscar arena pelo nome"
-          value={q}
-          onChange={(event) => {
-            void setQ(event.target.value || null)
-            pagination.setPage(1)
-          }}
-          className="pl-9"
-        />
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="relative w-full max-w-sm">
+            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+            <Input
+              type="search"
+              aria-label="Buscar arena pelo nome"
+              placeholder="Buscar arena pelo nome"
+              value={q}
+              onChange={(event) => {
+                void setQ(event.target.value || null)
+                pagination.setPage(1)
+              }}
+              className="pl-9"
+            />
+          </div>
+          {mayCreate ? (
+            <Button type="button" onClick={() => handleEdit(null)}>
+              <Plus />
+              Cadastrar arena
+            </Button>
+          ) : null}
+        </div>
+        {role === 'ADM' ? <AdminCreateBlocked /> : null}
       </div>
 
+      {manageTokens && agentsQuery.isError ? (
+        <div
+          role="alert"
+          className="border-destructive/40 bg-destructive/10 flex flex-wrap items-center justify-between gap-3 rounded-md border p-3 text-sm"
+        >
+          <span>
+            Não foi possível carregar o status dos agentes. Os botões de token
+            voltam quando ele carregar.
+          </span>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => void agentsQuery.refetch()}
+            disabled={agentsQuery.isFetching}
+          >
+            Tentar de novo
+          </Button>
+        </div>
+      ) : null}
+
       {query.isPending ? (
-        <TableSkeleton columns={4} mobileFooter="chips" />
+        <TableSkeleton columns={showAgentColumn ? 4 : 3} mobileFooter="chips" />
       ) : query.isError ? (
         <QueryErrorState
           title="Não foi possível carregar as arenas"
@@ -221,6 +472,14 @@ export function AdminArenas() {
               ? 'Confira o nome digitado ou limpe a busca.'
               : 'As arenas aparecem aqui assim que forem cadastradas.'
           }
+          action={
+            mayCreate && !search ? (
+              <Button type="button" onClick={() => handleEdit(null)}>
+                <Plus />
+                Cadastrar arena
+              </Button>
+            ) : undefined
+          }
         />
       ) : (
         <>
@@ -230,29 +489,33 @@ export function AdminArenas() {
                 <TableRow>
                   <TableHead className="pl-4">Arena</TableHead>
                   <TableHead>Código</TableHead>
-                  <TableHead>Agente</TableHead>
+                  {showAgentColumn ? <TableHead>Agente</TableHead> : null}
                   <TableHead className="pr-4 text-right">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {rows.map((arena) => (
                   <TableRow key={arena.id} data-testid="arena-agent-row">
-                    <TableCell className="pl-4">
-                      <p className="font-medium">{arena.nome}</p>
-                      <p className="text-muted-foreground text-sm">
-                        {arena.cidade}
-                      </p>
+                    <TableCell className="pl-4 whitespace-normal">
+                      <ArenaIdentity arena={arena} />
                     </TableCell>
                     <TableCell>
                       <CopyCodeButton code={arena.codigo} />
                     </TableCell>
-                    <TableCell>
-                      <AgentStatus arena={arena} />
-                    </TableCell>
+                    {showAgentColumn ? (
+                      <TableCell>
+                        <AgentStatus info={agentInfoOf(arena)} />
+                      </TableCell>
+                    ) : null}
                     <TableCell className="pr-4">
-                      <AgentTokenActions
+                      <ArenaRowActions
                         arena={arena}
-                        onAction={(kind) => handleAction(arena, kind)}
+                        agent={agentOf(arena)}
+                        manageTokens={manageTokens}
+                        compact
+                        onToken={(kind) => handleToken(arena, kind)}
+                        onEdit={() => handleEdit(arena)}
+                        onDelete={() => handleDelete(arena)}
                       />
                     </TableCell>
                   </TableRow>
@@ -265,17 +528,19 @@ export function AdminArenas() {
             {rows.map((arena) => (
               <li key={arena.id}>
                 <Card className="gap-3 p-4" data-testid="arena-agent-card">
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold">{arena.nome}</p>
-                    <p className="text-muted-foreground truncate text-sm">
-                      {arena.cidade}
-                    </p>
-                  </div>
+                  <ArenaIdentity arena={arena} />
                   <CopyCodeButton code={arena.codigo} />
-                  <AgentStatus arena={arena} />
-                  <AgentTokenActions
+                  {showAgentColumn ? (
+                    <AgentStatus info={agentInfoOf(arena)} />
+                  ) : null}
+                  <ArenaRowActions
                     arena={arena}
-                    onAction={(kind) => handleAction(arena, kind)}
+                    agent={agentOf(arena)}
+                    manageTokens={manageTokens}
+                    compact={false}
+                    onToken={(kind) => handleToken(arena, kind)}
+                    onEdit={() => handleEdit(arena)}
+                    onDelete={() => handleDelete(arena)}
                   />
                 </Card>
               </li>
@@ -290,16 +555,33 @@ export function AdminArenas() {
         </>
       )}
 
+      <ArenaFormDialog
+        arena={formTarget}
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        onCloseAutoFocus={returnFocus.restore}
+      />
+      <DeleteArenaDialog
+        arena={deleteTarget}
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        onDeleted={(arena) => toast.success(`${arena.nome} foi excluída`)}
+        onCloseAutoFocus={returnFocus.restore}
+      />
       <IssueAgentTokenDialog
-        arena={target}
-        open={openDialog === 'issue'}
-        onOpenChange={handleOpenChange}
+        arena={tokenTarget}
+        open={tokenDialog === 'issue'}
+        onOpenChange={(open) => {
+          if (!open) setTokenDialog(null)
+        }}
         onCloseAutoFocus={returnFocus.restore}
       />
       <RevokeAgentTokenDialog
-        arena={target}
-        open={openDialog === 'revoke'}
-        onOpenChange={handleOpenChange}
+        arena={tokenTarget}
+        open={tokenDialog === 'revoke'}
+        onOpenChange={(open) => {
+          if (!open) setTokenDialog(null)
+        }}
         onCloseAutoFocus={returnFocus.restore}
       />
     </div>
