@@ -1,10 +1,18 @@
 // ponto único de leitura de cada domínio
-import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 
 import {
+  issueAgentToken,
   listAllArenas,
+  listArenaAgentTokens,
   listArenas,
   type ListArenasParams,
+  revokeAgentToken,
 } from '@/lib/api/arenas'
 import { deleteCamera, listCameras } from '@/lib/api/cameras'
 import {
@@ -13,6 +21,7 @@ import {
 } from '@/lib/api/manager-requests'
 import {
   toArena,
+  toArenaAgentStatus,
   toCamera,
   toPatrocinador,
   toQuadra,
@@ -40,6 +49,7 @@ import {
 import { INFINITE_PAGE_SIZE, useServerInfiniteList } from '@/lib/infinite-list'
 import type {
   Arena,
+  ArenaAgentStatus,
   Camera,
   Id,
   PatrocinadorView,
@@ -57,6 +67,9 @@ export const queryKeys = {
   arenas: ['arenas'] as const,
   arenaList: (params: ListArenasParams) => ['arenas', 'list', params] as const,
   arenasAll: ['arenas', 'all'] as const,
+  arenaAgentTokens: ['arenas', 'agent-tokens'] as const,
+  arenaAgentTokenList: (params: ListArenasParams) =>
+    ['arenas', 'agent-tokens', params] as const,
   quadras: ['quadras'] as const,
   quadraList: (params: ListQuadrasParams) =>
     ['quadras', 'list', params] as const,
@@ -106,6 +119,39 @@ export function useAllArenas() {
     queryKey: queryKeys.arenasAll,
     queryFn: listAllArenas,
     select: (data): Arena[] => data.map(toArena),
+  })
+}
+
+// ADM only: arenas with the agent token status (never the token itself)
+export function useArenaAgentTokens(params: ListArenasParams) {
+  return useQuery({
+    queryKey: queryKeys.arenaAgentTokenList(params),
+    queryFn: () => listArenaAgentTokens(params),
+    placeholderData: keepPreviousData,
+    select: (response): Page<ArenaAgentStatus> => ({
+      items: response.data.map(toArenaAgentStatus),
+      pagination: response.pagination,
+    }),
+  })
+}
+
+// not optimistic: the token only exists in the response, and the status column
+// must show what the server really did
+export function useIssueAgentToken() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: issueAgentToken,
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.arenaAgentTokens }),
+  })
+}
+
+export function useRevokeAgentToken() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: revokeAgentToken,
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.arenaAgentTokens }),
   })
 }
 

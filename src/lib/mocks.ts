@@ -23,6 +23,7 @@ function plus7days(iso: string): string {
 export const ARENAS: readonly Arena[] = [
   {
     id: '1',
+    codigo: 'ARENA-A1B2',
     clienteId: '101',
     nome: 'Reriutaba Vôlei',
     cidade: 'Barra da Tijuca, RJ',
@@ -31,6 +32,7 @@ export const ARENAS: readonly Arena[] = [
   },
   {
     id: '2',
+    codigo: 'ARENA-C3D4',
     clienteId: '102',
     nome: 'Vila Sport',
     cidade: 'Crateús, CE',
@@ -39,6 +41,7 @@ export const ARENAS: readonly Arena[] = [
   },
   {
     id: '3',
+    codigo: 'ARENA-E5F6',
     clienteId: '103',
     nome: 'Arena Charito',
     cidade: 'Ipueiras, CE',
@@ -47,6 +50,7 @@ export const ARENAS: readonly Arena[] = [
   },
   {
     id: '4',
+    codigo: 'ARENA-G7H8',
     clienteId: '104',
     nome: 'Campo Central',
     cidade: 'Sobral, CE',
@@ -55,6 +59,7 @@ export const ARENAS: readonly Arena[] = [
   },
   {
     id: '5',
+    codigo: 'ARENA-J9K2',
     clienteId: '105',
     nome: 'Padel Club Fortaleza',
     cidade: 'Fortaleza, CE',
@@ -63,6 +68,7 @@ export const ARENAS: readonly Arena[] = [
   },
   {
     id: '6',
+    codigo: 'ARENA-L3M4',
     clienteId: '106',
     nome: 'Quintal do Tênis',
     cidade: 'Tianguá, CE',
@@ -71,6 +77,7 @@ export const ARENAS: readonly Arena[] = [
   },
   {
     id: '7',
+    codigo: 'ARENA-N5P6',
     clienteId: '107',
     nome: 'Arena Praia',
     cidade: 'Jericoacoara, CE',
@@ -79,6 +86,7 @@ export const ARENAS: readonly Arena[] = [
   },
   {
     id: '8',
+    codigo: 'ARENA-Q7R8',
     clienteId: '108',
     nome: 'Centro de Treinamento',
     cidade: 'Sobral, CE',

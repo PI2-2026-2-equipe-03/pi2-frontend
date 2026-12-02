@@ -1,4 +1,4 @@
-import type { ArenaDto } from '@/lib/api/arenas'
+import type { ArenaAgentTokenDto, ArenaDto } from '@/lib/api/arenas'
 import type { CameraDto } from '@/lib/api/cameras'
 import type { PatrocinadorDto } from '@/lib/api/patrocinadores'
 import type { QuadraDto } from '@/lib/api/quadras'
@@ -9,6 +9,7 @@ import type {
 } from '@/lib/api/replays'
 import {
   type Arena,
+  type ArenaAgentStatus,
   type Camera,
   type CameraStatus,
   type PatrocinadorView,
@@ -22,11 +23,28 @@ import {
 export function toArena(dto: ArenaDto): Arena {
   return {
     id: dto.id,
+    codigo: dto.codigo,
     clienteId: dto.clienteId,
     nome: dto.nome,
     cidade: dto.cidade,
     endereco: dto.endereco,
     fotoUrl: dto.fotoUrl,
+  }
+}
+
+export function toArenaAgentStatus(dto: ArenaAgentTokenDto): ArenaAgentStatus {
+  return {
+    id: dto.id,
+    codigo: dto.codigo,
+    nome: dto.nome,
+    cidade: dto.cidade,
+    agent: dto.agent
+      ? {
+          id: dto.agent.id,
+          createdAt: dto.agent.createdAt,
+          lastContactAt: dto.agent.lastContactAt,
+        }
+      : null,
   }
 }
 

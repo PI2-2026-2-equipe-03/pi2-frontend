@@ -9,6 +9,7 @@ import {
 
 export type ArenaDto = {
   id: string
+  codigo: string
   clienteId: string
   nome: string
   cidade: string
@@ -30,6 +31,61 @@ export function listArenas(params: ListArenasParams) {
     url: '/arenas',
     method: 'GET',
     params: compactParams(params),
+  })
+}
+
+// GET /arenas/agent-tokens (ADM): agent null = arena sem token ativo
+export type ArenaAgentTokenDto = {
+  id: string
+  codigo: string
+  nome: string
+  cidade: string
+  agent: {
+    id: string
+    createdAt: string
+    lastContactAt: string | null
+  } | null
+}
+
+export type ListArenaAgentTokensResponse = PaginatedResponse<ArenaAgentTokenDto>
+
+// POST /arenas/:id/agent-token: the only response that ever carries the token
+export type IssuedAgentTokenDto = {
+  agentId: string
+  arenaId: string
+  arenaCode: string
+  token: string
+  revokedAgents: number
+}
+
+export type RevokedAgentTokenDto = {
+  arenaId: string
+  arenaCode: string
+  revokedAgents: number
+}
+
+export function listArenaAgentTokens(params: ListArenasParams) {
+  if (env.VITE_USE_MOCKS) return mocks.listArenaAgentTokens(params)
+  return customInstance<ListArenaAgentTokensResponse>({
+    url: '/arenas/agent-tokens',
+    method: 'GET',
+    params: compactParams(params),
+  })
+}
+
+export function issueAgentToken(arenaId: string) {
+  if (env.VITE_USE_MOCKS) return mocks.issueAgentToken(arenaId)
+  return customInstance<IssuedAgentTokenDto>({
+    url: `/arenas/${arenaId}/agent-token`,
+    method: 'POST',
+  })
+}
+
+export function revokeAgentToken(arenaId: string) {
+  if (env.VITE_USE_MOCKS) return mocks.revokeAgentToken(arenaId)
+  return customInstance<RevokedAgentTokenDto>({
+    url: `/arenas/${arenaId}/agent-token`,
+    method: 'DELETE',
   })
 }
 
