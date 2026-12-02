@@ -45,6 +45,7 @@ const AdminLayout = lazyFrom(adminArea, 'AdminLayout')
 const Dashboard = lazyFrom(adminArea, 'Dashboard')
 const AdminQuadras = lazyFrom(adminArea, 'AdminQuadras')
 const AdminPatrocinadores = lazyFrom(adminArea, 'AdminPatrocinadores')
+const AdminArenas = lazyFrom(adminArea, 'AdminArenas')
 
 // not via lazyFrom: RequireRole takes props, the helper only types screens
 const RequireRole = lazy(() =>
@@ -122,6 +123,15 @@ export const router = createBrowserRouter([
           { index: true, element: <Dashboard /> },
           { path: 'quadras', element: <AdminQuadras /> },
           { path: 'patrocinadores', element: <AdminPatrocinadores /> },
+          {
+            // the agent token routes are ADM-only in the backend
+            path: 'arenas',
+            element: (
+              <RequireRole roles={['ADM']}>
+                <AdminArenas />
+              </RequireRole>
+            ),
+          },
           // own catch-all: the error shows up inside the layout, so the admin
           // keeps the menu and the header
           { path: '*', element: <NotFound embedded /> },

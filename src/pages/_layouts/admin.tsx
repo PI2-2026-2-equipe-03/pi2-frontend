@@ -1,5 +1,12 @@
 import { MotionConfig } from 'framer-motion'
-import { ArrowLeft, Gauge, Handshake, LayoutGrid, Menu } from 'lucide-react'
+import {
+  ArrowLeft,
+  Gauge,
+  Handshake,
+  LayoutGrid,
+  MapPin,
+  Menu,
+} from 'lucide-react'
 import { useRef } from 'react'
 import { Link, Outlet } from 'react-router-dom'
 
@@ -38,6 +45,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Dashboard', to: '/admin', icon: Gauge, end: true },
   { label: 'Quadras', to: '/admin/quadras', icon: LayoutGrid },
   { label: 'Patrocinadores', to: '/admin/patrocinadores', icon: Handshake },
+  { label: 'Arenas', to: '/admin/arenas', icon: MapPin, roles: ['ADM'] },
 ]
 
 // layout do administrador: topbar azul + sidebar escuro + main
