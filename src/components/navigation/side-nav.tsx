@@ -1,9 +1,9 @@
 import { motion } from 'framer-motion'
 import { ArrowLeft, LogOut, User } from 'lucide-react'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 
 import { useCurrentUser } from '@/lib/api/queries'
-import { signOut } from '@/lib/auth/session'
+import { useSignOut } from '@/lib/auth/session'
 import { cn } from '@/lib/utils'
 
 import { type NavItem, visibleNavItems } from './nav-items'
@@ -85,12 +85,11 @@ export function SideNavFooter({
   profileTo,
   showBackToApp = false,
 }: SideNavFooterProps) {
-  const navigate = useNavigate()
+  const signOut = useSignOut()
 
   async function handleLogout() {
     onNavigate?.()
     await signOut()
-    navigate('/sign-in', { replace: true })
   }
 
   return (
