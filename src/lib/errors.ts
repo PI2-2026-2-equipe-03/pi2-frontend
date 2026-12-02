@@ -46,6 +46,14 @@ const ACCOUNT_EXISTS_MESSAGE =
 
 const VALIDATION_MESSAGE = 'Confira os dados informados e tente novamente.'
 
+// upload: these two are the single owner of the texts — the mock and the
+// image-upload component defer to them, so mock mode and the real api
+// always read the same words on screen
+export const UPLOAD_TOO_LARGE_MESSAGE =
+  'A imagem precisa ter até 5MB. Escolha um arquivo menor.'
+export const UPLOAD_UNSUPPORTED_MESSAGE =
+  'Formato não suportado. Use PNG, JPG ou WebP.'
+
 const AUTH_MESSAGES: Record<string, string> = {
   INVALID_EMAIL_OR_PASSWORD: INVALID_CREDENTIALS_MESSAGE,
   INVALID_PASSWORD: INVALID_CREDENTIALS_MESSAGE,
@@ -193,6 +201,14 @@ export function getApiErrorMessage(error: unknown, fallback: string): string {
   // textos neutros de propósito: o motivo detalhado do backend não vai para a tela
   if (error.response?.status === 401) return SESSION_EXPIRED_MESSAGE
   if (error.response?.status === 403) return FORBIDDEN_MESSAGE
+  // upload: arquivo acima de 5MB
+  if (error.response?.status === 413) return UPLOAD_TOO_LARGE_MESSAGE
+  // upload: formato não suportado (não é multipart, MIME recusado, ou não é imagem de verdade)
+  if (error.response?.status === 415) return UPLOAD_UNSUPPORTED_MESSAGE
+
+  // upload: storage unavailable (sharp not configured, bucket missing, etc.)
+  if (error.response?.status === 503)
+    return 'Armazenamento de imagens não configurado.'
 
   if (!error.response) return NETWORK_MESSAGE
   // before data.message: a 5xx body is the server's own text ("boom"), not
