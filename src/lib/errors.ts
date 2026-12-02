@@ -206,6 +206,10 @@ export function getApiErrorMessage(error: unknown, fallback: string): string {
   // upload: formato não suportado (não é multipart, MIME recusado, ou não é imagem de verdade)
   if (error.response?.status === 415) return UPLOAD_UNSUPPORTED_MESSAGE
 
+  // upload: storage unavailable (sharp not configured, bucket missing, etc.)
+  if (error.response?.status === 503)
+    return 'Armazenamento de imagens não configurado.'
+
   if (!error.response) return NETWORK_MESSAGE
   // before data.message: a 5xx body is the server's own text ("boom"), not
   // something to show a user
