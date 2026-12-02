@@ -15,6 +15,7 @@ import {
   listArenaAgentTokens,
   listArenas,
   type ListArenasParams,
+  listMyArenas,
   revokeAgentToken,
   updateArena,
   type UpdateArenaBody,
@@ -318,13 +319,8 @@ export function indexById<T extends { id: Id }>(
 export function useDeleteReplay() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({
-      id,
-      body,
-    }: {
-      id: string
-      body: DeleteReplayBody
-    }) => deleteReplay(id, body),
+    mutationFn: ({ id, body }: { id: string; body: DeleteReplayBody }) =>
+      deleteReplay(id, body),
     onSuccess: () => {
       toast.success('Replay excluído com sucesso')
     },
@@ -365,5 +361,20 @@ export function useDeleteArena() {
     mutationFn: deleteArena,
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: queryKeys.arenas }),
+  })
+}
+
+// management list (GET /arenas/mine), scoped by the backend. the key keeps the
+// `arenas` prefix so every arena write invalidates it too
+export function useMyArenas(params: ListArenasParams, enabled = true) {
+  return useQuery({
+    queryKey: ['arenas', 'mine', params] as const,
+    enabled,
+    queryFn: () => listMyArenas(params),
+    placeholderData: keepPreviousData,
+    select: (response): Page<Arena> => ({
+      items: response.data.map(toArena),
+      pagination: response.pagination,
+    }),
   })
 }
