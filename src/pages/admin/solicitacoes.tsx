@@ -1,8 +1,9 @@
 import { Check, X } from 'lucide-react'
-import { parseAsEnum, useQueryState } from 'nuqs'
+import { useQueryState } from 'nuqs'
 import { useRef, useState } from 'react'
 
 import { EmptyState } from '@/components/empty-state'
+import { FilterChips } from '@/components/filter-chips'
 import { QueryErrorState } from '@/components/query-error-state'
 import {
   AlertDialog,
@@ -24,15 +25,14 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { formatCnpj, formatCpf } from '@/lib/forms/document-masks'
+import type { ListManagerRequestsParams } from '@/lib/api/manager-requests'
 import {
+  type ManagerRequestListItem,
   useManagerRequests,
   useReviewManagerRequest,
-  type ManagerRequestListItem,
 } from '@/lib/api/queries'
-import type { ListManagerRequestsParams } from '@/lib/api/manager-requests'
+import { formatCnpj, formatCpf } from '@/lib/forms/document-masks'
 import { useReturnFocus } from '@/lib/use-return-focus'
-import { FilterChips } from '@/components/filter-chips'
 
 import { AdminPageHeader } from './components/admin-page-header'
 import { ManagerRequestStatusBadge } from './components/manager-request-status-badge'
@@ -43,8 +43,21 @@ type ReviewTarget = {
   action: 'APPROVED' | 'REJECTED'
 }
 
+type StatusFilter = NonNullable<ListManagerRequestsParams['status']>
+
+const STATUS_VALUES: readonly StatusFilter[] = [
+  'PENDING',
+  'APPROVED',
+  'REJECTED',
+]
+const DEFAULT_STATUS: StatusFilter = 'PENDING'
+
+function isStatusFilter(value: string): value is StatusFilter {
+  return (STATUS_VALUES as readonly string[]).includes(value)
+}
+
 const STATUS_FILTER_OPTIONS: ReadonlyArray<{
-  value: ListManagerRequestsParams['status']
+  value: StatusFilter
   label: string
 }> = [
   { value: 'PENDING', label: 'Pendentes' },
@@ -62,9 +75,7 @@ function formatDate(iso: string): string {
   })
 }
 
-function formatAddress(
-  address: ManagerRequestListItem['address'],
-): string {
+function formatAddress(address: ManagerRequestListItem['address']): string {
   return `${address.street}, ${address.neighborhood}, ${address.city} - ${address.state}, CEP ${address.zipCode}`
 }
 
@@ -81,7 +92,7 @@ function ReviewButton({
 }) {
   return (
     <Button
-      variant={variant === 'approve' ? 'brandOutline' : 'destructiveOutline'}
+      variant={variant === 'approve' ? 'brandOutline' : 'destructive'}
       size="sm"
       onClick={onClick}
       disabled={disabled}
@@ -121,7 +132,9 @@ function RequestTableRow({
       <TableCell className="text-center">
         <ManagerRequestStatusBadge status={request.status} />
       </TableCell>
-      <TableCell className="pr-4 text-sm">{formatDate(request.createdAt)}</TableCell>
+      <TableCell className="pr-4 text-sm">
+        {formatDate(request.createdAt)}
+      </TableCell>
       <TableCell className="pr-4 text-right">
         {request.status === 'PENDING' ? (
           <div className="flex items-center justify-end gap-2">
@@ -170,34 +183,34 @@ function RequestCard({
       </div>
       <div className="text-muted-foreground space-y-1 text-sm">
         <p>
-          <span className="font-medium text-foreground">CPF:</span>{' '}
+          <span className="text-foreground font-medium">CPF:</span>{' '}
           {formatCpf(request.cpf)}
         </p>
         {request.cnpj && (
           <p>
-            <span className="font-medium text-foreground">CNPJ:</span>{' '}
+            <span className="text-foreground font-medium">CNPJ:</span>{' '}
             {formatCnpj(request.cnpj)}
           </p>
         )}
         <p>
-          <span className="font-medium text-foreground">Empresa:</span>{' '}
+          <span className="text-foreground font-medium">Empresa:</span>{' '}
           {request.companyName}
         </p>
         <p>
-          <span className="font-medium text-foreground">Quadras:</span>{' '}
+          <span className="text-foreground font-medium">Quadras:</span>{' '}
           {request.courtQuantity}
         </p>
         <p className="lg:hidden">
-          <span className="font-medium text-foreground">Endereço:</span>{' '}
+          <span className="text-foreground font-medium">Endereço:</span>{' '}
           {formatAddress(request.address)}
         </p>
         <p>
-          <span className="font-medium text-foreground">Enviada em:</span>{' '}
+          <span className="text-foreground font-medium">Enviada em:</span>{' '}
           {formatDate(request.createdAt)}
         </p>
         {request.reviewedAt && (
           <p>
-            <span className="font-medium text-foreground">Analisada em:</span>{' '}
+            <span className="text-foreground font-medium">Analisada em:</span>{' '}
             {formatDate(request.reviewedAt)}
           </p>
         )}
@@ -245,16 +258,16 @@ function ConfirmReviewDialog({
       <AlertDialogContent onCloseAutoFocus={onCloseAutoFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            {target ? `${action.charAt(0).toUpperCase() + action.slice(1)} solicitação de ${target.request.user.name}?` : 'Confirmar análise'}
+            {target
+              ? `${action.charAt(0).toUpperCase() + action.slice(1)} solicitação de ${target.request.user.name}?`
+              : 'Confirmar análise'}
           </AlertDialogTitle>
           <AlertDialogDescription className="space-y-2">
             <p>
-              Esta ação é <strong>irreversível pela interface</strong>. Não existe
-              funcionalidade para despromover um gestor após a aprovação.
+              Esta ação é <strong>irreversível pela interface</strong>. Não
+              existe funcionalidade para despromover um gestor após a aprovação.
             </p>
-            <p>
-              O solicitante será notificado por e-mail sobre a decisão.
-            </p>
+            <p>O solicitante será notificado por e-mail sobre a decisão.</p>
             {target?.action === 'APPROVED' && (
               <p>
                 Uma vez {actionPast}, o usuário poderá acessar a área de gestão.
@@ -263,7 +276,9 @@ function ConfirmReviewDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isConfirming}>Cancelar</AlertDialogCancel>
+          <AlertDialogCancel disabled={isConfirming}>
+            Cancelar
+          </AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
             disabled={isConfirming}
@@ -282,11 +297,10 @@ function ConfirmReviewDialog({
 }
 
 export function AdminSolicitacoes() {
-  const [status, setStatus] = useQueryState(
-    'status',
-    parseAsEnum<ListManagerRequestsParams['status']>(['PENDING', 'APPROVED', 'REJECTED'])
-      .withDefault('PENDING'),
-  )
+  const [status, setStatus] = useQueryState<StatusFilter>('status', {
+    defaultValue: DEFAULT_STATUS,
+    parse: (value) => (isStatusFilter(value) ? value : DEFAULT_STATUS),
+  })
 
   const requestsQuery = useManagerRequests({ status })
   const reviewMutation = useReviewManagerRequest()
@@ -344,7 +358,7 @@ export function AdminSolicitacoes() {
         />
       ) : requests.length === 0 ? (
         <EmptyState
-          ilustracao="sem-solicitacoes"
+          ilustracao="notificacao"
           title={
             status === 'PENDING'
               ? 'Nenhuma solicitação pendente'
@@ -369,7 +383,9 @@ export function AdminSolicitacoes() {
                   <TableHead>CNPJ</TableHead>
                   <TableHead>Empresa</TableHead>
                   <TableHead className="text-center">Quadras</TableHead>
-                  <TableHead className="hidden lg:table-cell">Endereço</TableHead>
+                  <TableHead className="hidden lg:table-cell">
+                    Endereço
+                  </TableHead>
                   <TableHead className="text-center">Status</TableHead>
                   <TableHead>Enviada em</TableHead>
                   <TableHead className="pr-4 text-right">Ações</TableHead>

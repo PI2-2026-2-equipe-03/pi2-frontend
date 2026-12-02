@@ -80,7 +80,10 @@ export function listManagerRequests(params: ListManagerRequestsParams = {}) {
   })
 }
 
-export function reviewManagerRequest(id: number, body: ReviewManagerRequestBody) {
+export function reviewManagerRequest(
+  id: number,
+  body: ReviewManagerRequestBody,
+) {
   if (env.VITE_USE_MOCKS) return mocks.reviewManagerRequest(id, body)
   return customInstance<ReviewManagerRequestResponse>({
     url: `/manager-requests/${id}`,

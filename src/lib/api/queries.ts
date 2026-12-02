@@ -22,11 +22,10 @@ import {
 import { deleteCamera, listCameras } from '@/lib/api/cameras'
 import {
   createManagerRequest,
-  type ManagerRequestBody,
-  type ManagerRequestListItem,
   listManagerRequests,
-  reviewManagerRequest,
   type ListManagerRequestsParams,
+  type ManagerRequestBody,
+  reviewManagerRequest,
   type ReviewManagerRequestBody,
 } from '@/lib/api/manager-requests'
 import {
@@ -326,13 +325,8 @@ export function indexById<T extends { id: Id }>(
 export function useDeleteReplay() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({
-      id,
-      body,
-    }: {
-      id: string
-      body: DeleteReplayBody
-    }) => deleteReplay(id, body),
+    mutationFn: ({ id, body }: { id: string; body: DeleteReplayBody }) =>
+      deleteReplay(id, body),
     onSuccess: () => {
       toast.success('Replay excluído com sucesso')
     },
@@ -390,8 +384,13 @@ export function useManagerRequests(params: ListManagerRequestsParams = {}) {
 export function useReviewManagerRequest() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, body }: { id: number; body: ReviewManagerRequestBody }) =>
-      reviewManagerRequest(id, body),
+    mutationFn: ({
+      id,
+      body,
+    }: {
+      id: number
+      body: ReviewManagerRequestBody
+    }) => reviewManagerRequest(id, body),
     onSuccess: () => {
       toast.success('Solicitação analisada com sucesso')
     },

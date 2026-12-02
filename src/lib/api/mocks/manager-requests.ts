@@ -72,7 +72,11 @@ const MOCK_REQUESTS: ManagerRequestListItem[] = [
   },
   {
     id: 3,
-    user: { id: 'usr-003', name: 'Carlos Oliveira', email: 'carlos@example.com' },
+    user: {
+      id: 'usr-003',
+      name: 'Carlos Oliveira',
+      email: 'carlos@example.com',
+    },
     cpf: '11122233344',
     cnpj: '99988877000166',
     companyName: 'Complexo Esportivo Carlos',
@@ -111,7 +115,11 @@ const MOCK_REQUESTS: ManagerRequestListItem[] = [
   // id 999: already analyzed, will return 409 on PATCH
   {
     id: 999,
-    user: { id: 'usr-999', name: 'Teste Conflito', email: 'conflito@example.com' },
+    user: {
+      id: 'usr-999',
+      name: 'Teste Conflito',
+      email: 'conflito@example.com',
+    },
     cpf: '99988877766',
     cnpj: null,
     companyName: 'Arena Conflito',
