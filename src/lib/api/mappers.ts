@@ -7,6 +7,7 @@ import type {
   ReplayDto,
   ReplaySponsorDto,
 } from '@/lib/api/replays'
+import { recordingInstant } from '@/lib/dates'
 import {
   type Arena,
   type Camera,
@@ -72,25 +73,18 @@ function mapReplayStatus(status: string): ReplayStatus {
   return 'available'
 }
 
-function toIsoDateTime(
-  recordingDate?: string,
-  recordingTime?: string,
-  createdAt?: string,
-): string {
-  if (createdAt) {
-    const parsed = new Date(createdAt)
-    if (!Number.isNaN(parsed.getTime())) return parsed.toISOString()
-  }
-
-  if (!recordingDate) return new Date().toISOString()
-
-  const datePart = String(recordingDate).slice(0, 10)
-  const timePart = recordingTime
-    ? String(recordingTime).slice(0, 8)
-    : '00:00:00'
-  const parsed = new Date(`${datePart}T${timePart}`)
-  if (Number.isNaN(parsed.getTime())) return new Date().toISOString()
-  return parsed.toISOString()
+// same origin the detail route reads, so the list can no longer answer a
+// different question than the card it opens
+function toIsoDateTime(dto: {
+  recordedAt?: string | null
+  recordingDate?: string | null
+  recordingTime?: string | null
+  createdAt?: string | null
+}): string {
+  const instant = recordingInstant(dto)
+  // no `new Date()` fallback on purpose: an unknown time is a gap the caller
+  // sees, not a silent now()
+  return instant ? instant.toISOString() : ''
 }
 
 // RN-05: the card has a single badge slot, and the badge is image-only, so the
@@ -111,11 +105,7 @@ export function toReplayView(dto: ReplayDto): ReplayView {
     court: { id: dto.courtId, nome: dto.courtName ?? `Quadra ${dto.courtId}` },
     arena: { nome: dto.arenaName ?? 'Arena' },
     city: dto.city ?? '',
-    recordedAt: toIsoDateTime(
-      dto.recordingDate,
-      dto.recordingTime,
-      dto.createdAt,
-    ),
+    recordedAt: toIsoDateTime(dto),
     duration: dto.duration ?? REPLAY_DURATION_SECONDS,
     // keeping the old `new Date()` default made every replay without a deadline
     // show up as expired
@@ -133,7 +123,7 @@ export function toReplayDetailView(dto: ReplayDetailDto): ReplayDetailView {
     id: dto.id,
     court: { id: dto.court.id, nome: dto.court.name },
     city: dto.city,
-    recordedAt: dto.recordedAt,
+    recordedAt: toIsoDateTime(dto),
     duration: dto.duration,
     expiresAt: dto.expiresAt,
     arquivoUrl: dto.videoUrl,
