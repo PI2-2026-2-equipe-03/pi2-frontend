@@ -2,6 +2,10 @@ import { env } from '@/env'
 import * as mocks from '@/lib/api/mocks/quadras'
 import { customInstance } from '@/lib/api/mutator/axios-instance'
 import { compactParams } from '@/lib/api/pagination'
+import type {
+  CreateQuadraInput,
+  UpdateQuadraInput,
+} from '@/lib/schemas/quadra-schema'
 
 // backend usa "courts" (inglês) — o wrapper traduz para o domínio em pt
 export type QuadraDto = {
@@ -9,10 +13,15 @@ export type QuadraDto = {
   arenaId: string
   nome: string
   disponivel: boolean
+  fotoUrl: string | null
 }
 
 type ListQuadrasResponse = {
   data: QuadraDto[]
+}
+
+type CreateQuadraResponse = {
+  data: QuadraDto
 }
 
 // GET /courts is not paginated: no page/limit here
@@ -27,6 +36,24 @@ export function listQuadras(params: ListQuadrasParams = {}) {
     url: '/courts',
     method: 'GET',
     params: compactParams(params),
+  })
+}
+
+export function createQuadra(body: CreateQuadraInput) {
+  if (env.VITE_USE_MOCKS) return mocks.createQuadra(body)
+  return customInstance<CreateQuadraResponse>({
+    url: '/courts',
+    method: 'POST',
+    data: body,
+  })
+}
+
+export function updateQuadra(id: string, body: UpdateQuadraInput) {
+  if (env.VITE_USE_MOCKS) return mocks.updateQuadra(id, body)
+  return customInstance<CreateQuadraResponse>({
+    url: `/courts/${id}`,
+    method: 'PATCH',
+    data: body,
   })
 }
 
