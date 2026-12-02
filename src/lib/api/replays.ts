@@ -114,3 +114,20 @@ export function getReplayDownload(id: string) {
     method: 'GET',
   })
 }
+
+export type DeleteReplayBody = {
+  reason: string
+}
+
+export type DeleteReplayResponse = {
+  message: string
+}
+
+export function deleteReplay(id: string, body: DeleteReplayBody) {
+  if (env.VITE_USE_MOCKS) return mocks.deleteReplay(id, body)
+  return customInstance<DeleteReplayResponse>({
+    url: `/replays/${id}`,
+    method: 'DELETE',
+    data: body,
+  })
+}
