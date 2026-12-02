@@ -1,11 +1,16 @@
 import { MotionConfig } from 'framer-motion'
 import { ArrowLeft } from 'lucide-react'
-import { Link, Outlet } from 'react-router-dom'
+import { type ReactElement } from 'react'
+import { Link, Outlet, useLocation } from 'react-router-dom'
 
+import { BottomSheet } from '@/components/bottom-sheet'
 import { BottomNav, bottomNavInset } from '@/components/navigation/bottom-nav'
 import {
   ADMIN_NAV_ITEMS,
+  ADMIN_OVERFLOW_ITEMS,
   ADMIN_TAB_ITEMS,
+  isAdminOverflowActive,
+  type NavItem,
 } from '@/components/navigation/nav-items'
 import { ProfileMenu } from '@/components/navigation/profile-menu'
 import { SideNav, SideNavFooter } from '@/components/navigation/side-nav'
@@ -24,6 +29,8 @@ import { cn } from '@/lib/utils'
 
 // layout do administrador: topbar azul + sidebar escuro + main
 export function AdminLayout() {
+  const { pathname } = useLocation()
+
   return (
     // reducedMotion="user" is what honors prefers-reduced-motion for every
     // framer animation in this area; it lives here, not at the root, so the
@@ -65,9 +72,44 @@ export function AdminLayout() {
             </main>
           </div>
 
-          <BottomNav items={ADMIN_TAB_ITEMS} />
+          <BottomNav
+            items={ADMIN_TAB_ITEMS}
+            overflowItems={ADMIN_OVERFLOW_ITEMS}
+            overflowActive={isAdminOverflowActive(pathname)}
+            overflowRender={renderAdminOverflow}
+          />
         </div>
       </TooltipProvider>
     </MotionConfig>
+  )
+}
+
+// this sheet is NOT the drawer removed above: the bar navigates, and this sheet
+// only opens on a visible, labeled tab, holding the sections that did not earn
+// a fixed slot. the "Fechar" label translated in sheet.tsx is reused here
+function renderAdminOverflow({
+  open,
+  onOpenChange,
+  trigger,
+  items,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  trigger: ReactElement
+  items: readonly NavItem[]
+}): ReactElement {
+  return (
+    <BottomSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      // BottomSheet wires its own SheetTrigger with asChild, so the tab button
+      // keeps its markup and focus lands back on it on close
+      trigger={trigger}
+      title="Mais seções"
+      className="bg-sidebar text-sidebar-foreground"
+      bodyClassName="px-3 py-2"
+    >
+      <SideNav items={items} />
+    </BottomSheet>
   )
 }
