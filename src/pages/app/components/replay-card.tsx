@@ -1,15 +1,40 @@
-import { Calendar, Download, Loader2, MapPin, Play, Share2 } from 'lucide-react'
+import {
+  Calendar,
+  Download,
+  Loader2,
+  MapPin,
+  MoreVertical,
+  Play,
+  Share2,
+  Trash2,
+} from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import { DeleteReplayDialog } from '@/components/delete-replay-dialog'
 import { ReplayExpiry } from '@/components/replay-expiry'
 import { ReplayThumb } from '@/components/replay-thumb'
 import { SponsorBadge } from '@/components/sponsor-badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { resolveMediaUrl } from '@/lib/api/mappers'
+import {
+  useCurrentUser,
+  useDeleteReplay,
+} from '@/lib/api/queries'
+import type { DeleteReplayBody } from '@/lib/api/replays'
 import { shareReplay } from '@/lib/share-replay'
-import type { ReplayView } from '@/lib/types'
+import type { ReplayView, UserRole } from '@/lib/types'
 import { useReplayDownload } from '@/lib/use-replay-download'
+
+// roles that can delete replays: CLI (manager) and ADM (administrator)
+const DELETE_ROLES: readonly UserRole[] = ['CLI', 'ADM']
 
 type ReplayCardProps = {
   replay: ReplayView
@@ -27,12 +52,33 @@ const timeFormatter = new Intl.DateTimeFormat('pt-BR', {
 })
 
 export function ReplayCard({ replay }: ReplayCardProps) {
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const currentUser = useCurrentUser()
+  const deleteMutation = useDeleteReplay()
+
+  const canDelete = currentUser.data?.role
+    ? DELETE_ROLES.includes(currentUser.data.role)
+    : false
+
   const recorded = new Date(replay.recordedAt)
   const title = `${replay.arena.nome} · ${replay.court.nome}`
   const detailHref = `/app/replays/${replay.id}`
   const watchUrl = resolveMediaUrl(replay.arquivoUrl)
 
   const { download, isPending } = useReplayDownload(replay.id)
+
+  function openDeleteDialog() {
+    // clears the error from a previous attempt; without it the dialog would
+    // reopen showing a stale failure
+    deleteMutation.reset()
+    setDeleteDialogOpen(true)
+  }
+
+  async function handleDelete(body: DeleteReplayBody) {
+    await deleteMutation.mutateAsync({ id: replay.id, body })
+    // only reached on 200: a failure leaves the dialog open with the message
+    setDeleteDialogOpen(false)
+  }
 
   return (
     <Card className="group border-border/60 shadow-card hover:border-tg-brand-blue/40 hover:shadow-card-hover has-focus-visible:ring-ring/70 relative cursor-pointer overflow-hidden rounded-2xl py-0 transition-all duration-200 hover:-translate-y-0.5 has-focus-visible:ring-4">
@@ -99,7 +145,7 @@ export function ReplayCard({ replay }: ReplayCardProps) {
             Ver replay
           </span>
           {/* z acima do stretched link pra que as ações recebam o clique */}
-          <div className="relative z-20 flex gap-1">
+          <div className="relative z-20 flex items-center gap-1">
             <Button
               variant="ghost"
               size="icon-sm"
@@ -126,9 +172,40 @@ export function ReplayCard({ replay }: ReplayCardProps) {
             >
               <Share2 className="size-4" />
             </Button>
+            {canDelete ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`Ações para ${title}`}
+                  >
+                    <MoreVertical className="size-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" sideOffset={5}>
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onClick={openDeleteDialog}
+                  >
+                    <Trash2 className="size-4" />
+                    Excluir
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
           </div>
         </div>
       </div>
+
+      <DeleteReplayDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        replayTitle={title}
+        onConfirm={handleDelete}
+        isPending={deleteMutation.isPending}
+        error={deleteMutation.error}
+      />
     </Card>
   )
 }

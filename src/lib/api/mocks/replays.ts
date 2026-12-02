@@ -4,6 +4,8 @@ import { paginateInMemory } from '@/lib/api/pagination'
 import type {
   CreateReplayBody,
   CreateReplayResponse,
+  DeleteReplayBody,
+  DeleteReplayResponse,
   ListReplaysParams,
   ListReplaysResponse,
   ReplayDetailDto,
@@ -93,15 +95,21 @@ export async function listReplays({
 
 // the real route answers 404 for anything not available or already expired
 function notFound(): AxiosError {
+  return httpError(404, 'Replay não encontrado')
+}
+
+// same wire shape as the backend, so the dialog's message mapping sees a real
+// envelope instead of the raw "Request failed with status code 404"
+function httpError(status: number, message: string): AxiosError {
   return new AxiosError(
-    'Request failed with status code 404',
+    `Request failed with status code ${status}`,
     'ERR_BAD_REQUEST',
     undefined,
     undefined,
     {
-      status: 404,
-      statusText: 'Not Found',
-      data: { message: 'Replay não encontrado' },
+      status,
+      statusText: status === 403 ? 'Forbidden' : 'Not Found',
+      data: { message },
       headers: {},
       config: {} as AxiosResponse['config'],
     },
@@ -154,4 +162,33 @@ export async function getReplayDownload(
       downloadUrl: view.arquivoUrl,
     },
   }
+}
+
+// these two ids seed the errors the real route answers, so playwright can
+// exercise the messages: 1004 answers 403 (the logged-in manager is not the
+// court owner) and 1005 answers 404 on the first delete (it already left the
+// server, the client list is the stale one) — and 1005 drops out of the
+// listing, the same way the real backend behaves
+export async function deleteReplay(
+  id: string,
+  _body: DeleteReplayBody,
+): Promise<DeleteReplayResponse> {
+  await delay()
+
+  if (id === '1004') throw httpError(403, 'Você não é o gestor desta quadra')
+
+  if (id === '1005') {
+    const index = REPLAY_VIEWS.findIndex((r) => r.id === id)
+    if (index !== -1) {
+      ;(REPLAY_VIEWS as Array<(typeof REPLAY_VIEWS)[number]>).splice(index, 1)
+      throw httpError(404, 'Este replay já foi excluído ou expirou')
+    }
+  }
+
+  const index = REPLAY_VIEWS.findIndex((r) => r.id === id)
+  if (index === -1) throw httpError(404, 'Replay não encontrado')
+
+  // remove from the mock set so the next fetch no longer lists it
+  ;(REPLAY_VIEWS as Array<(typeof REPLAY_VIEWS)[number]>).splice(index, 1)
+  return { message: 'Replay excluído com sucesso' }
 }

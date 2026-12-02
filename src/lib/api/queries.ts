@@ -1,5 +1,11 @@
 // ponto único de leitura de cada domínio
-import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
+import { toast } from 'sonner'
 
 import {
   listAllArenas,
@@ -32,6 +38,8 @@ import {
   type ListQuadrasParams,
 } from '@/lib/api/quadras'
 import {
+  deleteReplay,
+  type DeleteReplayBody,
   getReplay,
   listReplays,
   type ListReplaysParams,
@@ -254,4 +262,31 @@ export function indexById<T extends { id: Id }>(
   items: readonly T[],
 ): Map<Id, T> {
   return new Map(items.map((item) => [item.id, item]))
+}
+
+// deleting a replay is not optimistic: the typed reason goes in the DELETE
+// body, becomes an audit record, and 403 is an expected answer (the logged-in
+// manager is not always the court owner). invalidation is by the `replays`
+// prefix because a replay lives in four caches: list, infinite, featured and
+// detail.
+export function useDeleteReplay() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      id,
+      body,
+    }: {
+      id: string
+      body: DeleteReplayBody
+    }) => deleteReplay(id, body),
+    onSuccess: () => {
+      toast.success('Replay excluído com sucesso')
+    },
+    // the 404 case is a client cache that went stale (someone else deleted the
+    // replay), so the list is refreshed on the failure too — only 403 leaves
+    // the row alone, since nothing changed on the server
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.replays })
+    },
+  })
 }

@@ -6,9 +6,12 @@ import {
   Loader2,
   MapPin,
   Share2,
+  Trash2,
 } from 'lucide-react'
-import { Link, useParams } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 
+import { DeleteReplayDialog } from '@/components/delete-replay-dialog'
 import { EmptyState } from '@/components/empty-state'
 import { QueryErrorState } from '@/components/query-error-state'
 import { ReplayExpiry } from '@/components/replay-expiry'
@@ -17,8 +20,14 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { resolveMediaUrl } from '@/lib/api/mappers'
-import { useReplay } from '@/lib/api/queries'
+import {
+  useCurrentUser,
+  useDeleteReplay,
+  useReplay,
+} from '@/lib/api/queries'
+import type { DeleteReplayBody } from '@/lib/api/replays'
 import { shareReplay } from '@/lib/share-replay'
+import type { UserRole } from '@/lib/types'
 import { useReplayDownload } from '@/lib/use-replay-download'
 
 const dateFormatter = new Intl.DateTimeFormat('pt-BR', {
@@ -31,6 +40,9 @@ const timeFormatter = new Intl.DateTimeFormat('pt-BR', {
   hour: '2-digit',
   minute: '2-digit',
 })
+
+// roles that can delete replays: CLI (manager) and ADM (administrator)
+const DELETE_ROLES: readonly UserRole[] = ['CLI', 'ADM']
 
 // a tela cabe no slot que o AppLayout deixa: o header (4rem + área segura) + o padding do main
 // (p-4 no mobile, p-8 no md+). sem isso o conteúdo gera scroll de página.
@@ -49,11 +61,22 @@ const CARD =
 
 export function ReplayDetail() {
   const { id } = useParams<{ id: string }>()
+  const navigate = useNavigate()
 
+  const currentUser = useCurrentUser()
   const replayQuery = useReplay(id)
   const view = replayQuery.data
 
-  const { download, isPending, canDownload } = useReplayDownload(id)
+  const { download, isPending: isDownloadPending, canDownload } = useReplayDownload(id)
+
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const deleteMutation = useDeleteReplay()
+
+  function openDeleteDialog() {
+    // clears the error from a previous attempt
+    deleteMutation.reset()
+    setDeleteDialogOpen(true)
+  }
 
   // the route answers 404 for anything that is not available: unknown id,
   // expired or removed, so all three land on the same screen
@@ -63,6 +86,25 @@ export function ReplayDetail() {
   const isLoading = Boolean(id) && replayQuery.isPending
   const isError = replayQuery.isError && !isNotFoundError
   const notFound = !id || isNotFoundError
+
+  // only CLI and ADM can see the delete action
+  const canDelete = currentUser.data?.role
+    ? DELETE_ROLES.includes(currentUser.data.role)
+    : false
+
+  async function handleDelete(body: DeleteReplayBody) {
+    if (!id) return
+
+    try {
+      await deleteMutation.mutateAsync({ id, body })
+      setDeleteDialogOpen(false)
+      // navigate before the cache invalidation, or the screen tries to render
+      // a replay that just turned into 404
+      navigate('/app/replays', { replace: true })
+    } catch {
+      // error is handled by the dialog via deleteMutation.error
+    }
+  }
 
   return (
     <div className={SHELL}>
@@ -162,16 +204,16 @@ export function ReplayDetail() {
               <Button
                 variant="brand"
                 className="w-full"
-                disabled={isPending || !canDownload}
-                aria-busy={isPending}
+                disabled={isDownloadPending || !canDownload}
+                aria-busy={isDownloadPending}
                 onClick={() => download()}
               >
-                {isPending ? (
+                {isDownloadPending ? (
                   <Loader2 className="size-4 animate-spin md:size-5" />
                 ) : (
                   <Download className="size-4" />
                 )}
-                {isPending ? 'Preparando…' : 'Baixar replay'}
+                {isDownloadPending ? 'Preparando…' : 'Baixar replay'}
               </Button>
               <Button
                 variant="outline"
@@ -183,9 +225,30 @@ export function ReplayDetail() {
                 <Share2 className="size-4" />
                 Compartilhar
               </Button>
+              {canDelete ? (
+                <Button
+                  variant="ghost"
+                  className="w-full text-danger hover:text-danger"
+                  onClick={openDeleteDialog}
+                >
+                  <Trash2 className="size-4" />
+                  Excluir replay
+                </Button>
+              ) : null}
             </div>
           </div>
         </Card>
+      ) : null}
+
+      {view ? (
+        <DeleteReplayDialog
+          open={deleteDialogOpen}
+          onOpenChange={setDeleteDialogOpen}
+          replayTitle={view.court.nome}
+          onConfirm={handleDelete}
+          isPending={deleteMutation.isPending}
+          error={deleteMutation.error}
+        />
       ) : null}
     </div>
   )
