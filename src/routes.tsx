@@ -123,8 +123,9 @@ export const router = createBrowserRouter([
           { index: true, element: <Dashboard /> },
           { path: 'quadras', element: <AdminQuadras /> },
           { path: 'patrocinadores', element: <AdminPatrocinadores /> },
-          // CLI and ADM: GET /arenas scopes by gestor server-side (B6-29). the
-          // agent token actions are gated inside the screen, not by the route
+          // CLI and ADM: the screen reads GET /arenas/mine, which scopes by
+          // gestor server-side (pi2-backend 78fe948). the agent token actions
+          // are gated inside the screen, not by the route
           { path: 'arenas', element: <AdminArenas /> },
           // own catch-all: the error shows up inside the layout, so the admin
           // keeps the menu and the header
