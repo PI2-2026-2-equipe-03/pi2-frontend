@@ -19,7 +19,12 @@ import {
   updateArena,
   type UpdateArenaBody,
 } from '@/lib/api/arenas'
-import { deleteCamera, listCameras } from '@/lib/api/cameras'
+import {
+  createCamera,
+  deleteCamera,
+  listCameras,
+  updateCamera,
+} from '@/lib/api/cameras'
 import {
   createManagerRequest,
   type ManagerRequestBody,
@@ -41,9 +46,11 @@ import {
   listPatrocinadores,
 } from '@/lib/api/patrocinadores'
 import {
+  createQuadra,
   deleteQuadra,
   listQuadras,
   type ListQuadrasParams,
+  updateQuadra,
 } from '@/lib/api/quadras'
 import {
   deleteReplay,
@@ -54,6 +61,8 @@ import {
   type ReplayDto,
 } from '@/lib/api/replays'
 import { INFINITE_PAGE_SIZE, useServerInfiniteList } from '@/lib/infinite-list'
+import { type UpdateCameraInput } from '@/lib/schemas/camera-schema'
+import { type UpdateQuadraInput } from '@/lib/schemas/quadra-schema'
 import type {
   Arena,
   ArenaAgentStatus,
@@ -318,13 +327,8 @@ export function indexById<T extends { id: Id }>(
 export function useDeleteReplay() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({
-      id,
-      body,
-    }: {
-      id: string
-      body: DeleteReplayBody
-    }) => deleteReplay(id, body),
+    mutationFn: ({ id, body }: { id: string; body: DeleteReplayBody }) =>
+      deleteReplay(id, body),
     onSuccess: () => {
       toast.success('Replay excluído com sucesso')
     },
@@ -365,5 +369,59 @@ export function useDeleteArena() {
     mutationFn: deleteArena,
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: queryKeys.arenas }),
+  })
+}
+
+// quadra/camera writes are not optimistic: the row shows what the server
+// really stored, and the prefix covers every filter/page combination.
+// invalidation by prefix (never setQueryData with an exact key) — the F5-15
+// and FM-08 cache-key defect came from that.
+export function useCreateQuadra() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: createQuadra,
+    onSuccess: () => {
+      toast.success('Quadra criada com sucesso')
+    },
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.quadras }),
+  })
+}
+
+export function useUpdateQuadra() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: UpdateQuadraInput }) =>
+      updateQuadra(id, body),
+    onSuccess: () => {
+      toast.success('Quadra atualizada com sucesso')
+    },
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.quadras }),
+  })
+}
+
+export function useCreateCamera() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: createCamera,
+    onSuccess: () => {
+      toast.success('Câmera vinculada com sucesso')
+    },
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.cameras }),
+  })
+}
+
+export function useUpdateCamera() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: UpdateCameraInput }) =>
+      updateCamera(id, body),
+    onSuccess: () => {
+      toast.success('Câmera atualizada com sucesso')
+    },
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.cameras }),
   })
 }
