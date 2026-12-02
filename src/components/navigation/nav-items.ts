@@ -80,6 +80,7 @@ export const ADMIN_NAV_ITEMS: readonly NavItem[] = [
   // roles once B6-20 (#64) ships managerId in /me; the cadastro below is already
   // built for CLI and only waits on this line.
   { label: 'Arenas', to: '/admin/arenas', icon: MapPin, roles: ['ADM'] },
+  { label: 'Solicitações', to: '/admin/solicitacoes', icon: Briefcase, roles: ['ADM'] },
 ]
 
 // the overflow tab owns no route: it is a container. a distinct, unreachable

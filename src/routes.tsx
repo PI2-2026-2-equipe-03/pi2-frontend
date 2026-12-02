@@ -46,6 +46,7 @@ const Dashboard = lazyFrom(adminArea, 'Dashboard')
 const AdminQuadras = lazyFrom(adminArea, 'AdminQuadras')
 const AdminPatrocinadores = lazyFrom(adminArea, 'AdminPatrocinadores')
 const AdminArenas = lazyFrom(adminArea, 'AdminArenas')
+const AdminSolicitacoes = lazyFrom(adminArea, 'AdminSolicitacoes')
 
 // not via lazyFrom: RequireRole takes props, the helper only types screens
 const RequireRole = lazy(() =>
@@ -129,6 +130,14 @@ export const router = createBrowserRouter([
             element: (
               <RequireRole roles={['ADM']}>
                 <AdminArenas />
+              </RequireRole>
+            ),
+          },
+          {
+            path: 'solicitacoes',
+            element: (
+              <RequireRole roles={['ADM']}>
+                <AdminSolicitacoes />
               </RequireRole>
             ),
           },
