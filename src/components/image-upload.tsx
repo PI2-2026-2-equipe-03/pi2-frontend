@@ -1,0 +1,289 @@
+import { AlertTriangle, Loader2, Upload, X } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import * as React from 'react'
+
+import { Button } from '@/components/ui/button'
+import { type UploadContext, uploadImage } from '@/lib/api/uploads'
+import { hideForbidden } from '@/lib/auth/forbidden-signal'
+import {
+  getApiErrorMessage,
+  UPLOAD_TOO_LARGE_MESSAGE,
+  UPLOAD_UNSUPPORTED_MESSAGE,
+} from '@/lib/errors'
+import { cn } from '@/lib/utils'
+
+const MAX_FILE_SIZE = 5 * 1024 * 1024 // 5MB
+const ALLOWED_TYPES = ['image/png', 'image/jpeg', 'image/webp']
+
+type ImageUploadProps = {
+  context: UploadContext
+  value: string | null
+  onChange: (url: string | null) => void
+  label?: string
+  disabled?: boolean
+}
+
+// public surface for consumers:
+// { context: UploadContext, value: string | null, onChange: (url: string | null) => void }
+export function ImageUpload({
+  context,
+  value,
+  onChange,
+  label = 'Imagem',
+  disabled = false,
+}: ImageUploadProps) {
+  const [previewUrl, setPreviewUrl] = useState<string | null>(value)
+  const [isUploading, setIsUploading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [isDragActive, setIsDragActive] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const objectUrlRef = useRef<string | null>(null)
+
+  // cleanup object URL on unmount or when preview changes
+  useEffect(() => {
+    return () => {
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current)
+        objectUrlRef.current = null
+      }
+    }
+  }, [])
+
+  const clearPreview = useCallback(() => {
+    if (objectUrlRef.current) {
+      URL.revokeObjectURL(objectUrlRef.current)
+      objectUrlRef.current = null
+    }
+    setPreviewUrl(null)
+    onChange(null)
+    setError(null)
+  }, [onChange])
+
+  const validateFile = (file: File): string | null => {
+    if (file.size > MAX_FILE_SIZE) {
+      return UPLOAD_TOO_LARGE_MESSAGE
+    }
+    if (!ALLOWED_TYPES.includes(file.type)) {
+      return UPLOAD_UNSUPPORTED_MESSAGE
+    }
+    return null
+  }
+
+  const handleFileSelect = useCallback(
+    async (file: File) => {
+      const validationError = validateFile(file)
+      if (validationError) {
+        setError(validationError)
+        return
+      }
+
+      // create local preview immediately
+      const localUrl = URL.createObjectURL(file)
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current)
+      }
+      objectUrlRef.current = localUrl
+      setPreviewUrl(localUrl)
+      setError(null)
+      setIsUploading(true)
+
+      try {
+        const response = await uploadImage(file, context)
+        const serverUrl = response.data.url
+
+        // replace local preview with server URL
+        if (objectUrlRef.current) {
+          URL.revokeObjectURL(objectUrlRef.current)
+          objectUrlRef.current = null
+        }
+        setPreviewUrl(serverUrl)
+        onChange(serverUrl)
+      } catch (err) {
+        // hide global 403 modal if it was triggered
+        hideForbidden()
+
+        const message = getApiErrorMessage(
+          err,
+          'Erro ao enviar imagem. Tente novamente.',
+        )
+        setError(message)
+        // revert to previous value on error
+        setPreviewUrl(value)
+        if (objectUrlRef.current) {
+          URL.revokeObjectURL(objectUrlRef.current)
+          objectUrlRef.current = null
+        }
+      } finally {
+        setIsUploading(false)
+      }
+    },
+    [context, value, onChange],
+  )
+
+  const handleDragOver = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault()
+      e.stopPropagation()
+      if (!disabled) setIsDragActive(true)
+    },
+    [disabled],
+  )
+
+  const handleDragLeave = useCallback((e: React.DragEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setIsDragActive(false)
+  }, [])
+
+  const handleDrop = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault()
+      e.stopPropagation()
+      setIsDragActive(false)
+
+      if (disabled) return
+
+      const file = e.dataTransfer.files[0]
+      if (file) handleFileSelect(file)
+    },
+    [disabled, handleFileSelect],
+  )
+
+  const handleClick = useCallback(() => {
+    if (!disabled) fileInputRef.current?.click()
+  }, [disabled])
+
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      if ((e.key === 'Enter' || e.key === ' ') && !disabled) {
+        e.preventDefault()
+        fileInputRef.current?.click()
+      }
+    },
+    [disabled],
+  )
+
+  const handleInputChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0]
+      if (file) handleFileSelect(file)
+      // reset input so same file can be selected again
+      e.target.value = ''
+    },
+    [handleFileSelect],
+  )
+
+  const hasImage = previewUrl !== null
+
+  return (
+    <div className="w-full">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        onChange={handleInputChange}
+        className="sr-only"
+        id={`image-upload-${context}`}
+        disabled={disabled || isUploading}
+        aria-label={label}
+      />
+
+      <div
+        className={cn(
+          'relative flex flex-col items-center justify-center rounded-lg border-2 transition-colors',
+          'min-h-[160px] w-full',
+          'text-center',
+          hasImage
+            ? 'border-transparent'
+            : 'border-muted-foreground/30 border-dashed',
+          isDragActive && !disabled && 'border-primary bg-accent',
+          disabled && 'cursor-not-allowed opacity-50',
+        )}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+        onClick={handleClick}
+        onKeyDown={handleKeyDown}
+        role="button"
+        tabIndex={disabled ? -1 : 0}
+        aria-label={disabled ? undefined : `Selecionar ${label.toLowerCase()}`}
+        aria-disabled={disabled}
+      >
+        {hasImage ? (
+          <>
+            <img
+              src={previewUrl}
+              alt={`${label} selecionada`}
+              className="max-h-[160px] max-w-full rounded-md object-contain"
+            />
+            {!disabled && (
+              <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    clearPreview()
+                  }}
+                  className="text-foreground bg-white/90"
+                  aria-label={`Remover ${label.toLowerCase()}`}
+                >
+                  <X className="size-4" />
+                </Button>
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <Upload
+              className="text-muted-foreground size-12"
+              aria-hidden="true"
+            />
+            <p className="text-muted-foreground mt-2 text-sm">
+              Clique ou arraste para selecionar {label.toLowerCase()}
+            </p>
+            <p className="text-muted-foreground/70 text-xs">
+              PNG, JPG ou WebP • até 5MB
+            </p>
+          </>
+        )}
+
+        {isUploading && (
+          <div
+            className="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-black/50"
+            role="status"
+            aria-live="polite"
+            aria-label="Enviando imagem"
+          >
+            <Loader2
+              className="size-8 animate-spin text-white"
+              aria-hidden="true"
+            />
+            <span className="mt-2 text-sm text-white">
+              {isUploading ? 'Enviando...' : ''}
+            </span>
+          </div>
+        )}
+      </div>
+
+      <label
+        htmlFor={`image-upload-${context}`}
+        className="sr-only"
+        aria-hidden="true"
+      >
+        {label}
+      </label>
+
+      {error && (
+        <div
+          className="text-destructive mt-2 flex items-center gap-2 text-sm"
+          role="alert"
+          aria-live="polite"
+        >
+          <AlertTriangle className="size-4 flex-shrink-0" aria-hidden="true" />
+          <span>{error}</span>
+        </div>
+      )}
+    </div>
+  )
+}
