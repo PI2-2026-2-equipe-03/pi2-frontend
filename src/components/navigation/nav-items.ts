@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react'
 import {
   ArrowLeft,
   Briefcase,
+  Ellipsis,
   Film,
   Gauge,
   Handshake,
@@ -21,6 +22,9 @@ export type NavItem = {
   end?: boolean
   // sem roles: visível para qualquer perfil
   roles?: readonly UserRole[]
+  // an overflow tab is a button, not a link: BottomNav renders it that way
+  // and the active check below treats it as a container for other routes
+  overflow?: boolean
 }
 
 // single source for the app area: the sidebar, the bottom nav and the profile
@@ -70,12 +74,53 @@ export const ADMIN_NAV_ITEMS: readonly NavItem[] = [
   { label: 'Patrocinadores', to: '/admin/patrocinadores', icon: Handshake },
 ]
 
+// the overflow tab owns no route: it is a container. a distinct, unreachable
+// route keeps it from ever matching a real NavLink
+export const ADMIN_OVERFLOW_TO = '/admin/__mais'
+
 // the app tab is not a section of admin, so it does not come from
-// ADMIN_NAV_ITEMS; the first three do, and a new section is one item there
+// ADMIN_NAV_ITEMS; the rest does
+const ADMIN_OVERFLOW_LABEL = 'Mais'
+const ADMIN_OVERFLOW_ICON = Ellipsis
+const ADMIN_APP_ITEM: NavItem = { label: 'App', to: '/app', icon: ArrowLeft }
+
+// four slots is the ceiling the FM-01 set: two sections, the "Mais" overflow
+// and the App tab. below lg the bar is the only way in, so a section that misses
+// the fixed slots goes to the overflow instead of being unreachable
+const ADMIN_FIXED_TAB_COUNT = 2
+
+// the overflow item is a pseudo-nav-item: BottomNav renders it as a button that
+// opens the sheet. the label is reused by the active check below
+export const ADMIN_MAIS_ITEM: NavItem = {
+  label: ADMIN_OVERFLOW_LABEL,
+  to: ADMIN_OVERFLOW_TO,
+  icon: ADMIN_OVERFLOW_ICON,
+  overflow: true,
+}
+
 export const ADMIN_TAB_ITEMS: readonly NavItem[] = [
-  ...ADMIN_NAV_ITEMS,
-  { label: 'App', to: '/app', icon: ArrowLeft },
+  ...ADMIN_NAV_ITEMS.slice(0, ADMIN_FIXED_TAB_COUNT),
+  ADMIN_MAIS_ITEM,
+  ADMIN_APP_ITEM,
 ]
+
+// everything that did not earn a fixed slot, derived: a new section is one line
+// in ADMIN_NAV_ITEMS and it lands here with nobody touching the bar
+export const ADMIN_OVERFLOW_ITEMS: readonly NavItem[] = ADMIN_NAV_ITEMS.slice(
+  ADMIN_FIXED_TAB_COUNT,
+)
+
+// the "Mais" tab is active while the user sits in any of its sections; without
+// it the user loses the cue of where they are, because every overflow route
+// lives outside the two fixed slots
+export function isAdminOverflowActive(
+  pathname: string,
+  items: readonly NavItem[] = ADMIN_OVERFLOW_ITEMS,
+): boolean {
+  return items.some((item) =>
+    item.end ? pathname === item.to : pathname.startsWith(item.to),
+  )
+}
 
 // one role filter for every consumer of the lists above
 export function visibleNavItems(
