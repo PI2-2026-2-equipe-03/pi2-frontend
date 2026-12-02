@@ -23,6 +23,11 @@ import { deleteCamera, listCameras } from '@/lib/api/cameras'
 import {
   createManagerRequest,
   type ManagerRequestBody,
+  type ManagerRequestListItem,
+  listManagerRequests,
+  reviewManagerRequest,
+  type ListManagerRequestsParams,
+  type ReviewManagerRequestBody,
 } from '@/lib/api/manager-requests'
 import {
   toArena,
@@ -91,6 +96,9 @@ export const queryKeys = {
   replay: (id: string | undefined) => ['replays', 'detail', id] as const,
   adminMetrics: ['metrics', 'admin'] as const,
   managerMetrics: ['metrics', 'manager'] as const,
+  managerRequests: ['manager-requests'] as const,
+  managerRequestList: (params: ListManagerRequestsParams) =>
+    ['manager-requests', 'list', params] as const,
 }
 
 export function useCurrentUser(enabled = true) {
@@ -365,5 +373,33 @@ export function useDeleteArena() {
     mutationFn: deleteArena,
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: queryKeys.arenas }),
+  })
+}
+
+// manager request moderation (ADM-only)
+export type { ManagerRequestListItem } from '@/lib/api/manager-requests'
+
+export function useManagerRequests(params: ListManagerRequestsParams = {}) {
+  return useQuery({
+    queryKey: queryKeys.managerRequestList(params),
+    queryFn: () => listManagerRequests(params),
+    select: (response) => response.data,
+  })
+}
+
+export function useReviewManagerRequest() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, body }: { id: number; body: ReviewManagerRequestBody }) =>
+      reviewManagerRequest(id, body),
+    onSuccess: () => {
+      toast.success('Solicitação analisada com sucesso')
+    },
+    // invalidate by prefix: the list has different entries per status filter
+    onSettled: () => {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.managerRequests,
+      })
+    },
   })
 }
