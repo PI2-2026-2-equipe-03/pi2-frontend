@@ -49,6 +49,12 @@ export function BottomNav({
     overflowRender && overflowItems && overflowItems.length > 0,
   )
 
+  // without overflow sections the "Mais" tab owns no route at all, so it is
+  // dropped instead of pointing at a path nobody can reach
+  const tabs = overflowEnabled
+    ? visible
+    : visible.filter((item) => !item.overflow)
+
   return (
     <nav
       data-slot="bottom-nav"
@@ -58,7 +64,7 @@ export function BottomNav({
       className="bg-background/95 border-border z-sticky pb-safe-bottom fixed inset-x-0 bottom-0 border-t backdrop-blur-md lg:hidden"
     >
       <ul className="flex items-stretch">
-        {visible.map((item) => {
+        {tabs.map((item) => {
           const Icon = item.icon
           const overflowTab = Boolean(item.overflow) && overflowEnabled
           const isActive = item.overflow
