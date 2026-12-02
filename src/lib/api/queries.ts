@@ -8,9 +8,16 @@ import {
 import { toast } from 'sonner'
 
 import {
+  createArena,
+  deleteArena,
+  issueAgentToken,
   listAllArenas,
+  listArenaAgentTokens,
   listArenas,
   type ListArenasParams,
+  revokeAgentToken,
+  updateArena,
+  type UpdateArenaBody,
 } from '@/lib/api/arenas'
 import { deleteCamera, listCameras } from '@/lib/api/cameras'
 import {
@@ -19,6 +26,7 @@ import {
 } from '@/lib/api/manager-requests'
 import {
   toArena,
+  toArenaAgentStatus,
   toCamera,
   toPatrocinador,
   toQuadra,
@@ -48,6 +56,7 @@ import {
 import { INFINITE_PAGE_SIZE, useServerInfiniteList } from '@/lib/infinite-list'
 import type {
   Arena,
+  ArenaAgentStatus,
   Camera,
   Id,
   PatrocinadorView,
@@ -65,6 +74,9 @@ export const queryKeys = {
   arenas: ['arenas'] as const,
   arenaList: (params: ListArenasParams) => ['arenas', 'list', params] as const,
   arenasAll: ['arenas', 'all'] as const,
+  arenaAgentTokens: ['arenas', 'agent-tokens'] as const,
+  arenaAgentTokenList: (params: ListArenasParams) =>
+    ['arenas', 'agent-tokens', params] as const,
   quadras: ['quadras'] as const,
   quadraList: (params: ListQuadrasParams) =>
     ['quadras', 'list', params] as const,
@@ -114,6 +126,40 @@ export function useAllArenas() {
     queryKey: queryKeys.arenasAll,
     queryFn: listAllArenas,
     select: (data): Arena[] => data.map(toArena),
+  })
+}
+
+// ADM only: arenas with the agent token status (never the token itself)
+export function useArenaAgentTokens(params: ListArenasParams, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.arenaAgentTokenList(params),
+    enabled,
+    queryFn: () => listArenaAgentTokens(params),
+    placeholderData: keepPreviousData,
+    select: (response): Page<ArenaAgentStatus> => ({
+      items: response.data.map(toArenaAgentStatus),
+      pagination: response.pagination,
+    }),
+  })
+}
+
+// not optimistic: the token only exists in the response, and the status column
+// must show what the server really did
+export function useIssueAgentToken() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: issueAgentToken,
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.arenaAgentTokens }),
+  })
+}
+
+export function useRevokeAgentToken() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: revokeAgentToken,
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.arenaAgentTokens }),
   })
 }
 
@@ -288,5 +334,36 @@ export function useDeleteReplay() {
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.replays })
     },
+  })
+}
+
+// arena writes are not optimistic: delete answers 409 when the arena still has
+// courts, and a row that vanished only to come back would read as a bug. the
+// `arenas` prefix covers the page, the "all" list and the agent status list
+export function useCreateArena() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: createArena,
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.arenas }),
+  })
+}
+
+export function useUpdateArena() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: UpdateArenaBody }) =>
+      updateArena(id, body),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.arenas }),
+  })
+}
+
+export function useDeleteArena() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: deleteArena,
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.arenas }),
   })
 }

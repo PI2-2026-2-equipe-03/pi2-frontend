@@ -8,6 +8,8 @@ export type UserRole = 'ADM' | 'CLI' | 'USR'
 
 export type Arena = {
   id: Id
+  // ARENA-XXXX: o identificador que o agente de gravação usa
+  codigo: string
   clienteId: Id
   nome: string
   cidade: string
@@ -15,6 +17,22 @@ export type Arena = {
   // nullable de propósito: o backend ainda não expõe upload e responde null.
   // quem renderiza decide o placeholder
   fotoUrl: string | null
+}
+
+// agente de gravação ativo da arena; o token em si nunca volta do backend
+export type ArenaAgent = {
+  id: Id
+  createdAt: string
+  lastContactAt: string | null
+}
+
+export type ArenaAgentStatus = {
+  id: Id
+  codigo: string
+  nome: string
+  cidade: string
+  // null = arena sem token ativo
+  agent: ArenaAgent | null
 }
 
 export type Quadra = {
