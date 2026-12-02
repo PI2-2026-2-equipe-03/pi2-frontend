@@ -123,15 +123,9 @@ export const router = createBrowserRouter([
           { index: true, element: <Dashboard /> },
           { path: 'quadras', element: <AdminQuadras /> },
           { path: 'patrocinadores', element: <AdminPatrocinadores /> },
-          {
-            // the agent token routes are ADM-only in the backend
-            path: 'arenas',
-            element: (
-              <RequireRole roles={['ADM']}>
-                <AdminArenas />
-              </RequireRole>
-            ),
-          },
+          // CLI and ADM: GET /arenas scopes by gestor server-side (B6-29). the
+          // agent token actions are gated inside the screen, not by the route
+          { path: 'arenas', element: <AdminArenas /> },
           // own catch-all: the error shows up inside the layout, so the admin
           // keeps the menu and the header
           { path: '*', element: <NotFound embedded /> },
