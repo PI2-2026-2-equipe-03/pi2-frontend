@@ -89,7 +89,7 @@ function AgentStatus({ info }: { info: AgentInfo }) {
   const { agent } = info
   if (!agent) return <Badge variant="secondary">Sem token</Badge>
   return (
-    <div className="flex flex-col items-start gap-1">
+    <div className="flex max-w-56 flex-col items-start gap-1">
       {agent.lastContactAt ? (
         <Badge variant="success">Ativo</Badge>
       ) : (
@@ -269,7 +269,7 @@ function ArenaIdentity({ arena }: { arena: Arena }) {
 function AdminCreateBlocked() {
   const noteId = useId()
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col items-start gap-2">
       <Button
         type="button"
         // aria-disabled, not disabled: it stays focusable, so the note below is
@@ -496,7 +496,7 @@ export function AdminArenas() {
               <TableBody>
                 {rows.map((arena) => (
                   <TableRow key={arena.id} data-testid="arena-agent-row">
-                    <TableCell className="pl-4 whitespace-normal">
+                    <TableCell className="min-w-60 pl-4 whitespace-normal">
                       <ArenaIdentity arena={arena} />
                     </TableCell>
                     <TableCell>
