@@ -1,7 +1,7 @@
 import type { UserRole } from '@/lib/types'
 
 // a "galera da quadra": avatares da marca em public/avatares (gerados em marca/fonte/gerar_avatares.py).
-// o banco não guarda foto de perfil, então cada usuário ganha um destes, sempre o mesmo.
+// usado como fallback quando o usuário não tem foto de perfil.
 export const AVATARES = [
   'saque',
   'sol',
