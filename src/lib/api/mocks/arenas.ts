@@ -73,6 +73,25 @@ export async function listArenas({
   return paginateInMemory(found, { page, limit })
 }
 
+// mirrors GET /arenas/mine: ADM sees everything, CLI only the arenas it owns,
+// anyone else is a 403. lets the screen be proven scoped without a backend
+export async function listMyArenas({
+  page,
+  limit,
+  cidade,
+  q,
+}: ListArenasParams): Promise<ListArenasResponse> {
+  await delay()
+  const role = getMockSession()?.role
+  if (role !== 'ADM' && role !== 'CLI') {
+    throw mockHttpError(403, 'FORBIDDEN', 'Acesso negado')
+  }
+  const found = matching({ cidade, q })
+    .filter((arena) => role === 'ADM' || arena.clienteId === MOCK_MANAGER_ID)
+    .map((arena) => ({ ...arena }))
+  return paginateInMemory(found, { page, limit })
+}
+
 // mirrors POST /arenas: a CLI owns what it creates; an ADM has to name the
 // manager, and the screen has no way to (pi2-backend#81), so this is the 400
 export async function createArena(

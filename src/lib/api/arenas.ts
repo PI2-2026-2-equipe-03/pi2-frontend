@@ -33,6 +33,18 @@ export function listArenas(params: ListArenasParams) {
   })
 }
 
+// GET /arenas/mine: the management list. ADM sees every arena, CLI only its
+// own, USR gets 403. kept apart from listArenas on purpose: GET /arenas is the
+// public showcase and has no scope (pi2-backend 78fe948)
+export function listMyArenas(params: ListArenasParams) {
+  if (env.VITE_USE_MOCKS) return mocks.listMyArenas(params)
+  return customInstance<ListArenasResponse>({
+    url: '/arenas/mine',
+    method: 'GET',
+    params: compactParams(params),
+  })
+}
+
 // POST /arenas: clienteId is left out on purpose. a CLI is identified by the
 // session; an ADM would have to send one and there is no route to list
 // managers (pi2-backend#81), so the front does not offer the admin path

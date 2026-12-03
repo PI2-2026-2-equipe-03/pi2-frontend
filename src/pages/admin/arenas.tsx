@@ -33,8 +33,8 @@ import {
 } from '@/components/ui/table'
 import {
   useArenaAgentTokens,
-  useArenas,
   useCurrentUser,
+  useMyArenas,
 } from '@/lib/api/queries'
 import {
   ADMIN_ARENA_CREATE_BLOCKER_URL,
@@ -321,10 +321,11 @@ export function AdminArenas() {
     limit: PAGE_SIZE,
     q: search || undefined,
   }
-  // the list comes from GET /arenas, which has the address and the photo. the
+  // the list comes from GET /arenas/mine (scoped: a CLI only sees its own
+  // arenas), which has the address and the photo. the
   // agent status route has neither, so for the ADM it is fetched with the same
   // filters and page (same ORDER BY nome, id) and joined by arena id
-  const query = useArenas(params)
+  const query = useMyArenas(params)
   const agentsQuery = useArenaAgentTokens(params, manageTokens)
 
   const agentById = useMemo(

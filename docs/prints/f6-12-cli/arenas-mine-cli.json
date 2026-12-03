@@ -1,0 +1,19 @@
+{
+  "data": [
+    {
+      "id": "31000000-0000-0000-0000-000000000001",
+      "codigo": "ARENA-NK7J",
+      "clienteId": "95602965-c237-4d38-a3ac-ace71881d358",
+      "nome": "Arena Teste",
+      "cidade": "Crateús",
+      "endereco": "Av. Teste, 200",
+      "fotoUrl": null
+    }
+  ],
+  "pagination": {
+    "total": 1,
+    "totalPages": 1,
+    "currentPage": 1,
+    "limit": 10
+  }
+}

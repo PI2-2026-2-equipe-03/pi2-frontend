@@ -1,0 +1,109 @@
+{
+  "data": [
+    {
+      "id": "30000000-0000-0000-0000-000000000006",
+      "codigo": "ARENA-8UEP",
+      "clienteId": "10000000-0000-0000-0000-000000000006",
+      "nome": "Arena Alves",
+      "cidade": "Parauapebas",
+      "endereco": "Rua do Campo, 600",
+      "fotoUrl": null
+    },
+    {
+      "id": "30000000-0000-0000-0000-000000000009",
+      "codigo": "ARENA-8UX3",
+      "clienteId": "10000000-0000-0000-0000-000000000009",
+      "nome": "Arena Carvalho",
+      "cidade": "Tucuruí",
+      "endereco": "Av. Central, 900",
+      "fotoUrl": null
+    },
+    {
+      "id": "30000000-0000-0000-0000-000000000002",
+      "codigo": "ARENA-6KWX",
+      "clienteId": "10000000-0000-0000-0000-000000000002",
+      "nome": "Arena Costa",
+      "cidade": "Ananindeua",
+      "endereco": "Rua Principal, 200",
+      "fotoUrl": null
+    },
+    {
+      "id": "30000000-0000-0000-0000-000000000005",
+      "codigo": "ARENA-6SUT",
+      "clienteId": "10000000-0000-0000-0000-000000000005",
+      "nome": "Arena Ferreira",
+      "cidade": "Castanhal",
+      "endereco": "Av. Barão, 500",
+      "fotoUrl": null
+    },
+    {
+      "id": "30000000-0000-0000-0000-000000000008",
+      "codigo": "ARENA-8UU4",
+      "clienteId": "10000000-0000-0000-0000-000000000008",
+      "nome": "Arena Lima",
+      "cidade": "Bragança",
+      "endereco": "Rua do Porto, 800",
+      "fotoUrl": null
+    },
+    {
+      "id": "30000000-0000-0000-0000-000000000010",
+      "codigo": "ARENA-7ZDN",
+      "clienteId": "10000000-0000-0000-0000-000000000010",
+      "nome": "Arena Martins",
+      "cidade": "Juruti",
+      "endereco": "Rua da Praia, 1000",
+      "fotoUrl": null
+    },
+    {
+      "id": "30000000-0000-0000-0000-000000000001",
+      "codigo": "ARENA-HHMF",
+      "clienteId": "10000000-0000-0000-0000-000000000001",
+      "nome": "Arena Mendes",
+      "cidade": "Belém",
+      "endereco": "Av. Nazaré, 100",
+      "fotoUrl": null
+    },
+    {
+      "id": "30000000-0000-0000-0000-000000000003",
+      "codigo": "ARENA-C4ZE",
+      "clienteId": "10000000-0000-0000-0000-000000000003",
+      "nome": "Arena Oliveira",
+      "cidade": "Santarém",
+      "endereco": "Av. Tapajós, 300",
+      "fotoUrl": null
+    },
+    {
+      "id": "30000000-0000-0000-0000-000000000007",
+      "codigo": "ARENA-GSRR",
+      "clienteId": "10000000-0000-0000-0000-000000000007",
+      "nome": "Arena Rodrigues",
+      "cidade": "Altamira",
+      "endereco": "Av. Perimetral, 700",
+      "fotoUrl": null
+    },
+    {
+      "id": "30000000-0000-0000-0000-000000000004",
+      "codigo": "ARENA-EABM",
+      "clienteId": "10000000-0000-0000-0000-000000000004",
+      "nome": "Arena Souza",
+      "cidade": "Marabá",
+      "endereco": "Rua das Quadras, 400",
+      "fotoUrl": null
+    },
+    {
+      "id": "31000000-0000-0000-0000-000000000001",
+      "codigo": "ARENA-NK7J",
+      "clienteId": "95602965-c237-4d38-a3ac-ace71881d358",
+      "nome": "Arena Teste",
+      "cidade": "Crateús",
+      "endereco": "Av. Teste, 200",
+      "fotoUrl": null
+    }
+  ],
+  "pagination": {
+    "total": 11,
+    "totalPages": 1,
+    "currentPage": 1,
+    "limit": 20
+  }
+}
