@@ -233,14 +233,20 @@ export function AvatarCropDialog({
     if (!ctx) return
 
     const size = container.getBoundingClientRect().width
+    // the picture scaled to cover the square window (object-cover), in css px
     const content = contentSize({ width: img.width, height: img.height }, size)
-    // css px of the visible window per pixel of the source picture
-    const scale = img.width / content.width
+    // source pixels per css pixel of that scaled picture
+    const factor = img.width / content.width
 
-    // the visible window, in source pixels, still square
-    const cropSize = size / zoom / scale
-    const cropX = img.width / 2 + (size / 2 - offset.x) / zoom / scale
-    const cropY = img.height / 2 + (size / 2 - offset.y) / zoom / scale
+    // the window is always square: size css px on screen, before zoom
+    const cropSize = size / zoom / factor
+    // source pixel at the centre of the window. the img is centred by the
+    // object-cover, so the picture centre is the window centre before panning
+    const centerX = img.width / 2 - (offset.x / zoom) * factor
+    const centerY = img.height / 2 - (offset.y / zoom) * factor
+
+    const cropX = Math.max(0, centerX - cropSize / 2)
+    const cropY = Math.max(0, centerY - cropSize / 2)
 
     canvas.width = OUTPUT_SIZE
     canvas.height = OUTPUT_SIZE
