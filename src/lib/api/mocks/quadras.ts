@@ -1,12 +1,13 @@
 import { removeCamerasOfQuadra } from '@/lib/api/mocks/cameras'
 import { unlinkQuadra } from '@/lib/api/mocks/patrocinadores'
-import type { ListQuadrasParams, QuadraDto } from '@/lib/api/quadras'
+import type {
+  CreateQuadraBody,
+  ListQuadrasParams,
+  QuadraDto,
+  UpdateQuadraBody,
+} from '@/lib/api/quadras'
 import { UserFacingError } from '@/lib/errors'
 import { QUADRAS } from '@/lib/mocks'
-import type {
-  CreateQuadraInput,
-  UpdateQuadraInput,
-} from '@/lib/schemas/quadra-schema'
 
 const MOCK_DELAY_MS = 400
 
@@ -43,7 +44,7 @@ export async function listQuadras({
 }
 
 export async function createQuadra(
-  body: CreateQuadraInput,
+  body: CreateQuadraBody,
 ): Promise<{ data: QuadraDto }> {
   await delay()
   // validation: nome length (mirrors backend .strict())
@@ -69,7 +70,7 @@ export async function createQuadra(
 
 export async function updateQuadra(
   id: string,
-  body: UpdateQuadraInput,
+  body: UpdateQuadraBody,
 ): Promise<{ data: QuadraDto }> {
   await delay()
   const index = rows.findIndex((q) => q.id === id)

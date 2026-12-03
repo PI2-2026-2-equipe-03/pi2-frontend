@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import type { CreateCameraBody, UpdateCameraBody } from '@/lib/api/cameras'
 import type { CameraStatus } from '@/lib/types'
 
 // limits match the backend, so what passes here never comes back as 400
@@ -26,8 +27,9 @@ export const CAMERA_STATUS_OPTIONS: ReadonlyArray<{
   { value: 'manutencao', label: 'Em manutenção' },
 ]
 
-// POST /cameras body
-export const createCameraSchema = z.object({
+// the form uses a single schema for both create and edit; helpers convert
+// to the backend-specific bodies
+export const cameraSchema = z.object({
   quadraId: z.string().min(1, 'Selecione a quadra da câmera'),
   identificador: requiredText({
     empty: 'Informe o identificador da câmera',
@@ -35,20 +37,36 @@ export const createCameraSchema = z.object({
     max: 100,
     tooLong: 'O identificador pode ter no máximo 100 caracteres',
   }),
-  status: z.enum(['ativa', 'inativa', 'manutencao']).optional(),
+  // required in the form (defaultValues supplies 'ativa'): a .default() here
+  // would make the resolver's input/output types diverge and break useForm
+  status: z.enum(['ativa', 'inativa', 'manutencao']),
 })
 
-export type CreateCameraInput = z.infer<typeof createCameraSchema>
+export type CameraInput = z.infer<typeof cameraSchema>
 
-// PATCH /cameras/:id body — only changed fields are sent
-export const updateCameraSchema = z.object({
-  identificador: requiredText({
-    empty: 'Informe o identificador da câmera',
-    tooShort: 'O identificador precisa ter pelo menos 2 caracteres',
-    max: 100,
-    tooLong: 'O identificador pode ter no máximo 100 caracteres',
-  }).optional(),
-  status: z.enum(['ativa', 'inativa', 'manutencao']).optional(),
-})
+export const EMPTY_CAMERA_FORM: CameraInput = {
+  quadraId: '',
+  identificador: '',
+  status: 'ativa',
+}
 
-export type UpdateCameraInput = z.infer<typeof updateCameraSchema>
+// create: status defaults to 'ativa' if not provided
+export function toCreateCameraBody(input: CameraInput): CreateCameraBody {
+  return {
+    quadraId: input.quadraId,
+    identificador: input.identificador,
+    status: input.status,
+  }
+}
+
+// edit: only what changed
+export function toUpdateCameraBody(
+  input: CameraInput,
+  initial: CameraInput,
+): UpdateCameraBody {
+  const body: UpdateCameraBody = {}
+  if (input.identificador !== initial.identificador)
+    body.identificador = input.identificador
+  if (input.status !== initial.status) body.status = input.status
+  return body
+}

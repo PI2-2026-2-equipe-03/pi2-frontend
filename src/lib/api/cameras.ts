@@ -1,10 +1,6 @@
 import { env } from '@/env'
 import * as mocks from '@/lib/api/mocks/cameras'
 import { customInstance } from '@/lib/api/mutator/axios-instance'
-import type {
-  CreateCameraInput,
-  UpdateCameraInput,
-} from '@/lib/schemas/camera-schema'
 import type { CameraStatus } from '@/lib/types'
 
 export type CameraDto = {
@@ -12,6 +8,17 @@ export type CameraDto = {
   quadraId: string
   identificador: string
   status: CameraStatus
+}
+
+export type CreateCameraBody = {
+  quadraId: string
+  identificador: string
+  status?: CameraStatus
+}
+
+export type UpdateCameraBody = {
+  identificador?: string
+  status?: CameraStatus
 }
 
 type ListCamerasResponse = {
@@ -38,7 +45,7 @@ export function listCameras() {
   })
 }
 
-export function createCamera(body: CreateCameraInput) {
+export function createCamera(body: CreateCameraBody) {
   if (env.VITE_USE_MOCKS) return mocks.createCamera(body)
   return customInstance<CreateCameraResponse>({
     url: '/cameras',
@@ -47,7 +54,7 @@ export function createCamera(body: CreateCameraInput) {
   })
 }
 
-export function updateCamera(id: string, body: UpdateCameraInput) {
+export function updateCamera(id: string, body: UpdateCameraBody) {
   if (env.VITE_USE_MOCKS) return mocks.updateCamera(id, body)
   return customInstance<CreateCameraResponse>({
     url: `/cameras/${id}`,

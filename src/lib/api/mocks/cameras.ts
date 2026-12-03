@@ -1,10 +1,11 @@
-import type { CameraDto, ListCamerasParams } from '@/lib/api/cameras'
+import type {
+  CameraDto,
+  CreateCameraBody,
+  ListCamerasParams,
+  UpdateCameraBody,
+} from '@/lib/api/cameras'
 import { UserFacingError } from '@/lib/errors'
 import { CAMERAS } from '@/lib/mocks'
-import type {
-  CreateCameraInput,
-  UpdateCameraInput,
-} from '@/lib/schemas/camera-schema'
 
 const MOCK_DELAY_MS = 400
 
@@ -36,7 +37,7 @@ export async function listCameras(
 }
 
 export async function createCamera(
-  body: CreateCameraInput,
+  body: CreateCameraBody,
 ): Promise<{ data: CameraDto }> {
   await delay()
   // validation: identificador length (mirrors backend .strict())
@@ -65,7 +66,7 @@ export async function createCamera(
 
 export async function updateCamera(
   id: string,
-  body: UpdateCameraInput,
+  body: UpdateCameraBody,
 ): Promise<{ data: CameraDto }> {
   await delay()
   const index = rows.findIndex((c) => c.id === id)

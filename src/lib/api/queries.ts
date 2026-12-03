@@ -25,6 +25,7 @@ import {
   listCameras,
   updateCamera,
 } from '@/lib/api/cameras'
+import { type UpdateCameraBody } from '@/lib/api/cameras'
 import {
   createManagerRequest,
   type ManagerRequestBody,
@@ -52,6 +53,7 @@ import {
   type ListQuadrasParams,
   updateQuadra,
 } from '@/lib/api/quadras'
+import { type UpdateQuadraBody } from '@/lib/api/quadras'
 import {
   deleteReplay,
   type DeleteReplayBody,
@@ -61,8 +63,6 @@ import {
   type ReplayDto,
 } from '@/lib/api/replays'
 import { INFINITE_PAGE_SIZE, useServerInfiniteList } from '@/lib/infinite-list'
-import { type UpdateCameraInput } from '@/lib/schemas/camera-schema'
-import { type UpdateQuadraInput } from '@/lib/schemas/quadra-schema'
 import type {
   Arena,
   ArenaAgentStatus,
@@ -391,7 +391,7 @@ export function useCreateQuadra() {
 export function useUpdateQuadra() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, body }: { id: string; body: UpdateQuadraInput }) =>
+    mutationFn: ({ id, body }: { id: string; body: UpdateQuadraBody }) =>
       updateQuadra(id, body),
     onSuccess: () => {
       toast.success('Quadra atualizada com sucesso')
@@ -416,7 +416,7 @@ export function useCreateCamera() {
 export function useUpdateCamera() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, body }: { id: string; body: UpdateCameraInput }) =>
+    mutationFn: ({ id, body }: { id: string; body: UpdateCameraBody }) =>
       updateCamera(id, body),
     onSuccess: () => {
       toast.success('Câmera atualizada com sucesso')

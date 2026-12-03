@@ -161,6 +161,26 @@ export async function deleteArena(id: string): Promise<{ message: string }> {
   return { message: 'Arena excluída com sucesso' }
 }
 
+const ALL_ARENAS_PAGE_SIZE = 100
+const ALL_ARENAS_MAX_PAGES = 5
+
+export async function listAllArenas(): Promise<ArenaDto[]> {
+  await delay()
+  // return all arenas without pagination (mirrors the real function)
+  const all: ArenaDto[] = []
+  for (let page = 1; page <= ALL_ARENAS_MAX_PAGES; page++) {
+    const response = await listArenas({ page, limit: ALL_ARENAS_PAGE_SIZE })
+    all.push(...response.data)
+    if (response.pagination.currentPage >= response.pagination.totalPages) {
+      return all
+    }
+  }
+  console.warn(
+    `listAllArenas stopped at ${ALL_ARENAS_MAX_PAGES} pages; the list is truncated`,
+  )
+  return all
+}
+
 type MockAgent = NonNullable<ArenaAgentTokenDto['agent']>
 
 // in-memory agent per arena, so generating and revoking survive a refetch.
