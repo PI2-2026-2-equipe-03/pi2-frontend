@@ -29,7 +29,11 @@ import {
 import { type UpdateCameraBody } from '@/lib/api/cameras'
 import {
   createManagerRequest,
+  listManagerRequests,
+  type ListManagerRequestsParams,
   type ManagerRequestBody,
+  reviewManagerRequest,
+  type ReviewManagerRequestBody,
 } from '@/lib/api/manager-requests'
 import {
   toArena,
@@ -63,6 +67,7 @@ import {
   type ListReplaysParams,
   type ReplayDto,
 } from '@/lib/api/replays'
+import { getApiErrorMessage } from '@/lib/errors'
 import { INFINITE_PAGE_SIZE, useServerInfiniteList } from '@/lib/infinite-list'
 import type {
   Arena,
@@ -101,6 +106,9 @@ export const queryKeys = {
   replay: (id: string | undefined) => ['replays', 'detail', id] as const,
   adminMetrics: ['metrics', 'admin'] as const,
   managerMetrics: ['metrics', 'manager'] as const,
+  managerRequests: ['manager-requests'] as const,
+  managerRequestList: (params: ListManagerRequestsParams) =>
+    ['manager-requests', 'list', params] as const,
 }
 
 export function useCurrentUser(enabled = true) {
@@ -370,6 +378,49 @@ export function useDeleteArena() {
     mutationFn: deleteArena,
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: queryKeys.arenas }),
+  })
+}
+
+// manager request moderation (ADM-only)
+export type { ManagerRequestListItem } from '@/lib/api/manager-requests'
+
+export function useManagerRequests(params: ListManagerRequestsParams = {}) {
+  return useQuery({
+    queryKey: queryKeys.managerRequestList(params),
+    queryFn: () => listManagerRequests(params),
+    select: (response) => response.data,
+  })
+}
+
+export function useReviewManagerRequest() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      id,
+      body,
+    }: {
+      id: number
+      body: ReviewManagerRequestBody
+    }) => reviewManagerRequest(id, body),
+    onSuccess: (_data, variables) => {
+      toast.success(
+        variables.body.status === 'APPROVED'
+          ? 'Solicitação aprovada'
+          : 'Solicitação recusada',
+      )
+    },
+    onError: (error) => {
+      // 409 (já analisada por outro admin) chega aqui com a mensagem do backend
+      toast.error(
+        getApiErrorMessage(error, 'Não foi possível analisar a solicitação'),
+      )
+    },
+    // invalidate by prefix: the list has different entries per status filter
+    onSettled: () => {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.managerRequests,
+      })
+    },
   })
 }
 
