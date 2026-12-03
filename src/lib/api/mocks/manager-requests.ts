@@ -30,7 +30,7 @@ export async function createManagerRequest(): Promise<ManagerRequestResponse> {
   }
 }
 
-// mock data: at least one of each status, and id 999 returns 409 on review
+// mock data: at least one of each status, and id 5 returns 409 on second review
 const MOCK_REQUESTS: ManagerRequestListItem[] = [
   {
     id: 1,
@@ -112,6 +112,26 @@ const MOCK_REQUESTS: ManagerRequestListItem[] = [
     reviewedAt: '2026-11-21T10:00:00Z',
     reviewedBy: 'adm-001',
   },
+  // id 5: PENDING but returns 409 on second review attempt
+  {
+    id: 5,
+    user: { id: 'usr-005', name: 'Pedro Lima', email: 'pedro@example.com' },
+    cpf: '44455566677',
+    cnpj: null,
+    companyName: 'Arena do Pedro',
+    courtQuantity: 2,
+    address: {
+      street: 'Rua do Pedro',
+      neighborhood: 'Bairro Novo',
+      zipCode: '44455566',
+      city: 'Salvador',
+      state: 'BA',
+    },
+    status: 'PENDING',
+    createdAt: '2026-11-30T09:00:00Z',
+    reviewedAt: null,
+    reviewedBy: null,
+  },
   // id 999: already analyzed, will return 409 on PATCH
   {
     id: 999,
@@ -137,6 +157,9 @@ const MOCK_REQUESTS: ManagerRequestListItem[] = [
     reviewedBy: 'adm-002',
   },
 ]
+
+// track if id 5 has been reviewed to simulate 409 on second attempt
+let request5Reviewed = false
 
 export async function listManagerRequests(
   params: ListManagerRequestsParams = {},
@@ -164,6 +187,10 @@ export async function reviewManagerRequest(
   if (id === 999) {
     throw new UserFacingError('Esta solicitação já foi analisada')
   }
+  // id 5 returns 409 on second review attempt
+  if (id === 5 && request5Reviewed) {
+    throw new UserFacingError('Esta solicitação já foi analisada')
+  }
   const request = MOCK_REQUESTS.find((r) => r.id === id)
   if (!request) {
     throw new UserFacingError('Solicitação não encontrada')
@@ -172,6 +199,7 @@ export async function reviewManagerRequest(
   request.status = body.status
   request.reviewedAt = new Date().toISOString()
   request.reviewedBy = 'adm-mock'
+  if (id === 5) request5Reviewed = true
   return {
     id: request.id,
     userId: request.user.id,

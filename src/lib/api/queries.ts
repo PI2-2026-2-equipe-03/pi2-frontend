@@ -57,6 +57,7 @@ import {
   type ListReplaysParams,
   type ReplayDto,
 } from '@/lib/api/replays'
+import { getApiErrorMessage } from '@/lib/errors'
 import { INFINITE_PAGE_SIZE, useServerInfiniteList } from '@/lib/infinite-list'
 import type {
   Arena,
@@ -391,8 +392,18 @@ export function useReviewManagerRequest() {
       id: number
       body: ReviewManagerRequestBody
     }) => reviewManagerRequest(id, body),
-    onSuccess: () => {
-      toast.success('Solicitação analisada com sucesso')
+    onSuccess: (_data, variables) => {
+      toast.success(
+        variables.body.status === 'APPROVED'
+          ? 'Solicitação aprovada'
+          : 'Solicitação recusada',
+      )
+    },
+    onError: (error) => {
+      // 409 (já analisada por outro admin) chega aqui com a mensagem do backend
+      toast.error(
+        getApiErrorMessage(error, 'Não foi possível analisar a solicitação'),
+      )
     },
     // invalidate by prefix: the list has different entries per status filter
     onSettled: () => {
