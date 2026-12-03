@@ -1,7 +1,6 @@
-import { ChevronRight, Mail, ShieldCheck, User } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
-import { AvatarUsuario } from '@/components/avatar-usuario'
 import {
   APP_SECONDARY_ITEMS,
   visibleNavItems,
@@ -10,17 +9,12 @@ import { QueryErrorState } from '@/components/query-error-state'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCurrentUser } from '@/lib/api/queries'
-import type { UserRole } from '@/lib/types'
+import { useAuthSession } from '@/lib/auth/session'
 
 import { AppearanceCard } from './components/appearance-card'
 import { ChangePasswordDialog } from './components/change-password-dialog'
+import { ProfileEditCard } from './components/profile-edit-card'
 import { SignOutCard } from './components/sign-out-card'
-
-const ROLE_LABELS: Record<UserRole, string> = {
-  ADM: 'Administrador',
-  CLI: 'Gestor de arena',
-  USR: 'Usuário',
-}
 
 // same card as the loaded profile: avatar + name/role, three icon rows and
 // the change-password button
@@ -74,11 +68,12 @@ function SecondarySkeleton() {
   )
 }
 
-// tela de perfil, dados de GET /me. blocks, top to bottom: account data (the
-// only /me-dependent one, and where a name/photo form belongs), appearance,
-// other sections, session
+// tela de perfil. blocos, de cima a baixo: dados da conta (o único que depende
+// do /me, e onde vive o formulário de nome e foto), aparência, outras seções,
+// sessão. a foto vem da sessão, não do /me: o /me não devolve image
 export function Perfil() {
   const currentUser = useCurrentUser()
+  const session = useAuthSession()
   const secondaryItems = visibleNavItems(
     APP_SECONDARY_ITEMS,
     currentUser.data?.role,
@@ -104,44 +99,13 @@ export function Perfil() {
         />
       ) : (
         <Card className="gap-5 p-5 md:p-6">
-          <div className="flex items-center gap-4">
-            <AvatarUsuario
-              usuario={currentUser.data}
-              className="size-16 md:size-20"
-            />
-            <div className="min-w-0">
-              <p className="text-lg font-bold break-words md:text-xl">
-                {currentUser.data.name}
-              </p>
-              <p className="text-muted-foreground text-sm">
-                {ROLE_LABELS[currentUser.data.role]}
-              </p>
-            </div>
-          </div>
-          <dl className="grid gap-4">
-            {[
-              { icon: User, label: 'Nome', value: currentUser.data.name },
-              { icon: Mail, label: 'E-mail', value: currentUser.data.email },
-              {
-                icon: ShieldCheck,
-                label: 'Perfil',
-                value: ROLE_LABELS[currentUser.data.role],
-              },
-            ].map(({ icon: Icon, label, value }) => (
-              // dl only allows dt/dd inside the group, so the icon lives in the dt
-              <div key={label}>
-                <dt className="text-muted-foreground relative pl-8 text-sm">
-                  <Icon
-                    aria-hidden
-                    className="text-tg-brand-text absolute top-0.5 left-0 size-5"
-                  />
-                  {label}
-                </dt>
-                <dd className="pl-8 font-medium break-words">{value}</dd>
-              </div>
-            ))}
-          </dl>
-
+          <ProfileEditCard
+            userId={currentUser.data.id}
+            name={currentUser.data.name}
+            email={currentUser.data.email}
+            role={currentUser.data.role}
+            imageUrl={session.data?.user.image ?? null}
+          />
           <ChangePasswordDialog />
         </Card>
       )}

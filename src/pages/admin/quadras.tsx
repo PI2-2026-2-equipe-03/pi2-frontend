@@ -1,4 +1,4 @@
-import { Trash2, VideoOff } from 'lucide-react'
+import { Pencil, Plus, Trash2, Video, VideoOff } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 
 import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog'
@@ -26,6 +26,8 @@ import type { Camera, Quadra } from '@/lib/types'
 import { useReturnFocus } from '@/lib/use-return-focus'
 
 import { AdminPageHeader } from './components/admin-page-header'
+import { CameraFormDialog } from './components/camera-form-dialog'
+import { QuadraFormDialog } from './components/quadra-form-dialog'
 import {
   CameraStatusBadge,
   QuadraStatusBadge,
@@ -85,35 +87,88 @@ function DeleteButton({
   )
 }
 
+function EditButton({
+  label,
+  onClick,
+}: {
+  label: string
+  onClick: () => void
+}) {
+  return (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      className="text-muted-foreground hover:bg-muted hover:text-foreground"
+    >
+      <Pencil />
+    </Button>
+  )
+}
+
 function CameraCell({
   row,
   onDelete,
+  onLinkCamera,
+  onEditCamera,
 }: {
   row: QuadraRow
   onDelete: (camera: Camera) => void
+  onLinkCamera: (quadra: Quadra) => void
+  onEditCamera: (camera: Camera, quadra: Quadra) => void
 }) {
   const { camera } = row
-  if (!camera) {
-    return (
-      <span className="text-muted-foreground inline-flex items-center gap-1.5 text-sm">
-        <VideoOff className="size-4" />
-        Sem câmera
-      </span>
-    )
-  }
+  const hasCamera = camera != null
+
   return (
-    <div className="flex items-center gap-2">
-      <span className="font-mono text-sm">{camera.identificador}</span>
-      <CameraStatusBadge status={camera.status} />
-      <DeleteButton
-        label={`Excluir câmera ${camera.identificador}`}
-        onClick={() => onDelete(camera)}
-      />
+    <div className="flex items-center gap-2 flex-wrap">
+      {hasCamera ? (
+        <>
+          <span className="font-mono text-sm">{camera!.identificador}</span>
+          <CameraStatusBadge status={camera!.status} />
+        </>
+      ) : (
+        <span className="text-muted-foreground inline-flex items-center gap-1.5 text-sm">
+          <VideoOff className="size-4" />
+          Sem câmera
+        </span>
+      )}
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => onLinkCamera(row.quadra)}
+        disabled={hasCamera}
+        className="gap-1.5"
+        aria-label="Vincular câmera"
+        aria-describedby={hasCamera ? 'camera-already-linked' : undefined}
+      >
+        <Video className="size-3.5" />
+        Vincular câmera
+        {hasCamera && (
+          <span id="camera-already-linked" className="sr-only">
+            Câmera já vinculada
+          </span>
+        )}
+      </Button>
+      {hasCamera && (
+        <>
+          <EditButton
+            label={`Editar câmera ${camera!.identificador}`}
+            onClick={() => onEditCamera(camera!, row.quadra)}
+          />
+          <DeleteButton
+            label={`Excluir câmera ${camera!.identificador}`}
+            onClick={() => onDelete(camera!)}
+          />
+        </>
+      )}
     </div>
   )
 }
 
-// tela de gestão de quadras e câmeras: consulta + exclusão (F3-03)
+// tela de gestão de quadras e câmeras: CRUD completo (F6-11 / RF-14)
 export function AdminQuadras() {
   const quadrasQuery = useQuadras()
   const camerasQuery = useCameras()
@@ -125,6 +180,19 @@ export function AdminQuadras() {
   // target sobrevive ao `open` para o texto não sumir na animação de fechar
   const [target, setTarget] = useState<DeleteTarget | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [quadraForm, setQuadraForm] = useState<{
+    quadra: Quadra | null
+    open: boolean
+  }>({
+    quadra: null,
+    open: false,
+  })
+  const [cameraForm, setCameraForm] = useState<{
+    camera: Camera | null
+    quadra: Quadra | null
+    open: boolean
+  }>({ camera: null, quadra: null, open: false })
+
   const titleRef = useRef<HTMLHeadingElement>(null)
   const returnFocus = useReturnFocus(titleRef)
 
@@ -143,10 +211,18 @@ export function AdminQuadras() {
   const isLoading = quadrasQuery.isPending || camerasQuery.isPending
   const isError = quadrasQuery.isError || camerasQuery.isError
 
-  function openDialog(next: DeleteTarget) {
+  function openDeleteDialog(next: DeleteTarget) {
     returnFocus.capture()
     setTarget(next)
     setDialogOpen(true)
+  }
+
+  function openQuadraForm(quadra: Quadra | null) {
+    setQuadraForm({ quadra, open: true })
+  }
+
+  function openCameraForm(camera: Camera | null, quadra: Quadra) {
+    setCameraForm({ camera, quadra, open: true })
   }
 
   function handleRetry() {
@@ -175,11 +251,17 @@ export function AdminQuadras() {
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-8">
-      <AdminPageHeader
-        titleRef={titleRef}
-        title="Gerenciar quadras"
-        description="Visualize as quadras e as câmeras vinculadas a cada uma"
-      />
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <AdminPageHeader
+          titleRef={titleRef}
+          title="Gerenciar quadras"
+          description="Visualize as quadras e as câmeras vinculadas a cada uma"
+        />
+        <Button onClick={() => openQuadraForm(null)}>
+          <Plus className="size-4" />
+          Nova quadra
+        </Button>
+      </div>
 
       {isLoading ? (
         <TableSkeleton columns={5} mobileFooter="camera" />
@@ -194,7 +276,13 @@ export function AdminQuadras() {
         <EmptyState
           ilustracao="sem-quadras"
           title="Nenhuma quadra cadastrada"
-          description="As quadras da sua arena aparecem aqui assim que forem cadastradas."
+          description="Cadastre a primeira quadra da sua arena para começar."
+          action={
+            <Button onClick={() => openQuadraForm(null)}>
+              <Plus className="size-4" />
+              Cadastrar quadra
+            </Button>
+          }
         />
       ) : (
         <>
@@ -223,26 +311,36 @@ export function AdminQuadras() {
                       <CameraCell
                         row={row}
                         onDelete={(camera) =>
-                          openDialog({
+                          openDeleteDialog({
                             kind: 'camera',
                             camera,
                             quadra: row.quadra,
                             arenaNome: row.arenaNome,
                           })
                         }
+                        onLinkCamera={(quadra) => openCameraForm(null, quadra)}
+                        onEditCamera={(camera, quadra) =>
+                          openCameraForm(camera, quadra)
+                        }
                       />
                     </TableCell>
                     <TableCell className="pr-4 text-right">
-                      <DeleteButton
-                        label={`Excluir ${quadraLabel(row.quadra.nome, row.arenaNome)}`}
-                        onClick={() =>
-                          openDialog({
-                            kind: 'quadra',
-                            quadra: row.quadra,
-                            arenaNome: row.arenaNome,
-                          })
-                        }
-                      />
+                      <div className="flex items-center justify-end gap-1">
+                        <EditButton
+                          label={`Editar ${quadraLabel(row.quadra.nome, row.arenaNome)}`}
+                          onClick={() => openQuadraForm(row.quadra)}
+                        />
+                        <DeleteButton
+                          label={`Excluir ${quadraLabel(row.quadra.nome, row.arenaNome)}`}
+                          onClick={() =>
+                            openDeleteDialog({
+                              kind: 'quadra',
+                              quadra: row.quadra,
+                              arenaNome: row.arenaNome,
+                            })
+                          }
+                        />
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -250,7 +348,7 @@ export function AdminQuadras() {
             </Table>
           </div>
 
-          <ul className="flex flex-col gap-3 lg:hidden">
+          <ul role="list" className="flex flex-col gap-3 lg:hidden">
             {rows.map((row) => (
               <li key={row.quadra.id}>
                 <Card className="gap-3 p-4">
@@ -265,10 +363,14 @@ export function AdminQuadras() {
                     </div>
                     <div className="flex items-center gap-1">
                       <QuadraStatusBadge disponivel={row.quadra.disponivel} />
+                      <EditButton
+                        label={`Editar ${quadraLabel(row.quadra.nome, row.arenaNome)}`}
+                        onClick={() => openQuadraForm(row.quadra)}
+                      />
                       <DeleteButton
                         label={`Excluir ${quadraLabel(row.quadra.nome, row.arenaNome)}`}
                         onClick={() =>
-                          openDialog({
+                          openDeleteDialog({
                             kind: 'quadra',
                             quadra: row.quadra,
                             arenaNome: row.arenaNome,
@@ -280,12 +382,16 @@ export function AdminQuadras() {
                   <CameraCell
                     row={row}
                     onDelete={(camera) =>
-                      openDialog({
+                      openDeleteDialog({
                         kind: 'camera',
                         camera,
                         quadra: row.quadra,
                         arenaNome: row.arenaNome,
                       })
+                    }
+                    onLinkCamera={(quadra) => openCameraForm(null, quadra)}
+                    onEditCamera={(camera, quadra) =>
+                      openCameraForm(camera, quadra)
                     }
                   />
                 </Card>
@@ -301,6 +407,21 @@ export function AdminQuadras() {
         title={copy.title}
         description={copy.description}
         onConfirm={handleConfirm}
+        onCloseAutoFocus={returnFocus.restore}
+      />
+
+      <QuadraFormDialog
+        quadra={quadraForm.quadra}
+        open={quadraForm.open}
+        onOpenChange={(open) => setQuadraForm((prev) => ({ ...prev, open }))}
+        onCloseAutoFocus={returnFocus.restore}
+      />
+
+      <CameraFormDialog
+        camera={cameraForm.camera}
+        quadra={cameraForm.quadra}
+        open={cameraForm.open}
+        onOpenChange={(open) => setCameraForm((prev) => ({ ...prev, open }))}
         onCloseAutoFocus={returnFocus.restore}
       />
     </div>

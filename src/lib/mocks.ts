@@ -96,15 +96,69 @@ export const ARENAS: readonly Arena[] = [
 ] as const
 
 export const QUADRAS: readonly Quadra[] = [
-  { id: '101', arenaId: '1', nome: 'Quadra 01', disponivel: true },
-  { id: '102', arenaId: '1', nome: 'Quadra 02', disponivel: true },
-  { id: '103', arenaId: '2', nome: 'Quadra Coberta A', disponivel: true },
-  { id: '104', arenaId: '2', nome: 'Quadra Coberta B', disponivel: false },
-  { id: '105', arenaId: '3', nome: 'Quadra 01', disponivel: true },
-  { id: '106', arenaId: '3', nome: 'Quadra 02', disponivel: true },
-  { id: '107', arenaId: '4', nome: 'Principal', disponivel: true },
-  { id: '108', arenaId: '5', nome: 'Padel 01', disponivel: true },
-  { id: '109', arenaId: '5', nome: 'Padel 02', disponivel: false },
+  {
+    id: '101',
+    arenaId: '1',
+    nome: 'Quadra 01',
+    disponivel: true,
+    fotoUrl: null,
+  },
+  {
+    id: '102',
+    arenaId: '1',
+    nome: 'Quadra 02',
+    disponivel: true,
+    fotoUrl: null,
+  },
+  {
+    id: '103',
+    arenaId: '2',
+    nome: 'Quadra Coberta A',
+    disponivel: true,
+    fotoUrl: null,
+  },
+  {
+    id: '104',
+    arenaId: '2',
+    nome: 'Quadra Coberta B',
+    disponivel: false,
+    fotoUrl: null,
+  },
+  {
+    id: '105',
+    arenaId: '3',
+    nome: 'Quadra 01',
+    disponivel: true,
+    fotoUrl: null,
+  },
+  {
+    id: '106',
+    arenaId: '3',
+    nome: 'Quadra 02',
+    disponivel: true,
+    fotoUrl: null,
+  },
+  {
+    id: '107',
+    arenaId: '4',
+    nome: 'Principal',
+    disponivel: true,
+    fotoUrl: null,
+  },
+  {
+    id: '108',
+    arenaId: '5',
+    nome: 'Padel 01',
+    disponivel: true,
+    fotoUrl: null,
+  },
+  {
+    id: '109',
+    arenaId: '5',
+    nome: 'Padel 02',
+    disponivel: false,
+    fotoUrl: null,
+  },
 ] as const
 
 // uma câmera por quadra, como no seed do backend. a 109 fica sem câmera de

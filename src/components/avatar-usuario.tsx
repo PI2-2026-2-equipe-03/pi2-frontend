@@ -1,4 +1,5 @@
 import type { ReactNode, SVGProps } from 'react'
+import { useEffect, useState } from 'react'
 
 import { IconeGestor } from '@/components/repeteco-icons'
 import {
@@ -53,6 +54,8 @@ type AvatarUsuarioProps = {
   usuario?: UsuarioAvatar | null
   // força um avatar (para quando o usuário puder escolher o seu)
   avatar?: AvatarNome
+  // url da foto de perfil real (tem precedência sobre o avatar da marca)
+  imageUrl?: string | null
   // selo do papel no canto: coroa para administrador, escudo para gestor
   mostrarPapel?: boolean
   // vazio = decorativo (o nome já aparece ao lado)
@@ -64,10 +67,18 @@ type AvatarUsuarioProps = {
 export function AvatarUsuario({
   usuario,
   avatar,
+  imageUrl,
   mostrarPapel = true,
   alt = '',
   className,
 }: AvatarUsuarioProps) {
+  const [imageError, setImageError] = useState(false)
+
+  // reset error state when url changes
+  useEffect(() => {
+    setImageError(false)
+  }, [imageUrl])
+
   if (!usuario) {
     return (
       <span
@@ -83,6 +94,9 @@ export function AvatarUsuario({
   const nome = avatar ?? avatarDoUsuario(usuario)
   const papel = mostrarPapel && usuario.role ? PAPEIS[usuario.role] : undefined
 
+  // show real photo if available and not errored, otherwise fall back to brand avatar
+  const showPhoto = imageUrl && !imageError
+
   return (
     <span
       className={cn('relative inline-flex size-8 shrink-0', className)}
@@ -90,14 +104,15 @@ export function AvatarUsuario({
       aria-label={alt || undefined}
     >
       <img
-        src={`/avatares/${nome}.svg`}
+        src={showPhoto ? imageUrl : `/avatares/${nome}.svg`}
         alt=""
         aria-hidden
         width={256}
         height={256}
         decoding="async"
         draggable={false}
-        className="size-full rounded-full select-none"
+        className="size-full rounded-full select-none object-cover"
+        onError={() => setImageError(true)}
       />
       {papel ? (
         <span

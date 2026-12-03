@@ -72,14 +72,13 @@ export const ADMIN_NAV_ITEMS: readonly NavItem[] = [
   { label: 'Dashboard', to: '/admin', icon: Gauge, end: true },
   { label: 'Quadras', to: '/admin/quadras', icon: LayoutGrid },
   { label: 'Patrocinadores', to: '/admin/patrocinadores', icon: Handshake },
-  // ADM-only is a temporary guard, not the permission model: the backend lets a
-  // CLI create, edit and delete its own arenas (arenas.controller.ts), but
-  // GET /arenas has no preHandler and no owner scoping, and GET /me returns the
-  // better-auth id while arena.clienteId is the domain id_usuario — so the front
-  // cannot filter and a gestor would see every other gestor's arenas. drop the
-  // roles once B6-20 (#64) ships managerId in /me; the cadastro below is already
-  // built for CLI and only waits on this line.
-  { label: 'Arenas', to: '/admin/arenas', icon: MapPin, roles: ['ADM'] },
+  // both roles: B6-29 (pi2-backend#80) moved the scoping into GET /arenas, which
+  // now runs requireAuth and filters by id_gestor for a CLI, so a gestor sees only
+  // its own arenas without the front knowing the domain id. the agent token
+  // actions stay ADM-only inside the screen, and creating an arena as ADM still
+  // waits on B6-30 (pi2-backend#81) for a managers list
+  { label: 'Arenas', to: '/admin/arenas', icon: MapPin },
+  // ADM-only: manager request moderation (F6-10)
   { label: 'Solicitações', to: '/admin/solicitacoes', icon: Briefcase, roles: ['ADM'] },
 ]
 

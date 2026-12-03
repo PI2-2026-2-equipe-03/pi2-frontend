@@ -40,6 +40,7 @@ export type Quadra = {
   arenaId: Id
   nome: string
   disponivel: boolean
+  fotoUrl: string | null
 }
 
 export type CameraStatus = 'ativa' | 'inativa' | 'manutencao'

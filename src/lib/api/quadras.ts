@@ -9,10 +9,27 @@ export type QuadraDto = {
   arenaId: string
   nome: string
   disponivel: boolean
+  fotoUrl: string | null
+}
+
+export type CreateQuadraBody = {
+  arenaId: string
+  nome: string
+  fotoUrl?: string
+}
+
+export type UpdateQuadraBody = {
+  nome?: string
+  disponivel?: boolean
+  fotoUrl?: string | null
 }
 
 type ListQuadrasResponse = {
   data: QuadraDto[]
+}
+
+type CreateQuadraResponse = {
+  data: QuadraDto
 }
 
 // GET /courts is not paginated: no page/limit here
@@ -27,6 +44,24 @@ export function listQuadras(params: ListQuadrasParams = {}) {
     url: '/courts',
     method: 'GET',
     params: compactParams(params),
+  })
+}
+
+export function createQuadra(body: CreateQuadraBody) {
+  if (env.VITE_USE_MOCKS) return mocks.createQuadra(body)
+  return customInstance<CreateQuadraResponse>({
+    url: '/courts',
+    method: 'POST',
+    data: body,
+  })
+}
+
+export function updateQuadra(id: string, body: UpdateQuadraBody) {
+  if (env.VITE_USE_MOCKS) return mocks.updateQuadra(id, body)
+  return customInstance<CreateQuadraResponse>({
+    url: `/courts/${id}`,
+    method: 'PATCH',
+    data: body,
   })
 }
 

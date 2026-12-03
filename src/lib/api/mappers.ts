@@ -55,6 +55,7 @@ export function toQuadra(dto: QuadraDto): Quadra {
     arenaId: dto.arenaId,
     nome: dto.nome,
     disponivel: dto.disponivel,
+    fotoUrl: dto.fotoUrl,
   }
 }
 

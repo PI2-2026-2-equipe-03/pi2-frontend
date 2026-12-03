@@ -18,6 +18,7 @@ export type MockSession = {
   email: string
   token?: string
   role?: UserRole
+  image?: string | null
 }
 
 export function getMockSession(): MockSession | null {
@@ -38,6 +39,7 @@ export function getMockSession(): MockSession | null {
       email: parsed.email,
       token: typeof parsed.token === 'string' ? parsed.token : undefined,
       role: parsed.role,
+      image: typeof parsed.image === 'string' ? parsed.image : null,
     }
   } catch {
     return null
@@ -64,6 +66,7 @@ export type AuthUser = {
   id: string
   name: string
   email: string
+  image?: string | null
 }
 
 export type AuthSessionState = {
@@ -219,6 +222,7 @@ export function useAuthSession(): AuthSessionState {
                 id: String(mock.id),
                 name: mock.name,
                 email: mock.email,
+                image: mock.image,
               },
             }
           : null,
@@ -233,6 +237,7 @@ export function useAuthSession(): AuthSessionState {
               id: user.id,
               name: user.name,
               email: user.email,
+              image: user.image,
             },
           }
         : null,
