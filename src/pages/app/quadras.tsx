@@ -185,8 +185,8 @@ function QuadraCard({
 }) {
   const [open, setOpen] = useState(false)
 
-  // a quadra não tem foto própria no MER; herda a da arena quando existir.
-  const cover = arena?.fotoUrl ?? null
+  // a quadra agora tem foto própria; prioriza a dela, cai na da arena, depois placeholder.
+  const cover = quadra.fotoUrl ?? arena?.fotoUrl ?? null
 
   const trigger = (
     <Card
