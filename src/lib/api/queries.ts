@@ -15,6 +15,7 @@ import {
   listArenaAgentTokens,
   listArenas,
   type ListArenasParams,
+  listMyArenas,
   revokeAgentToken,
   updateArena,
   type UpdateArenaBody,
@@ -423,5 +424,20 @@ export function useUpdateCamera() {
     },
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: queryKeys.cameras }),
+  })
+}
+
+// management list (GET /arenas/mine), scoped by the backend. the key keeps the
+// `arenas` prefix so every arena write invalidates it too
+export function useMyArenas(params: ListArenasParams, enabled = true) {
+  return useQuery({
+    queryKey: ['arenas', 'mine', params] as const,
+    enabled,
+    queryFn: () => listMyArenas(params),
+    placeholderData: keepPreviousData,
+    select: (response): Page<Arena> => ({
+      items: response.data.map(toArena),
+      pagination: response.pagination,
+    }),
   })
 }
