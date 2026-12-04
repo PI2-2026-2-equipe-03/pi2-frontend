@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
 import { Loader2, Mail, Phone, User } from 'lucide-react'
 import { useForm, useWatch } from 'react-hook-form'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { PasswordInput } from '@/components/password-input'
@@ -23,7 +23,11 @@ import { type SignUpInput, signUpSchema } from '@/lib/schemas/sign-up-schema'
 import { cn } from '@/lib/utils'
 import { AuthCard, authSubmitClasses } from '@/pages/auth/components/auth-card'
 import { PasswordRequirements } from '@/pages/auth/components/password-requirements'
-import { homePathAfterSignIn, performSignIn } from '@/pages/auth/sign-in-flow'
+import {
+  getRequestedPath,
+  homePathAfterSignIn,
+  performSignIn,
+} from '@/pages/auth/sign-in-flow'
 
 async function performSignUp(input: SignUpInput): Promise<void> {
   await registerUser({
@@ -41,6 +45,7 @@ const fieldClasses = 'min-w-0'
 const fullWidthClasses = 'min-w-0 @min-[34rem]:col-span-2'
 
 export function SignUp() {
+  const location = useLocation()
   const navigate = useNavigate()
 
   const form = useForm<SignUpInput>({
@@ -93,10 +98,22 @@ export function SignUp() {
     // of sending the user to retype what they just typed
     try {
       await performSignIn({ email: data.email, password: data.password })
-      navigate(await homePathAfterSignIn(), { replace: true })
+      const requestedPath = getRequestedPath(location.state)
+
+      navigate(requestedPath ?? (await homePathAfterSignIn()), {
+        replace: true,
+      })
     } catch {
       // account exists but the automatic sign-in failed: hand the e-mail over
-      navigate('/sign-in', { replace: true, state: { email: data.email } })
+      navigate('/sign-in', {
+        replace: true,
+        state: {
+          email: data.email,
+          from: location.state
+            ? (location.state as { from?: unknown }).from
+            : undefined,
+        },
+      })
     }
   }
 
@@ -293,6 +310,7 @@ export function SignUp() {
             Já possui uma conta?{' '}
             <Link
               to="/sign-in"
+              state={location.state}
               className="text-primary focus-visible:ring-ring/70 touch-hitbox relative rounded-sm font-medium hover:underline focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
             >
               Entrar

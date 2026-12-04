@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 
 import { env } from '@/env'
 import { authClient } from '@/lib/auth/client'
@@ -294,7 +294,9 @@ export function expireSession(): void {
 export function useSessionGuard(): AuthSessionState {
   const state = useAuthSession()
   const navigate = useNavigate()
+  const location = useLocation()
   const hadSession = useRef(false)
+  const redirecting = useRef(false)
 
   useEffect(() => {
     signingOut = false
@@ -303,15 +305,37 @@ export function useSessionGuard(): AuthSessionState {
   useEffect(() => {
     if (state.data) {
       hadSession.current = true
+      redirecting.current = false
       return
     }
-    if (state.isPending) return
+
+    if (state.isPending || redirecting.current) return
+
     // mock mode keeps the old rule: no warning for a visit that never had a
     // session. in real mode the cookie is invisible, so a confirmed "no
     // session" is reported as expired
     const expired = !signingOut && (!env.VITE_USE_MOCKS || hadSession.current)
-    navigate(expired ? SESSION_EXPIRED_PATH : '/sign-in', { replace: true })
-  }, [state.data, state.isPending, navigate])
+
+    redirecting.current = true
+
+    navigate(expired ? SESSION_EXPIRED_PATH : '/sign-in', {
+      replace: true,
+      state: {
+        from: {
+          pathname: location.pathname,
+          search: location.search,
+          hash: location.hash,
+        },
+      },
+    })
+  }, [
+    state.data,
+    state.isPending,
+    navigate,
+    location.pathname,
+    location.search,
+    location.hash,
+  ])
 
   return state
 }

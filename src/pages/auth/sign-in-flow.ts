@@ -25,3 +25,37 @@ export async function homePathAfterSignIn(): Promise<string> {
     return '/app'
   }
 }
+
+export function getRequestedPath(state: unknown): string | null {
+  if (!state || typeof state !== 'object') return null
+
+  const from = (state as { from?: unknown }).from
+
+  if (!from || typeof from !== 'object') return null
+
+  const location = from as {
+    pathname?: unknown
+    search?: unknown
+    hash?: unknown
+  }
+
+  const { pathname, search, hash } = location
+
+  if (
+    typeof pathname !== 'string' ||
+    !pathname.startsWith('/') ||
+    pathname.startsWith('//') ||
+    pathname.includes('\\') ||
+    ['/sign-in', '/sign-up', '/forgot-password', '/reset-password'].includes(
+      pathname,
+    )
+  ) {
+    return null
+  }
+
+  return (
+    pathname +
+    (typeof search === 'string' ? search : '') +
+    (typeof hash === 'string' ? hash : '')
+  )
+}

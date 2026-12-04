@@ -29,8 +29,11 @@ import {
 } from '@/lib/errors'
 import { type SignInInput, signInSchema } from '@/lib/schemas/sign-in-schema'
 import { AuthCard, authSubmitClasses } from '@/pages/auth/components/auth-card'
-import { homePathAfterSignIn, performSignIn } from '@/pages/auth/sign-in-flow'
-
+import {
+  getRequestedPath,
+  homePathAfterSignIn,
+  performSignIn,
+} from '@/pages/auth/sign-in-flow'
 export function SignIn() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -59,7 +62,12 @@ export function SignIn() {
         success: 'Login realizado com sucesso',
       })
       await request
-      navigate(await homePathAfterSignIn(), { replace: true })
+
+      const requestedPath = getRequestedPath(location.state)
+
+      navigate(requestedPath ?? (await homePathAfterSignIn()), {
+        replace: true,
+      })
     } catch (error) {
       const authError = toApiAuthError(error, INVALID_CREDENTIALS_MESSAGE)
       const field =
@@ -197,6 +205,7 @@ export function SignIn() {
             Não possui uma conta?{' '}
             <Link
               to="/sign-up"
+              state={location.state}
               className="text-primary focus-visible:ring-ring/70 touch-hitbox relative rounded-sm font-medium hover:underline focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
             >
               Criar conta

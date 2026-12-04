@@ -88,6 +88,23 @@ Convenções:
 - Fluxo de trabalho (issue → branch → PR), nome de branch e mensagem de commit:
   ver [`AGENTS.md`](AGENTS.md).
 
+## Redirecionamento após autenticação
+
+Quando um usuário não autenticado tenta acessar uma rota protegida por meio de uma URL compartilhada, o frontend preserva temporariamente o destino solicitado durante o redirecionamento para a tela de login.
+
+O comportamento funciona da seguinte forma:
+
+1. O usuário acessa uma URL protegida, como uma página de replay.
+2. Caso não esteja autenticado, é redirecionado para a tela de login.
+3. O destino original é armazenado temporariamente no estado de navegação, incluindo o caminho, os parâmetros da URL (query string) e o fragmento (hash), quando existentes.
+4. Após realizar o login, o usuário retorna à página originalmente solicitada.
+5. Se o usuário optar por se cadastrar, o destino também é preservado durante a navegação para o cadastro e o redirecionamento ocorre após a autenticação.
+6. Caso não exista um destino válido, o frontend utiliza a página inicial correspondente ao perfil do usuário.
+
+Por segurança, destinos externos ou inválidos não são aceitos como destinos de redirecionamento.
+
+Após a navegação, o estado temporário deixa de ser necessário e não é mantido como destino para acessos posteriores.
+
 ## Time
 
 <table>
