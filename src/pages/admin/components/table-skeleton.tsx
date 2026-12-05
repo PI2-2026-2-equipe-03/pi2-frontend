@@ -1,3 +1,4 @@
+import { RepetecoLoader } from '@/components/repeteco-loader'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
@@ -21,8 +22,19 @@ export function TableSkeleton({
   rowClassName = 'h-[3.0625rem]',
 }: TableSkeletonProps) {
   return (
-    <div role="status" aria-busy="true">
+    <div role="status" aria-busy="true" className="relative">
       <span className="sr-only">Carregando…</span>
+
+      {/* the brand loader rides over the placeholder: the box keeps its size,
+          so the page still does not jump when the data lands */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-16 z-10 flex justify-center"
+      >
+        <span className="bg-card text-tg-brand-text border-border rounded-full border p-2 shadow-sm">
+          <RepetecoLoader label="" className="size-6" />
+        </span>
+      </div>
 
       <div className="bg-card hidden overflow-hidden rounded-2xl border lg:block">
         <div className="flex h-[2.5625rem] items-center border-b px-4">

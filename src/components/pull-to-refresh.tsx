@@ -1,6 +1,7 @@
-import { ArrowDown, RefreshCw } from 'lucide-react'
+import { ArrowDown } from 'lucide-react'
 import { type ReactNode, useEffect } from 'react'
 
+import { RepetecoLoader } from '@/components/repeteco-loader'
 import { useHaptics } from '@/lib/haptics'
 import { useMotionSafe } from '@/lib/motion'
 import { usePullToRefresh } from '@/lib/use-pull-to-refresh'
@@ -54,9 +55,7 @@ export function PullToRefresh({
         }}
       >
         {isRefreshing ? (
-          <RefreshCw
-            className={cn('size-5', !shouldReduce && 'animate-spin')}
-          />
+          <RepetecoLoader label="" className="text-tg-brand-text size-6" />
         ) : (
           <ArrowDown
             className={cn(
