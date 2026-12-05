@@ -6,8 +6,9 @@ import type {
   QuadraDto,
   UpdateQuadraBody,
 } from '@/lib/api/quadras'
+import { getMockSession } from '@/lib/auth/session'
 import { UserFacingError } from '@/lib/errors'
-import { QUADRAS } from '@/lib/mocks'
+import { ARENAS, QUADRAS } from '@/lib/mocks'
 
 const MOCK_DELAY_MS = 400
 
@@ -41,6 +42,42 @@ export async function listQuadras({
       )
       .map((q) => ({ ...q })),
   }
+}
+
+// same id the arenas mock treats as the CLI's own (arena.clienteId)
+const MOCK_MANAGER_ID = '101'
+
+// mirrors GET /courts/mine: ADM sees everything, CLI only courts in arenas it
+// owns, anyone else gets 403 (shaped like axios, so the screens read it alike)
+export async function listMyQuadras(
+  params: ListQuadrasParams = {},
+): Promise<{ data: QuadraDto[] }> {
+  const role = getMockSession()?.role
+  if (role !== 'ADM' && role !== 'CLI') {
+    await delay()
+    const error = new Error('Acesso negado') as Error & {
+      isAxiosError: true
+      response: {
+        status: number
+        data: { error: { code: string; message: string } }
+      }
+    }
+    error.isAxiosError = true
+    error.response = {
+      status: 403,
+      data: { error: { code: 'FORBIDDEN', message: 'Acesso negado' } },
+    }
+    throw error
+  }
+  const { data } = await listQuadras(params)
+  if (role === 'ADM') return { data }
+  // arenas created at runtime are not in the seed and belong to this CLI
+  const foreign = new Set(
+    ARENAS.filter((arena) => arena.clienteId !== MOCK_MANAGER_ID).map(
+      (arena) => arena.id,
+    ),
+  )
+  return { data: data.filter((quadra) => !foreign.has(quadra.arenaId)) }
 }
 
 export async function createQuadra(

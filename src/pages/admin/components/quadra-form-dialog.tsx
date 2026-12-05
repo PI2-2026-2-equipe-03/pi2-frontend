@@ -39,7 +39,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import {
-  useAllArenas,
+  useAllMyArenas,
   useCreateQuadra,
   useUpdateQuadra,
 } from '@/lib/api/queries'
@@ -103,7 +103,7 @@ function useUploadInProgress(ref: RefObject<HTMLDivElement | null>): boolean {
 type QuadraFormProps = Pick<QuadraFormDialogProps, 'quadra' | 'onOpenChange'>
 
 function QuadraForm({ quadra, onOpenChange }: QuadraFormProps) {
-  const arenasQuery = useAllArenas()
+  const arenasQuery = useAllMyArenas()
   const arenas = arenasQuery.data ?? []
   const initial = initialValues(quadra, arenas)
   const create = useCreateQuadra()

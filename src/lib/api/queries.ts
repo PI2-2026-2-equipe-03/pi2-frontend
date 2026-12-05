@@ -54,6 +54,7 @@ import {
 import {
   createQuadra,
   deleteQuadra,
+  listMyQuadras,
   listQuadras,
   type ListQuadrasParams,
   updateQuadra,
@@ -490,5 +491,29 @@ export function useMyArenas(params: ListArenasParams, enabled = true) {
       items: response.data.map(toArena),
       pagination: response.pagination,
     }),
+  })
+}
+
+// management list (GET /courts/mine), scoped by the backend. the key keeps the
+// `quadras` prefix so every court write and the deferred delete reach it
+export function useMyQuadras(params: ListQuadrasParams = {}) {
+  return useQuery({
+    queryKey: ['quadras', 'mine', params] as const,
+    queryFn: () => listMyQuadras(params),
+    select: (response): Quadra[] => response.data.map(toQuadra),
+  })
+}
+
+const MY_ARENAS_ALL_PARAMS: ListArenasParams = { page: 1, limit: 100 }
+
+// every arena the caller manages, for pickers and court -> arena joins. one
+// page is enough here (a manager owns a handful), unlike the public list that
+// useAllArenas has to walk. shares the cache entry of any screen asking for the
+// same page
+export function useAllMyArenas() {
+  return useQuery({
+    queryKey: ['arenas', 'mine', MY_ARENAS_ALL_PARAMS] as const,
+    queryFn: () => listMyArenas(MY_ARENAS_ALL_PARAMS),
+    select: (response): Arena[] => response.data.map(toArena),
   })
 }
