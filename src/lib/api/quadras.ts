@@ -47,6 +47,19 @@ export function listQuadras(params: ListQuadrasParams = {}) {
   })
 }
 
+// GET /courts/mine: the management list. ADM sees every court, CLI only the
+// ones in its own arenas, USR gets 403. kept apart from listQuadras on purpose:
+// GET /courts is the public showcase and has no scope. the schema is .strict()
+// and takes only arenaId/disponivel, so page/limit would be a 400
+export function listMyQuadras(params: ListQuadrasParams = {}) {
+  if (env.VITE_USE_MOCKS) return mocks.listMyQuadras(params)
+  return customInstance<ListQuadrasResponse>({
+    url: '/courts/mine',
+    method: 'GET',
+    params: compactParams(params),
+  })
+}
+
 export function createQuadra(body: CreateQuadraBody) {
   if (env.VITE_USE_MOCKS) return mocks.createQuadra(body)
   return customInstance<CreateQuadraResponse>({

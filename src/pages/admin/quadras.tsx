@@ -1,5 +1,6 @@
 import { Pencil, Plus, Trash2, Video, VideoOff } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog'
 import { EmptyState } from '@/components/empty-state'
@@ -16,11 +17,11 @@ import {
 } from '@/components/ui/table'
 import {
   indexById,
-  useAllArenas,
+  useAllMyArenas,
   useCameras,
   useDeleteCamera,
   useDeleteQuadra,
-  useQuadras,
+  useMyQuadras,
 } from '@/lib/api/queries'
 import type { Camera, Quadra } from '@/lib/types'
 import { useReturnFocus } from '@/lib/use-return-focus'
@@ -123,7 +124,7 @@ function CameraCell({
   const hasCamera = camera != null
 
   return (
-    <div className="flex items-center gap-2 flex-wrap">
+    <div className="flex flex-wrap items-center gap-2">
       {hasCamera ? (
         <>
           <span className="font-mono text-sm">{camera!.identificador}</span>
@@ -170,10 +171,10 @@ function CameraCell({
 
 // tela de gestão de quadras e câmeras: CRUD completo (F6-11 / RF-14)
 export function AdminQuadras() {
-  const quadrasQuery = useQuadras()
+  const quadrasQuery = useMyQuadras()
   const camerasQuery = useCameras()
   // nome da arena é detalhe: falha em /arenas não pode esconder a tabela
-  const arenasQuery = useAllArenas()
+  const arenasQuery = useAllMyArenas()
   const deleteQuadra = useDeleteQuadra()
   const deleteCamera = useDeleteCamera()
 
@@ -210,6 +211,8 @@ export function AdminQuadras() {
 
   const isLoading = quadrasQuery.isPending || camerasQuery.isPending
   const isError = quadrasQuery.isError || camerasQuery.isError
+  // only once the arenas answered: while loading or failed it stays unknown
+  const hasNoArena = arenasQuery.isSuccess && arenasQuery.data.length === 0
 
   function openDeleteDialog(next: DeleteTarget) {
     returnFocus.capture()
@@ -273,17 +276,35 @@ export function AdminQuadras() {
           isRetrying={quadrasQuery.isFetching || camerasQuery.isFetching}
         />
       ) : rows.length === 0 ? (
-        <EmptyState
-          ilustracao="sem-quadras"
-          title="Nenhuma quadra cadastrada"
-          description="Cadastre a primeira quadra da sua arena para começar."
-          action={
-            <Button onClick={() => openQuadraForm(null)}>
-              <Plus className="size-4" />
-              Cadastrar quadra
-            </Button>
-          }
-        />
+        // two different empties: no arena means a court cannot be created at
+        // all, so the way out is the arena screen, not this form
+        hasNoArena ? (
+          <EmptyState
+            ilustracao="sem-quadras"
+            title="Você ainda não tem uma arena"
+            description="Cadastre sua arena primeiro: as quadras e as câmeras ficam dentro dela."
+            action={
+              <Button asChild>
+                <Link to="/admin/arenas">
+                  <Plus className="size-4" />
+                  Cadastrar arena
+                </Link>
+              </Button>
+            }
+          />
+        ) : (
+          <EmptyState
+            ilustracao="sem-quadras"
+            title="Você ainda não tem quadras"
+            description="Cadastre a primeira quadra da sua arena para começar."
+            action={
+              <Button onClick={() => openQuadraForm(null)}>
+                <Plus className="size-4" />
+                Cadastrar quadra
+              </Button>
+            }
+          />
+        )
       ) : (
         <>
           <div className="bg-card hidden overflow-hidden rounded-2xl border lg:block">
