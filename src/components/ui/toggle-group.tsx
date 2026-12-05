@@ -11,7 +11,7 @@ const toggleVariants = cva(
       variant: {
         // on = brand blue surface with white text (the chip's pair), off = outline
         outline:
-          'border-input bg-background text-foreground hover:bg-accent hover:text-accent-foreground data-[state=on]:bg-tg-brand-blue data-[state=on]:text-white data-[state=on]:border-tg-brand-blue dark:bg-input/30',
+          'border-input bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:bg-input/30 data-[state=on]:bg-tg-brand-blue data-[state=on]:text-white data-[state=on]:border-tg-brand-blue dark:data-[state=on]:bg-tg-brand-blue',
       },
     },
     defaultVariants: { variant: 'outline' },

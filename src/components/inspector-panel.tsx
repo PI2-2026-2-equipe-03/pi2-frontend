@@ -54,7 +54,7 @@ export function InspectorPanel({
 }: InspectorPanelProps) {
   const sideBySide = useMediaQuery(SIDE_BY_SIDE_QUERY)
   const opener = useRef<HTMLElement | null>(null)
-  const asideRef = useRef<HTMLElement | null>(null)
+  const headingRef = useRef<HTMLHeadingElement | null>(null)
 
   // layout effects of the commit that opens the panel run before anything
   // moves focus (radix focuses in a passive effect), so the opener is still
@@ -73,7 +73,7 @@ export function InspectorPanel({
 
   // side-by-side is not a dialog, so radix is not there to move focus in
   useEffect(() => {
-    if (open && sideBySide) asideRef.current?.focus()
+    if (open && sideBySide) headingRef.current?.focus()
   }, [open, sideBySide])
 
   if (!sideBySide) {
@@ -106,8 +106,6 @@ export function InspectorPanel({
 
   return (
     <aside
-      ref={asideRef}
-      tabIndex={-1}
       aria-label={title}
       data-slot="inspector-panel"
       onKeyDown={(event) => {
@@ -117,15 +115,22 @@ export function InspectorPanel({
         returnFocus()
       }}
       className={cn(
-        'bg-card border-border flex w-full max-w-sm shrink-0 flex-col rounded-xl border outline-none',
-        'focus-visible:ring-ring/70 focus-visible:ring-[3px]',
+        'bg-card border-border flex w-full max-w-sm shrink-0 flex-col rounded-xl border',
         className,
       )}
     >
       <div className="border-border flex items-start justify-between gap-3 border-b p-4">
         <div className="flex min-w-0 flex-col gap-1">
           {kicker ? <TechnicalLabel>{kicker}</TechnicalLabel> : null}
-          <h2 className="text-foreground text-lg font-semibold">{title}</h2>
+          {/* focus lands on the title, not on the whole card: a ring around the
+              panel says nothing, the heading is what a reader needs announced */}
+          <h2
+            ref={headingRef}
+            tabIndex={-1}
+            className="text-foreground text-lg font-semibold outline-none"
+          >
+            {title}
+          </h2>
           {description ? (
             <p className="text-muted-foreground text-sm">{description}</p>
           ) : null}

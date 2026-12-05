@@ -74,7 +74,11 @@ function Button({
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={cn(
+        buttonVariants({ variant, size, className }),
+        // pending is not disabled-looking: the loader is what says "working"
+        showLoader && 'disabled:opacity-100',
+      )}
       disabled={disabled || showLoader}
       aria-busy={showLoader || undefined}
       {...props}
