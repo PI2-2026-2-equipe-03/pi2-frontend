@@ -75,10 +75,15 @@ Restrições duráveis:
   não tem cascade.
 - **Orval está configurado e nunca gerou código.** Não existe `src/lib/api/endpoints.ts` nem
   `src/lib/api/model/`; nada pode assumir que existam.
-- `fotoUrl` de arena e quadra é nullable de propósito: o backend não expõe upload e responde
-  `null`. Quem renderiza decide o placeholder.
-- Upload de foto de arena/quadra, reserva de quadra e as rotas de câmeras/usuários do menu admin
-  **não existem** — não são lacunas de interface a preencher por conta própria.
+- `fotoUrl` de arena e quadra é nullable de propósito: o registro pode não ter foto e o backend
+  responde `null`. Quem renderiza decide o placeholder.
+- **O backend expõe upload de imagem:** `POST /uploads` (commit `64b6511` do `pi2-backend`), que
+  recebe PNG, JPG ou WebP de até 5 MB e devolve a URL. O front o consome por `ImageUpload` em
+  arena e quadra, com o contexto (`arena`, `court`, `sponsor`, `avatar`) como parâmetro de query; a resposta traz
+  `url` e `key`, e a imagem fica convertida em WebP. Foto continua opcional: dá para
+  salvar sem ela e enviar depois.
+- Reserva de quadra e as rotas de câmeras/usuários do menu admin **não existem** — não são
+  lacunas de interface a preencher por conta própria.
 
 Terminologia do produto (a interface e o código usam estes termos, em pt-BR): **arena**, **quadra**,
 **replay**, **câmera**, **patrocinador**, **gestor**, **botoeira**, **agente de gravação**.
