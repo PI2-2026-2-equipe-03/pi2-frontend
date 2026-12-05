@@ -1,7 +1,8 @@
-import { AlertTriangle, Loader2, Upload, X } from 'lucide-react'
+import { AlertTriangle, Upload, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import * as React from 'react'
 
+import { RepetecoLoader } from '@/components/repeteco-loader'
 import { Button } from '@/components/ui/button'
 import { type UploadContext, uploadImage } from '@/lib/api/uploads'
 import { hideForbidden } from '@/lib/auth/forbidden-signal'
@@ -21,6 +22,8 @@ type ImageUploadProps = {
   onChange: (url: string | null) => void
   label?: string
   disabled?: boolean
+  /** fires when a file starts and stops uploading, so the form can block submit */
+  onUploadingChange?: (isUploading: boolean) => void
 }
 
 // public surface for consumers:
@@ -31,6 +34,7 @@ export function ImageUpload({
   onChange,
   label = 'Imagem',
   disabled = false,
+  onUploadingChange,
 }: ImageUploadProps) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(value)
   const [isUploading, setIsUploading] = useState(false)
@@ -173,6 +177,17 @@ export function ImageUpload({
     [handleFileSelect],
   )
 
+  // mirror the internal state to the parent; a ref keeps an inline callback
+  // from re-firing the effect on every render
+  const onUploadingChangeRef = useRef(onUploadingChange)
+  useEffect(() => {
+    onUploadingChangeRef.current = onUploadingChange
+  })
+  useEffect(() => {
+    onUploadingChangeRef.current?.(isUploading)
+    return () => onUploadingChangeRef.current?.(false)
+  }, [isUploading])
+
   const hasImage = previewUrl !== null
 
   return (
@@ -255,13 +270,8 @@ export function ImageUpload({
             aria-live="polite"
             aria-label="Enviando imagem"
           >
-            <Loader2
-              className="size-8 animate-spin text-white"
-              aria-hidden="true"
-            />
-            <span className="mt-2 text-sm text-white">
-              {isUploading ? 'Enviando...' : ''}
-            </span>
+            <RepetecoLoader label="" className="size-8 text-white" />
+            <span className="mt-2 text-sm text-white">Enviando...</span>
           </div>
         )}
       </div>

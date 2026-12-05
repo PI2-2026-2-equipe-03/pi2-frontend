@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Check, ChevronsUpDown, Loader2, Save } from 'lucide-react'
-import { type RefObject, useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 
@@ -76,30 +76,6 @@ function initialValues(quadra: Quadra | null, arenas: Arena[]): QuadraInput {
   }
 }
 
-// ImageUpload does not expose its internal upload state (known defect, to be
-// fixed in the component later): observe the "Enviando imagem" status overlay
-// it renders while a file is in flight, so the submit can be blocked without
-// touching the component
-function useUploadInProgress(ref: RefObject<HTMLDivElement | null>): boolean {
-  const [isUploading, setIsUploading] = useState(false)
-
-  useEffect(() => {
-    const node = ref.current
-    if (!node) return
-    const overlay = '[role="status"][aria-label="Enviando imagem"]'
-    const sync = () => setIsUploading(node.querySelector(overlay) !== null)
-    sync()
-    const observer = new MutationObserver(sync)
-    observer.observe(node, { childList: true, subtree: true })
-    return () => {
-      observer.disconnect()
-      setIsUploading(false)
-    }
-  }, [ref])
-
-  return isUploading
-}
-
 type QuadraFormProps = Pick<QuadraFormDialogProps, 'quadra' | 'onOpenChange'>
 
 function QuadraForm({ quadra, onOpenChange }: QuadraFormProps) {
@@ -109,8 +85,7 @@ function QuadraForm({ quadra, onOpenChange }: QuadraFormProps) {
   const create = useCreateQuadra()
   const update = useUpdateQuadra()
   const [submitError, setSubmitError] = useState<string | null>(null)
-  const uploadRef = useRef<HTMLDivElement | null>(null)
-  const isUploading = useUploadInProgress(uploadRef)
+  const [isUploading, setIsUploading] = useState(false)
   const isPending = create.isPending || update.isPending
 
   const form = useForm<QuadraInput>({
@@ -214,15 +189,14 @@ function QuadraForm({ quadra, onOpenChange }: QuadraFormProps) {
           render={({ field }) => (
             <FormItem>
               <Label htmlFor="image-upload-court">Foto da quadra</Label>
-              <div ref={uploadRef}>
-                <ImageUpload
-                  context="court"
-                  label="Foto da quadra"
-                  value={field.value}
-                  onChange={field.onChange}
-                  disabled={isPending}
-                />
-              </div>
+              <ImageUpload
+                context="court"
+                label="Foto da quadra"
+                value={field.value}
+                onChange={field.onChange}
+                onUploadingChange={setIsUploading}
+                disabled={isPending}
+              />
               <p className="text-muted-foreground text-xs">
                 Opcional: dá para salvar a quadra sem foto e enviar depois.
               </p>
