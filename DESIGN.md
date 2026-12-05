@@ -246,7 +246,8 @@ cabeçalho**, onde opaco mede 5,85:1 em claro e 4,51:1 no escuro. Fora do cabeç
 
 **Display Font:** Geologica (fallback system-ui) — display e números.
 **Body Font:** Poppins (fallback system-ui, -apple-system, Segoe UI, Roboto) — toda a interface.
-**Label/Mono Font:** pilha de sistema (`ui-monospace`), sem fonte monoespaçada de marca.
+**Label/Mono Font:** pilha de sistema (`ui-monospace`), sem fonte monoespaçada de marca. É a voz da
+camada de rótulo técnico (kicker, índice de linha, código), sempre em `text-2xs` ou maior.
 
 **Character:** Poppins é geométrica, aberta e amigável sem ser infantil — é a voz normal do produto.
 Geologica entra onde o número precisa ter peso de placar: duração, data, métrica, display. O
@@ -431,6 +432,82 @@ o traço cai de 33 para 26, o que mantém a boca do "e" aberta em ~2px — antes
 anel. O ciclo de 1.8s desenha o arco, estala a seta (`scale 0→1` com overshoot) e rebobina. Sob
 `prefers-reduced-motion` tudo isso vira um pulso de opacidade. Cor por `currentColor`.
 
+### Form Controls: Tabs, Select, ToggleGroup, Separator, ScrollArea
+
+Primitivas Radix no estilo do repeteco, em `src/components/ui/`. Todas nascem com o anel de foco
+`ring-[3px]` em **`ring/70`** (4,67:1 claro / 4,25:1 escuro contra a página; em `/50` medem 2,79 e
+2,75). **Depois de cada `shadcn add`, confira e restaure `/70`**: o CLI reverte.
+
+- **Tabs:** sublinhado, não pílula. A marca da aba ativa é uma régua azul de 2px na linha de base
+  (`--tg-brand-text`), porque a pílula amarela pertence à navegação ("onde você está") e aba é seção
+  da mesma tela. Altura `h-touch-min`, `dense:h-9`. O anel é desenhado `inset`, senão a rolagem da
+  lista o corta.
+- **Select:** mesma caixa do `Input` (44px, `text-base`, borda e `shadow-xs`), lista em `popover`
+  com item de 44px no toque. Lista longa é `Select`; 2–4 opções são chip.
+- **ToggleGroup:** barra unida com borda única e arestas compartilhadas (controle segmentado, não
+  três chips). Ligado = `--tg-brand-blue` com texto branco (9,90:1 claro / 7,63:1 escuro), com
+  variante `dark:` explícita para vencer o `dark:bg-input/30` do estado desligado.
+- **Separator / ScrollArea:** hairline em `border`; o viewport da `ScrollArea` é focável por teclado
+  e leva o mesmo anel.
+
+### Editorial Vocabulary (Stadium Control)
+
+Vocabulário de composição trazido do protótipo **Stadium Control × Digital Playground**. Pela
+**decisão D-10 entra tudo que não é cor**: a paleta azul `#103A9E` + amarelo `#F2C111` e a tipografia
+Poppins/Geologica ficam. Violeta `#1C0A65` e citron `#F5E600` não entram em nenhuma área. Os
+componentes são **agnósticos de dados** (recebem por props) e **nenhuma variável CSS nova** foi
+criada: eles compõem pares dos tokens existentes. Medições em
+`docs/prints/f7-01/contraste.md`.
+
+- **`EditorialPageHeader`** (`src/components/editorial-page-header.tsx`): kicker em rótulo técnico,
+  número de seção em Geologica (`02`), título em Poppins 700, texto de apoio, grafismo e ação
+  primária + secundária. Duas colunas de `lg` para cima; abaixo, o grafismo desce para baixo do
+  texto e as ações ficam logo sob a cópia, ao alcance do polegar. `compact` tira o grafismo para
+  página operacional. **O botão `brand` (amarelo) é a ação primária e é o único amarelo da tela.**
+- **`CourtGraphic`**: marcações de quadra de vôlei de areia 16 × 8 m em `currentColor`. É
+  **placeholder**; a arte final tem briefing em
+  `docs/design/briefings/grafismo-quadra-areia.md` e entra por `src="/grafismos/quadra-areia.svg"`.
+  Decorativo (`aria-hidden`), nunca dado.
+- **`OperationalMetricStrip`**: faixa tipográfica. Números em Geologica 700 (`2.75rem` de `sm` para
+  cima, `3xl` abaixo), rótulo e índice em mono, divisores de 1px. Abaixo de `sm` cada métrica é uma
+  **linha** (rótulo à esquerda, número à direita), nunca um cartão. `StatCard` **continua
+  existindo** só porque `/admin` ainda o consome; deixa de ser a fundação de métrica.
+- **`InspectorPanel`**: de `lg` para cima é uma coluna ao lado da lista, **não modal** (a lista
+  segue usável); abaixo de `lg` é `Sheet`: gaveta em tablet (`md:max-w-md`), tela cheia no celular.
+  Foco: ao abrir lateral cai no título; `Escape` fecha; ao fechar, o foco **volta ao acionador**
+  (capturado no commit que abre, ou `restoreFocusTo` quando o acionador pode sumir). Verificado nos
+  três tamanhos.
+- **`CameraStatusLabel`** + `lib/camera-status.ts`: **ícone + texto**, nunca cor sozinha. Forma
+  própria por estado (círculo-ok, chave inglesa, câmera cortada). O texto fica em `--foreground`
+  porque nem todas as cores de status chegam a 4,5:1 como texto; o ícone de "manutenção" mede 3,08:1
+  e a informação não depende dele. Status desconhecido cai em "Inativa".
+- **Camada de rótulo técnico** (`technical-label.tsx`): `TechnicalLabel` (mono, caixa alta,
+  `tracking 0.12em`, `text-2xs`), `RowIndex` (índice `01`, `aria-hidden`) e `TechnicalCode` (código
+  copiável, `select-all`). A mono é a pilha do sistema; não há fonte monoespaçada de marca.
+
+### Loader em uso
+
+O loader da marca (`RepetecoLoader`) deixou de existir só no toast. Agora aparece em
+`RouteFallback` (sob a logo, em `--tg-brand-text`), `TableSkeleton` (sobre o placeholder, sem mudar
+a caixa), `Button` com `loading` (inerte, `aria-busy`, opacidade cheia: o loader é o que diz
+"trabalhando"), `PullToRefresh` (no lugar do `RefreshCw` girando) e `ImageUpload`. Sob
+`prefers-reduced-motion` o próprio loader vira pulso.
+
+### Named Rules (vocabulário editorial)
+
+**A Regra da Faixa, Não do Cartão.** Métrica é faixa tipográfica com divisor, não grade de cartões
+idênticos. Cartão de KPI com ícone em círculo é a anti-referência do projeto.
+
+**A Regra do Rótulo Que Não Carrega.** Rótulo técnico (mono, índice, código) rotula e indexa; nunca
+é a única forma de a informação existir. O que é decorativo é `aria-hidden`.
+
+**A Regra da Arte Provisória.** Placeholder não se mistura com arquivo final: o componente aceita o
+caminho definitivo, o caminho esperado está documentado, e ao chegar o arquivo o desenho provisório
+é **removido**, não mantido ao lado.
+
+**A Regra do Segundo Amarelo.** Composição com a logo (que já tem o "e" amarelo) não ganha segundo
+amarelo, nem no slogan. Estudo e veredito em `docs/design/estudos/logo-slogan/VEREDITO.md`.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -448,6 +525,9 @@ anel. O ciclo de 1.8s desenha o arco, estala a seta (`scale 0→1` com overshoot
 - **Do** declarar o fallback de `prefers-reduced-motion` ao criar animação nova; o sistema já
   trata rota, dialog, sheet e spinner, e a exceção nova é sua responsabilidade.
 - **Do** usar Geologica em número e display, Poppins em todo o resto.
+- **Do** medir contraste de todo par novo **nos dois temas** (≥ 4,5:1 em texto) antes de entrar: o
+  protótipo é só claro e a aplicação não é.
+- **Do** abrir tela de gestão com `EditorialPageHeader` e medir com `OperationalMetricStrip`.
 
 ### Don't:
 
@@ -465,6 +545,9 @@ anel. O ciclo de 1.8s desenha o arco, estala a seta (`scale 0→1` com overshoot
 - **Don't** mostrar bottom nav e sidebar ao mesmo tempo, nem resolver tabela estreita com rolagem
   horizontal — ela vira card.
 - **Don't** reduzir a fonte de um input abaixo de `text-base`.
+- **Don't** trazer violeta `#1C0A65` ou citron `#F5E600` do protótipo (D-10): vale a paleta de marca.
+- **Don't** montar métrica como grade de cartões idênticos nem pôr segundo amarelo numa composição
+  com a logo.
 - **Don't** usar cinza puro ou `#000`: os neutros do sistema são levemente azulados.
 - **Don't** desenhar tela de gestor como dashboard SaaS genérico — cinza sobre cinza, card de
   métrica vazio, ilustração corporativa. É a anti-referência confirmada do projeto.

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Estudo: logo + slogan (F7-01)</title>
+<style>
+  @font-face{font-family:Poppins;font-weight:500;src:url(../../../../node_modules/@fontsource/poppins/files/poppins-latin-500-normal.woff2)}
+  @font-face{font-family:Poppins;font-weight:600;src:url(../../../../node_modules/@fontsource/poppins/files/poppins-latin-600-normal.woff2)}
+  :root{--blue:#103a9e;--blue-dark:#0b2a75;--yellow:#f2c111;--bg:#f2f5fa;--fg:#1b2233;--muted:#5b6475}
+  *{box-sizing:border-box}
+  body{margin:0;padding:24px 16px 64px;font-family:Poppins,system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+  main{max-width:72rem;margin:0 auto}
+  h1{font-size:1.5rem;margin:0 0 4px} h2{font-size:1.125rem;margin:40px 0 4px} p.lead{color:var(--muted);margin:0 0 16px;max-width:60ch}
+  code{font-family:ui-monospace,monospace;font-size:.8125rem}
+  .row{display:grid;gap:16px;grid-template-columns:1fr}
+  @media (min-width:64rem){.row{grid-template-columns:repeat(3,1fr)}}
+  figure{margin:0} figcaption{font-size:.75rem;color:var(--muted);margin-top:6px}
+  /* a 390px-wide phone header, drawn at real size */
+  .hdr{background:var(--blue);color:#fff;height:64px;display:flex;align-items:center;gap:12px;padding:0 16px;width:390px;max-width:100%;overflow:hidden}
+  .hdr.wide{width:100%}
+  .hdr .btn{width:44px;height:44px;border-radius:999px;background:rgb(255 255 255/.1);flex:none}
+  .logo{display:block;height:23px;width:auto;flex:none}
+  .slogan{font-weight:500;font-size:11px;line-height:1.25;color:rgb(255 255 255/.85);letter-spacing:.01em}
+  .lockup-h{display:flex;align-items:center;gap:12px;min-width:0}
+  .lockup-h .rule{width:1px;height:24px;background:rgb(255 255 255/.35);flex:none}
+  .grow{flex:1;min-width:0}
+  /* stacked, on an opening surface */
+  .stage{background:var(--blue);color:#fff;min-height:260px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:32px 16px;text-align:center;position:relative;overflow:hidden}
+  .stage .logo{height:44px}
+  .stage .slogan{font-size:1rem;color:rgb(255 255 255/.9)}
+  .stage .sub{font-size:.875rem;color:rgb(255 255 255/.75)}
+  .stage .dot{color:#fff}
+  .y{color:var(--yellow)}
+  .bad{outline:2px dashed #c0392b;outline-offset:4px}
+  .tag{font:600 .6875rem/1 ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  table{border-collapse:collapse;font-size:.8125rem;margin-top:8px} td,th{border:1px solid #d5dbe6;padding:6px 10px;text-align:left}
+</style>
+</head>
+<body>
+<main>
+  <h1>Estudo de composição: logo + slogan</h1>
+  <p class="lead">Slogan oficial: <b>“Esse lance merece repeteco.”</b> (apoio: “Apertou o botão na quadra, o replay é seu.”). Tudo abaixo é HTML/CSS puro, com a logo do kit de marca em arquivo. Nenhuma arte nova.</p>
+
+  <h2>1. No cabeçalho (64px, a faixa que existe em todas as áreas)</h2>
+  <p class="lead">Mede se o slogan cabe sem tirar nada do que já mora ali: botão de menu (44px) à esquerda e avatar (44px) à direita no celular.</p>
+  <div class="row">
+    <figure>
+      <div class="hdr"><div class="btn"></div><img class="logo" src="logo-horizontal-branco-amarelo.svg" alt="repeteco" style="height:23px"><div class="grow"></div><div class="btn"></div></div>
+      <figcaption>A · logo sozinha (hoje). 390px.</figcaption>
+    </figure>
+    <figure>
+      <div class="hdr" id="hB"><div class="btn"></div><div class="lockup-h grow"><img class="logo" src="logo-horizontal-branco-amarelo.svg" alt="repeteco"><span class="rule"></span><span class="slogan" id="sB">Esse lance merece repeteco.</span></div><div class="btn"></div></div>
+      <figcaption>B · lado a lado. 390px: o slogan <b>quebra em 2 linhas</b> ou é cortado (medido abaixo).</figcaption>
+    </figure>
+    <figure>
+      <div class="hdr wide"><div class="lockup-h"><img class="logo" src="logo-horizontal-branco-amarelo.svg" alt="repeteco"><span class="rule"></span><span class="slogan">Esse lance merece repeteco.</span></div><div class="grow"></div><div class="btn"></div></div>
+      <figcaption>B · lado a lado em desktop (1280px). Cabe.</figcaption>
+    </figure>
+  </div>
+
+  <h2>2. Em superfície de abertura (login, troca de área, estado vazio de marca)</h2>
+  <p class="lead">Aqui não há botão nem avatar disputando a faixa: a composição empilhada respira e o slogan sobe para 16px.</p>
+  <div class="row">
+    <figure>
+      <div class="stage"><img class="logo" src="logo-horizontal-branco-amarelo.svg" alt="repeteco"><p class="slogan" style="margin:0">Esse lance merece repeteco.</p><p class="sub" style="margin:0">Apertou o botão na quadra, o replay é seu.</p></div>
+      <figcaption>C · empilhada, tudo em branco. É a recomendada.</figcaption>
+    </figure>
+    <figure>
+      <div class="stage bad"><img class="logo" src="logo-horizontal-branco-amarelo.svg" alt="repeteco"><p class="slogan" style="margin:0">Esse lance merece <span class="y">repeteco.</span></p></div>
+      <figcaption>D · “repeteco” em amarelo no slogan. <b>Reprovada:</b> segunda ocorrência de amarelo ao lado do “e” da logo (Regra do Instante).</figcaption>
+    </figure>
+    <figure>
+      <div class="stage" style="background:var(--bg);color:var(--fg)"><img class="logo" src="logo-horizontal.svg" alt="repeteco"><p class="slogan" style="margin:0;color:var(--muted);font-size:1rem">Esse lance merece repeteco.</p></div>
+      <figcaption>E · sobre fundo claro (logo do kit para claro).</figcaption>
+    </figure>
+  </div>
+
+  <h2>3. Medição</h2>
+  <table id="m"><thead><tr><th>Item</th><th>Valor</th></tr></thead><tbody></tbody></table>
+</main>
+<script>
+  const rows=[]; const add=(k,v)=>rows.push([k,v])
+  const s=document.getElementById('sB'), h=document.getElementById('hB')
+  add('Altura de linha do slogan no cabeçalho de 390px (px)', Math.round(s.getBoundingClientRect().height))
+  add('Linhas do slogan no cabeçalho de 390px', Math.round(s.getBoundingClientRect().height/ (11*1.25)))
+  add('Largura útil entre menu e avatar a 390px (px)', Math.round(h.querySelector('.grow').getBoundingClientRect().width))
+  add('Largura de logo + divisor + slogan numa linha só (px)', Math.round(23*1670/380*0+ document.querySelector('.hdr .logo').getBoundingClientRect().width + 25 + (()=>{const c=document.createElement('span');c.className='slogan';c.style.whiteSpace='nowrap';c.style.position='absolute';c.textContent='Esse lance merece repeteco.';document.body.appendChild(c);const w=c.getBoundingClientRect().width;c.remove();return w})()))
+  add('Contraste branco 85% do slogan sobre #103A9E', '7,59 : 1 no claro; 5,99 : 1 no escuro (cabeçalho #1E4BB8)')
+  add('Contraste do amarelo #F2C111 sobre #103A9E (superfície)', '5,85 : 1, mas é segundo amarelo: reprovado por regra, não por medida')
+  document.querySelector('#m tbody').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')
+</script>
+</body>
+</html>

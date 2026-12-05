@@ -2,6 +2,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { Slot } from 'radix-ui'
 import * as React from 'react'
 
+import { RepetecoLoader } from '@/components/repeteco-loader'
 import { cn } from '@/lib/utils'
 
 // focus ring is /70, not shadcn's /50: at /50 it measures ~2.8:1 against the
@@ -54,21 +55,39 @@ function Button({
   variant = 'default',
   size = 'default',
   asChild = false,
+  loading = false,
+  children,
+  disabled,
   ...props
 }: React.ComponentProps<'button'> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean
+    /** pending state: brand loader before the label, button inert and busy */
+    loading?: boolean
   }) {
   const Comp = asChild ? Slot.Root : 'button'
+  // asChild cannot take a sibling next to its child, so loading is a no-op there
+  const showLoader = loading && !asChild
 
   return (
     <Comp
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={cn(
+        buttonVariants({ variant, size, className }),
+        // pending is not disabled-looking: the loader is what says "working"
+        showLoader && 'disabled:opacity-100',
+      )}
+      disabled={disabled || showLoader}
+      aria-busy={showLoader || undefined}
       {...props}
-    />
+    >
+      {showLoader ? (
+        <RepetecoLoader label="" className="size-4 shrink-0" />
+      ) : null}
+      {children}
+    </Comp>
   )
 }
 

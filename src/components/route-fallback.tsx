@@ -1,4 +1,6 @@
 import { Logo } from '@/components/logo'
+import { RepetecoLoader } from '@/components/repeteco-loader'
+import { TechnicalLabel } from '@/components/technical-label'
 import { Skeleton } from '@/components/ui/skeleton'
 
 // shown while an area chunk is still in flight. the shell lives in the entry
@@ -19,14 +21,9 @@ export function RouteFallback() {
         <Skeleton className="size-9 rounded-full" />
       </div>
 
-      <div className="mx-auto w-full max-w-5xl flex-1 space-y-6 p-6">
-        <Skeleton className="h-8 w-1/3" />
-        <Skeleton className="h-4 w-2/3" />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }, (_, card) => (
-            <Skeleton key={card} className="h-36 rounded-2xl" />
-          ))}
-        </div>
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6">
+        <RepetecoLoader label="" className="text-tg-brand-text size-12" />
+        <TechnicalLabel>Carregando</TechnicalLabel>
       </div>
     </div>
   )
