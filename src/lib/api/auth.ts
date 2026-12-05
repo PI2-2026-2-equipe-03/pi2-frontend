@@ -28,6 +28,7 @@ export type RegisterResponse = {
 export type LoginBody = {
   email: string
   password: string
+  rememberMe?: boolean
 }
 
 export type LoginResponse = {

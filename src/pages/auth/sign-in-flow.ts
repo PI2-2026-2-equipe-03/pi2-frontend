@@ -8,8 +8,9 @@ import { queryClient } from '@/lib/react-query'
 export async function performSignIn(input: {
   email: string
   password: string
+  rememberMe?: boolean
 }): Promise<void> {
-  await loginUser({ email: input.email, password: input.password })
+  await loginUser({ email: input.email, password: input.password, rememberMe: input.rememberMe })
   await authClient.getSession()
 }
 
