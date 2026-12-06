@@ -13,6 +13,8 @@ import { useQueryState } from 'nuqs'
 import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
+import { CourtGraphic } from '@/components/court-graphic'
+import { EditorialPageHeader } from '@/components/editorial-page-header'
 import { EmptyState } from '@/components/empty-state'
 import { MediaThumb } from '@/components/media-thumb'
 import { PaginationControl } from '@/components/pagination-control'
@@ -31,6 +33,7 @@ import {
 } from '@/components/ui/table'
 import {
   useArenaAgentTokens,
+  useAllMyArenas,
   useCurrentUser,
   useMyArenas,
 } from '@/lib/api/queries'
@@ -45,11 +48,11 @@ import type { Arena, ArenaAgent, ArenaAgentStatus } from '@/lib/types'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { useReturnFocus } from '@/lib/use-return-focus'
 
-import { AdminPageHeader } from './components/admin-page-header'
 import {
   IssueAgentTokenDialog,
   RevokeAgentTokenDialog,
 } from './components/agent-token-dialogs'
+import { ArenasOverviewStrip } from './components/arenas-overview-strip'
 import { ArenaFormDialog } from './components/arena-form-dialog'
 import { DeleteArenaDialog } from './components/delete-arena-dialog'
 import { TableSkeleton } from './components/table-skeleton'
@@ -282,6 +285,8 @@ export function AdminArenas() {
   // filters and page (same ORDER BY nome, id) and joined by arena id
   const query = useMyArenas(params)
   const agentsQuery = useArenaAgentTokens(params, manageTokens)
+  // unfiltered list: feeds the panorama, which must not move with the search
+  const allArenasQuery = useAllMyArenas()
 
   const agentById = useMemo(
     () =>
@@ -352,14 +357,47 @@ export function AdminArenas() {
   }
 
   const rows = pagination.pageItems
+  const allArenas = allArenasQuery.data ?? []
+  const agentItems = agentsQuery.data?.items
+  const overview = {
+    arenas: allArenas.length,
+    cities: new Set(allArenas.map((arena) => arena.cidade)).size,
+    withToken:
+      manageTokens && agentItems
+        ? agentItems.filter((item) => item.agent).length
+        : null,
+    withoutToken:
+      manageTokens && agentItems
+        ? agentItems.filter((item) => !item.agent).length
+        : null,
+  }
   const showAgentColumn = manageTokens
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-8">
-      <AdminPageHeader
-        titleRef={titleRef}
+      <EditorialPageHeader
+        kicker="Infraestrutura · Arenas"
+        sectionNumber={3}
         title="Arenas e agentes"
-        description="Cadastre e edite as arenas e gerencie o token do agente de gravação"
+        description="Cadastre e edite as arenas e gerencie o token do agente de gravação: cada arena se identifica pelo código e o agente, pelo token."
+        primaryAction={
+          mayCreate ? (
+            <Button variant="brand" onClick={() => handleEdit(null)}>
+              <Plus className="size-4" />
+              Cadastrar arena
+            </Button>
+          ) : undefined
+        }
+        graphic={
+          <div className="max-w-56 sm:max-w-72 lg:max-w-none">
+            <CourtGraphic />
+          </div>
+        }
+      />
+
+      <ArenasOverviewStrip
+        overview={overview}
+        loading={allArenasQuery.isPending}
       />
 
       <div className="flex flex-col gap-4">
@@ -378,12 +416,6 @@ export function AdminArenas() {
               className="pl-9"
             />
           </div>
-          {mayCreate ? (
-            <Button type="button" onClick={() => handleEdit(null)}>
-              <Plus />
-              Cadastrar arena
-            </Button>
-          ) : null}
         </div>
       </div>
 
