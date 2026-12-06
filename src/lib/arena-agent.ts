@@ -26,6 +26,3 @@ export function canManageAgentTokens(role: UserRole | undefined): boolean {
 export function canCreateArena(role: UserRole | undefined): boolean {
   return role === 'CLI' || role === 'ADM'
 }
-
-export const ADMIN_ARENA_CREATE_BLOCKER_URL =
-  'https://github.com/PI2-2026-2-equipe-03/pi2-backend/issues/81'
