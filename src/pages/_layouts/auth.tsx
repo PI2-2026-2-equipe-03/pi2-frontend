@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom'
 
 import authBg from '@/assets/auth-bg.webp'
+import { Logo } from '@/components/logo'
 import {
   headerIconClasses,
   SiteHeader,
@@ -25,7 +26,8 @@ export function AuthLayout() {
           its own scroll: a scroller inside a container fights the virtual
           keyboard on a phone. */}
       <div className="flex flex-1 md:h-[calc(100svh-var(--tg-header-height))] md:flex-none">
-        {/* the logo lives in the header now: the panel keeps only the tagline */}
+        {/* logo + slogan stack per VEREDITO.md: slogan all white, Poppins 500,
+            no second yellow. the logo already carries the yellow "e". */}
         <aside
           className="bg-tg-brand-blue-dark relative hidden flex-col justify-end gap-8 overflow-hidden bg-cover bg-center p-10 text-white md:flex md:flex-[0_0_40%]"
           style={{
@@ -34,12 +36,13 @@ export function AuthLayout() {
         >
           {/* fill-mode-backwards: without it the text would show opaque during
               the 200ms delay, then blink out to animate in */}
-          <div className="animate-in fade-in-0 fill-mode-backwards motion-safe:slide-in-from-left-4 max-w-md space-y-1 delay-200 duration-[var(--motion-duration-slow)] ease-[var(--motion-ease-out)]">
-            <p className="text-3xl leading-tight font-semibold drop-shadow-md">
-              Seus melhores momentos,
+          <div className="animate-in fade-in-0 fill-mode-backwards motion-safe:slide-in-from-left-4 max-w-md space-y-3 delay-200 duration-[var(--motion-duration-slow)] ease-[var(--motion-ease-out)]">
+            <Logo className="text-4xl" aria-hidden />
+            <p className="font-medium text-lg leading-snug drop-shadow-md">
+              Esse lance merece repeteco.
             </p>
-            <p className="text-3xl leading-tight font-semibold drop-shadow-md">
-              sempre com você.
+            <p className="text-sm text-white/75 font-normal leading-relaxed">
+              Apertou o botão na quadra, o replay é seu.
             </p>
           </div>
 
