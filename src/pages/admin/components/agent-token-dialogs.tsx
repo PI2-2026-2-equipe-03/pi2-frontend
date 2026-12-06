@@ -1,7 +1,15 @@
-import { Check, Copy, KeyRound, Loader2, Trash2 } from 'lucide-react'
+import {
+  Check,
+  Copy,
+  KeyRound,
+  Loader2,
+  ShieldAlert,
+  Trash2,
+} from 'lucide-react'
 import { type FormEvent, useId, useState } from 'react'
 import { toast } from 'sonner'
 
+import { TechnicalLabel } from '@/components/technical-label'
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -59,7 +67,7 @@ function CopyTokenField({ token }: { token: string }) {
           readOnly
           value={token}
           onFocus={(event) => event.currentTarget.select()}
-          className="font-mono text-xs"
+          className="bg-muted font-mono text-sm tracking-wide"
         />
         <Button
           type="button"
@@ -124,6 +132,9 @@ export function IssueAgentTokenDialog({
         {issued ? (
           <>
             <DialogHeader>
+              <TechnicalLabel tone="brand">
+                Agente · {issued.arenaCode} · exibido uma vez
+              </TechnicalLabel>
               <DialogTitle className="text-tg-brand-text">
                 Token gerado para {arena?.nome}
               </DialogTitle>
@@ -133,8 +144,12 @@ export function IssueAgentTokenDialog({
             </DialogHeader>
             <p
               role="alert"
-              className="border-warning/40 bg-warning/10 rounded-md border p-3 text-sm font-medium"
+              className="border-warning bg-warning/10 flex items-start gap-2 rounded-sm border-l-4 p-3 text-sm font-medium"
             >
+              <ShieldAlert
+                aria-hidden="true"
+                className="mt-0.5 size-4 shrink-0"
+              />
               Copie e guarde o token agora: ele não será exibido novamente.
             </p>
             <CopyTokenField token={issued.token} />
@@ -144,7 +159,11 @@ export function IssueAgentTokenDialog({
               </p>
             )}
             <DialogFooter>
-              <Button type="button" onClick={() => onOpenChange(false)}>
+              <Button
+                type="button"
+                variant="brand"
+                onClick={() => onOpenChange(false)}
+              >
                 Já copiei o token
               </Button>
             </DialogFooter>
@@ -152,6 +171,9 @@ export function IssueAgentTokenDialog({
         ) : (
           <>
             <DialogHeader>
+              <TechnicalLabel tone="brand">
+                Agente · {arena?.codigo}
+              </TechnicalLabel>
               <DialogTitle className="text-tg-brand-text">
                 {replacing ? 'Gerar novo token' : 'Gerar token do agente'} para{' '}
                 {arena?.nome}?
@@ -177,6 +199,7 @@ export function IssueAgentTokenDialog({
               </Button>
               <Button
                 type="button"
+                variant="brand"
                 disabled={issue.isPending}
                 onClick={handleIssue}
               >
@@ -240,6 +263,7 @@ export function RevokeAgentTokenDialog({
       <AlertDialogContent onCloseAutoFocus={handleCloseAutoFocus}>
         <form onSubmit={handleRevoke} className="grid gap-4">
           <AlertDialogHeader>
+            <TechnicalLabel tone="brand">Agente · {code}</TechnicalLabel>
             <AlertDialogTitle className="text-tg-brand-text">
               Excluir o token do agente da {arena?.nome}?
             </AlertDialogTitle>
@@ -252,7 +276,10 @@ export function RevokeAgentTokenDialog({
           <div className="flex flex-col gap-2">
             <Label htmlFor={inputId}>
               Para confirmar a exclusão, escreva{' '}
-              <span className="font-mono font-semibold">{code}</span> abaixo
+              <span className="bg-muted rounded-sm px-1.5 py-0.5 font-mono font-semibold">
+                {code}
+              </span>{' '}
+              abaixo
             </Label>
             <Input
               id={inputId}

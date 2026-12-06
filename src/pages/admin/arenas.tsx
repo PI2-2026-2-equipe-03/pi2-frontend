@@ -1,264 +1,42 @@
-import {
-  Check,
-  Copy,
-  KeyRound,
-  MapPin,
-  Pencil,
-  Plus,
-  RefreshCw,
-  Search,
-  Trash2,
-} from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useQueryState } from 'nuqs'
 import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
+import { CourtGraphic } from '@/components/court-graphic'
+import { EditorialPageHeader } from '@/components/editorial-page-header'
 import { EmptyState } from '@/components/empty-state'
-import { MediaThumb } from '@/components/media-thumb'
 import { PaginationControl } from '@/components/pagination-control'
 import { QueryErrorState } from '@/components/query-error-state'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import {
+  useAllMyArenas,
   useArenaAgentTokens,
   useCurrentUser,
   useMyArenas,
 } from '@/lib/api/queries'
-import {
-  type AgentTokenAction,
-  agentTokenActions,
-  canCreateArena,
-  canManageAgentTokens,
-} from '@/lib/arena-agent'
+import { canCreateArena, canManageAgentTokens } from '@/lib/arena-agent'
 import { usePagination, useRequestedPage } from '@/lib/pagination'
 import type { Arena, ArenaAgent, ArenaAgentStatus } from '@/lib/types'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { useReturnFocus } from '@/lib/use-return-focus'
 
-import { AdminPageHeader } from './components/admin-page-header'
 import {
   IssueAgentTokenDialog,
   RevokeAgentTokenDialog,
 } from './components/agent-token-dialogs'
+import type { AgentInfo, DialogKind } from './components/arena-agent-status'
+import { ArenaFilterBar } from './components/arena-filters'
 import { ArenaFormDialog } from './components/arena-form-dialog'
+import {
+  ArenaInventory,
+  ArenaInventorySkeleton,
+  type InventoryView,
+} from './components/arena-inventory'
+import { ArenasOverviewStrip } from './components/arenas-overview-strip'
 import { DeleteArenaDialog } from './components/delete-arena-dialog'
-import { TableSkeleton } from './components/table-skeleton'
 
 const PAGE_SIZE = 10
-
-const dateTimeFormatter = new Intl.DateTimeFormat('pt-BR', {
-  day: '2-digit',
-  month: 'short',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-})
-
-function formatDateTime(iso: string) {
-  return dateTimeFormatter.format(new Date(iso))
-}
-
-type DialogKind = 'issue' | 'revoke'
-
-type AgentInfo =
-  | { state: 'loading' }
-  | { state: 'unavailable' }
-  | { state: 'ready'; agent: ArenaAgent | null }
-
-function AgentStatus({ info }: { info: AgentInfo }) {
-  if (info.state === 'loading') {
-    return <span className="text-muted-foreground text-sm">Carregando…</span>
-  }
-  // never guess "sem token": the buttons below depend on it
-  if (info.state === 'unavailable') {
-    return <Badge variant="secondary">Status indisponível</Badge>
-  }
-  const { agent } = info
-  if (!agent) return <Badge variant="secondary">Sem token</Badge>
-  return (
-    <div className="flex max-w-56 flex-col items-start gap-1">
-      {agent.lastContactAt ? (
-        <Badge variant="success">Ativo</Badge>
-      ) : (
-        <Badge variant="warning">Aguardando conexão</Badge>
-      )}
-      <span className="text-muted-foreground text-xs">
-        Gerado em {formatDateTime(agent.createdAt)}
-        {agent.lastContactAt &&
-          ` · último contato em ${formatDateTime(agent.lastContactAt)}`}
-      </span>
-    </div>
-  )
-}
-
-function CopyCodeButton({ code }: { code: string }) {
-  const [copied, setCopied] = useState(false)
-
-  async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(code)
-      setCopied(true)
-      toast.success(`Código ${code} copiado`)
-    } catch {
-      toast.error('Não foi possível copiar o código')
-    }
-  }
-
-  return (
-    <span className="inline-flex items-center gap-1">
-      <span className="font-mono text-sm">{code}</span>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        aria-label={`Copiar código ${code}`}
-        title="Copiar código"
-        onClick={() => void handleCopy()}
-      >
-        {copied ? <Check /> : <Copy />}
-      </Button>
-    </span>
-  )
-}
-
-const ACTION_COPY: Record<
-  AgentTokenAction,
-  { label: string; dialog: DialogKind }
-> = {
-  issue: { label: 'Gerar token', dialog: 'issue' },
-  reissue: { label: 'Gerar novo token', dialog: 'issue' },
-  revoke: { label: 'Excluir token', dialog: 'revoke' },
-}
-
-function AgentTokenActions({
-  arenaName,
-  agent,
-  onAction,
-}: {
-  arenaName: string
-  agent: ArenaAgent | null
-  onAction: (kind: DialogKind) => void
-}) {
-  return (
-    <>
-      {agentTokenActions(agent).map((action) => {
-        const { label, dialog } = ACTION_COPY[action]
-        return (
-          <Button
-            key={action}
-            type="button"
-            size="sm"
-            variant={action === 'revoke' ? 'outline' : 'default'}
-            className={
-              action === 'revoke'
-                ? 'text-destructive hover:bg-destructive/10 hover:text-destructive'
-                : undefined
-            }
-            aria-label={`${label} da ${arenaName}`}
-            onClick={() => onAction(dialog)}
-          >
-            {action === 'issue' && <KeyRound />}
-            {action === 'reissue' && <RefreshCw />}
-            {action === 'revoke' && <Trash2 />}
-            {label}
-          </Button>
-        )
-      })}
-    </>
-  )
-}
-
-type ArenaRowActionsProps = {
-  arena: Arena
-  // undefined = status not known (loading or failed): no token button at all
-  agent: ArenaAgent | null | undefined
-  manageTokens: boolean
-  // table rows get icon buttons, cards get labelled ones
-  compact: boolean
-  onToken: (kind: DialogKind) => void
-  onEdit: () => void
-  onDelete: () => void
-}
-
-function ArenaRowActions({
-  arena,
-  agent,
-  manageTokens,
-  compact,
-  onToken,
-  onEdit,
-  onDelete,
-}: ArenaRowActionsProps) {
-  return (
-    <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-      {manageTokens && agent !== undefined ? (
-        <AgentTokenActions
-          arenaName={arena.nome}
-          agent={agent}
-          onAction={onToken}
-        />
-      ) : null}
-      <Button
-        type="button"
-        size={compact ? 'icon-sm' : 'sm'}
-        variant={compact ? 'ghost' : 'outline'}
-        aria-label={`Editar ${arena.nome}`}
-        title={compact ? 'Editar' : undefined}
-        onClick={onEdit}
-      >
-        <Pencil />
-        {compact ? null : 'Editar'}
-      </Button>
-      <Button
-        type="button"
-        size={compact ? 'icon-sm' : 'sm'}
-        variant={compact ? 'ghost' : 'outline'}
-        aria-label={`Excluir ${arena.nome}`}
-        title={compact ? 'Excluir' : undefined}
-        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-        onClick={onDelete}
-      >
-        <Trash2 />
-        {compact ? null : 'Excluir'}
-      </Button>
-    </div>
-  )
-}
-
-function ArenaIdentity({ arena }: { arena: Arena }) {
-  return (
-    <div className="flex min-w-0 items-start gap-3">
-      <div className="size-14 shrink-0 overflow-hidden rounded-lg">
-        <MediaThumb
-          src={arena.fotoUrl}
-          alt={`Foto da ${arena.nome}`}
-          kind="arena"
-          className="size-full object-cover"
-        />
-      </div>
-      <div className="min-w-0">
-        <p className="font-semibold break-words">{arena.nome}</p>
-        <p className="text-muted-foreground text-sm break-words">
-          {arena.cidade}
-        </p>
-        <p className="text-muted-foreground flex items-start gap-1 text-sm">
-          <MapPin className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-          <span className="break-words">{arena.endereco}</span>
-        </p>
-      </div>
-    </div>
-  )
-}
 
 // arenas of the gestão area: list, register, edit, delete and, for the ADM, the
 // recording agent token. the token value is never listed: it only appears in
@@ -270,11 +48,14 @@ export function AdminArenas() {
 
   const [q, setQ] = useQueryState('q', { defaultValue: '' })
   const search = useDebouncedValue(q.trim())
+  const [cidade, setCidade] = useQueryState('cidade', { defaultValue: '' })
+  const [view, setView] = useState<InventoryView>('lista')
   const requestedPage = useRequestedPage('page')
   const params = {
     page: requestedPage,
     limit: PAGE_SIZE,
     q: search || undefined,
+    cidade: cidade || undefined,
   }
   // the list comes from GET /arenas/mine (scoped: a CLI only sees its own
   // arenas), which has the address and the photo. the
@@ -282,6 +63,8 @@ export function AdminArenas() {
   // filters and page (same ORDER BY nome, id) and joined by arena id
   const query = useMyArenas(params)
   const agentsQuery = useArenaAgentTokens(params, manageTokens)
+  // unfiltered list: feeds the panorama, which must not move with the search
+  const allArenasQuery = useAllMyArenas()
 
   const agentById = useMemo(
     () =>
@@ -322,8 +105,8 @@ export function AdminArenas() {
   const [formOpen, setFormOpen] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<Arena | null>(null)
   const [deleteOpen, setDeleteOpen] = useState(false)
-  const titleRef = useRef<HTMLHeadingElement>(null)
-  const returnFocus = useReturnFocus(titleRef)
+  const inventoryRef = useRef<HTMLElement>(null)
+  const returnFocus = useReturnFocus(inventoryRef)
 
   function handleToken(arena: Arena, kind: DialogKind) {
     const agent = agentOf(arena)
@@ -352,40 +135,56 @@ export function AdminArenas() {
   }
 
   const rows = pagination.pageItems
+  const allArenas = allArenasQuery.data ?? []
+  const agentItems = agentsQuery.data?.items
+  const cities = [...new Set(allArenas.map((arena) => arena.cidade))].sort(
+    (a, b) => a.localeCompare(b, 'pt-BR'),
+  )
+  // with no arena at all there is nothing to search or filter yet
+  const filtered = Boolean(search || cidade)
+  const showFilters =
+    !query.isError &&
+    (query.isPending || rows.length > 0 || filtered || q !== '')
+  const overview = {
+    arenas: allArenas.length,
+    cities: new Set(allArenas.map((arena) => arena.cidade)).size,
+    withToken:
+      manageTokens && agentItems
+        ? agentItems.filter((item) => item.agent).length
+        : null,
+    withoutToken:
+      manageTokens && agentItems
+        ? agentItems.filter((item) => !item.agent).length
+        : null,
+  }
   const showAgentColumn = manageTokens
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-8">
-      <AdminPageHeader
-        titleRef={titleRef}
+      <EditorialPageHeader
+        kicker="Infraestrutura · Arenas"
+        sectionNumber={3}
         title="Arenas e agentes"
-        description="Cadastre e edite as arenas e gerencie o token do agente de gravação"
-      />
-
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="relative w-full max-w-sm">
-            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-            <Input
-              type="search"
-              aria-label="Buscar arena pelo nome"
-              placeholder="Buscar arena pelo nome"
-              value={q}
-              onChange={(event) => {
-                void setQ(event.target.value || null)
-                pagination.setPage(1)
-              }}
-              className="pl-9"
-            />
-          </div>
-          {mayCreate ? (
-            <Button type="button" onClick={() => handleEdit(null)}>
-              <Plus />
+        description="Cadastre e edite as arenas e gerencie o token do agente de gravação: cada arena se identifica pelo código e o agente, pelo token."
+        primaryAction={
+          mayCreate ? (
+            <Button variant="brand" onClick={() => handleEdit(null)}>
+              <Plus className="size-4" />
               Cadastrar arena
             </Button>
-          ) : null}
-        </div>
-      </div>
+          ) : undefined
+        }
+        graphic={
+          <div className="max-w-56 sm:max-w-72 lg:max-w-none">
+            <CourtGraphic />
+          </div>
+        }
+      />
+
+      <ArenasOverviewStrip
+        overview={overview}
+        loading={allArenasQuery.isPending}
+      />
 
       {manageTokens && agentsQuery.isError ? (
         <div
@@ -408,107 +207,90 @@ export function AdminArenas() {
         </div>
       ) : null}
 
-      {query.isPending ? (
-        <TableSkeleton columns={showAgentColumn ? 4 : 3} mobileFooter="chips" />
-      ) : query.isError ? (
-        <QueryErrorState
-          title="Não foi possível carregar as arenas"
-          error={query.error}
-          onRetry={() => void query.refetch()}
-          isRetrying={query.isFetching}
-        />
-      ) : rows.length === 0 ? (
-        <EmptyState
-          title={
-            search ? 'Nenhuma arena encontrada' : 'Nenhuma arena cadastrada'
-          }
-          description={
-            search
-              ? 'Confira o nome digitado ou limpe a busca.'
-              : 'As arenas aparecem aqui assim que forem cadastradas.'
-          }
-          action={
-            mayCreate && !search ? (
-              <Button type="button" onClick={() => handleEdit(null)}>
-                <Plus />
-                Cadastrar arena
-              </Button>
-            ) : undefined
-          }
-        />
-      ) : (
-        <>
-          <div className="bg-card hidden overflow-hidden rounded-2xl border lg:block">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="pl-4">Arena</TableHead>
-                  <TableHead>Código</TableHead>
-                  {showAgentColumn ? <TableHead>Agente</TableHead> : null}
-                  <TableHead className="pr-4 text-right">Ações</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((arena) => (
-                  <TableRow key={arena.id} data-testid="arena-agent-row">
-                    <TableCell className="min-w-60 pl-4 whitespace-normal">
-                      <ArenaIdentity arena={arena} />
-                    </TableCell>
-                    <TableCell>
-                      <CopyCodeButton code={arena.codigo} />
-                    </TableCell>
-                    {showAgentColumn ? (
-                      <TableCell>
-                        <AgentStatus info={agentInfoOf(arena)} />
-                      </TableCell>
-                    ) : null}
-                    <TableCell className="pr-4">
-                      <ArenaRowActions
-                        arena={arena}
-                        agent={agentOf(arena)}
-                        manageTokens={manageTokens}
-                        compact
-                        onToken={(kind) => handleToken(arena, kind)}
-                        onEdit={() => handleEdit(arena)}
-                        onDelete={() => handleDelete(arena)}
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-
-          <ul className="flex flex-col gap-3 lg:hidden">
-            {rows.map((arena) => (
-              <li key={arena.id}>
-                <Card className="gap-3 p-4" data-testid="arena-agent-card">
-                  <ArenaIdentity arena={arena} />
-                  <CopyCodeButton code={arena.codigo} />
-                  {showAgentColumn ? (
-                    <AgentStatus info={agentInfoOf(arena)} />
-                  ) : null}
-                  <ArenaRowActions
-                    arena={arena}
-                    agent={agentOf(arena)}
-                    manageTokens={manageTokens}
-                    compact={false}
-                    onToken={(kind) => handleToken(arena, kind)}
-                    onEdit={() => handleEdit(arena)}
-                    onDelete={() => handleDelete(arena)}
-                  />
-                </Card>
-              </li>
-            ))}
-          </ul>
-
-          <PaginationControl
-            page={pagination.page}
-            totalPages={pagination.totalPages}
-            onPageChange={pagination.setPage}
+      <section
+        ref={inventoryRef}
+        tabIndex={-1}
+        aria-labelledby="inventario-titulo"
+        className="flex scroll-mt-20 flex-col gap-6 outline-none"
+      >
+        <h2 id="inventario-titulo" className="sr-only">
+          Inventário de arenas
+        </h2>
+        {showFilters ? (
+          <ArenaFilterBar
+            query={q}
+            onQueryChange={(value) => {
+              void setQ(value || null)
+              pagination.setPage(1)
+            }}
+            city={cidade}
+            cities={cities}
+            onCityChange={(value) => {
+              void setCidade(value || null)
+              pagination.setPage(1)
+            }}
+            total={query.data?.pagination.total ?? 0}
+            view={view}
+            onViewChange={setView}
+            onClear={() => {
+              void setQ(null)
+              void setCidade(null)
+              pagination.setPage(1)
+            }}
           />
-        </>
-      )}
+        ) : null}
+        {query.isPending ? (
+          <ArenaInventorySkeleton />
+        ) : query.isError ? (
+          <QueryErrorState
+            title="Não foi possível carregar as arenas"
+            error={query.error}
+            onRetry={() => void query.refetch()}
+            isRetrying={query.isFetching}
+          />
+        ) : rows.length === 0 ? (
+          <EmptyState
+            ilustracao={filtered ? 'busca-vazia' : 'sem-arenas'}
+            title={
+              filtered ? 'Nenhuma arena encontrada' : 'Nenhuma arena cadastrada'
+            }
+            description={
+              filtered
+                ? 'Confira o nome digitado e a cidade escolhida, ou limpe a busca e o filtro.'
+                : 'As arenas aparecem aqui assim que forem cadastradas.'
+            }
+            action={
+              mayCreate && !filtered ? (
+                <Button type="button" onClick={() => handleEdit(null)}>
+                  <Plus />
+                  Cadastrar arena
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : (
+          <>
+            <ArenaInventory
+              view={view}
+              entries={rows.map((arena) => ({
+                arena,
+                agentInfo: agentInfoOf(arena),
+              }))}
+              showAgent={showAgentColumn}
+              manageTokens={manageTokens}
+              offset={(pagination.page - 1) * PAGE_SIZE}
+              onToken={handleToken}
+              onEdit={handleEdit}
+              onDelete={handleDelete}
+            />
+            <PaginationControl
+              page={pagination.page}
+              totalPages={pagination.totalPages}
+              onPageChange={pagination.setPage}
+            />
+          </>
+        )}
+      </section>
 
       <ArenaFormDialog
         arena={formTarget}

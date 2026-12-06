@@ -2,6 +2,7 @@ import Axios from 'axios'
 import { LayoutGrid, Loader2, Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
+import { TechnicalLabel } from '@/components/technical-label'
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -83,6 +84,7 @@ export function DeleteArenaDialog({
     <AlertDialog open={open} onOpenChange={handleOpenChange}>
       <AlertDialogContent onCloseAutoFocus={handleCloseAutoFocus}>
         <AlertDialogHeader>
+          <TechnicalLabel tone="brand">Arena · {arena?.codigo}</TechnicalLabel>
           <AlertDialogTitle className="text-tg-brand-text">
             Excluir {arena?.nome}?
           </AlertDialogTitle>
@@ -95,7 +97,7 @@ export function DeleteArenaDialog({
         {hasCourts ? (
           <div
             role="alert"
-            className="border-warning/40 bg-warning/10 grid gap-1 rounded-md border p-3 text-sm"
+            className="border-warning bg-warning/10 grid gap-1 rounded-sm border-l-4 p-3 text-sm"
           >
             <p className="font-medium">
               A {arena?.nome} ainda tem quadras e não pode ser excluída.
