@@ -22,6 +22,7 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { getRememberMe } from '@/lib/auth/session'
 import {
   INVALID_CREDENTIALS_MESSAGE,
   SESSION_EXPIRED_MESSAGE,
@@ -42,12 +43,9 @@ export function SignIn() {
   const reason = searchParams.get('reason')
   const sessionExpired = reason === 'session-expired'
   const sessionLoggedOut = reason === 'logout'
-  // third case: session expired but user didn't ask to be remembered
-  // cookie is not HttpOnly, so we can read it from JS
-  const dontRememberCookie =
-    typeof document !== 'undefined' &&
-    document.cookie.includes('better-auth.dont_remember')
-  const showNotRemembered = sessionExpired && dontRememberCookie
+  // third case: session expired but user didn't ask to be remembered.
+  // preference stored in localStorage at login time (cookie is HttpOnly).
+  const showNotRemembered = sessionExpired && !getRememberMe()
 
   // sign-up lands here with the e-mail when its automatic sign-in fails
   const location = useLocation()
@@ -205,7 +203,7 @@ export function SignIn() {
             loading={isSubmitting}
             className={authSubmitClasses}
           >
-            Entrar
+            {isSubmitting ? 'Entrando…' : 'Entrar'}
           </Button>
 
           <p className="text-muted-foreground text-center text-sm">

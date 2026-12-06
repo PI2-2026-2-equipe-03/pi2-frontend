@@ -201,7 +201,7 @@ export function ForgotPassword() {
             loading={isSubmitting}
             className={authSubmitClasses}
           >
-            Enviar link de recuperação
+            {isSubmitting ? 'Enviando…' : 'Enviar link de recuperação'}
           </Button>
 
           <p className="text-muted-foreground text-center text-sm">

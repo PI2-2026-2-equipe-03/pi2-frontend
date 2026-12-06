@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 test('sign-in redirects to /app', async ({ page }) => {
   await page.goto('/sign-in')
   await expect(
-    page.getByRole('heading', { name: /entrar na sua conta/i }),
+    page.getByRole('heading', { name: /^entrar$/i }),
   ).toBeVisible()
 
   await page.getByLabel('E-mail').fill('test@test.com')

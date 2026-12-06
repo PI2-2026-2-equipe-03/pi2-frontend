@@ -291,7 +291,7 @@ export function SignUp() {
             loading={isSubmitting}
             className={cn(authSubmitClasses, '@min-[34rem]:col-span-2')}
           >
-            Criar conta
+            {isSubmitting ? 'Criando conta…' : 'Criar conta'}
           </Button>
 
           <p

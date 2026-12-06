@@ -163,7 +163,7 @@ export function ResetPassword() {
             loading={isSubmitting}
             className={authSubmitClasses}
           >
-            Redefinir senha
+            {isSubmitting ? 'Salvando…' : 'Redefinir senha'}
           </Button>
 
           <p className="text-muted-foreground text-center text-sm">
