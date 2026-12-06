@@ -25,6 +25,8 @@ import { Input } from '@/components/ui/input'
 import {
   INVALID_CREDENTIALS_MESSAGE,
   SESSION_EXPIRED_MESSAGE,
+  SESSION_LOGGED_OUT_MESSAGE,
+  SESSION_NOT_REMEMBERED_MESSAGE,
   toApiAuthError,
 } from '@/lib/errors'
 import { type SignInInput, signInSchema } from '@/lib/schemas/sign-in-schema'
@@ -37,7 +39,16 @@ import {
 export function SignIn() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const sessionExpired = searchParams.get('reason') === 'session-expired'
+  const reason = searchParams.get('reason')
+  const sessionExpired = reason === 'session-expired'
+  const sessionLoggedOut = reason === 'logout'
+  // third case: session expired but user didn't ask to be remembered
+  // cookie is not HttpOnly, so we can read it from JS
+  const dontRememberCookie =
+    typeof document !== 'undefined' &&
+    document.cookie.includes('better-auth.dont_remember')
+  const showNotRemembered = sessionExpired && dontRememberCookie
+
   // sign-up lands here with the e-mail when its automatic sign-in fails
   const location = useLocation()
   const stateEmail = (location.state as { email?: unknown } | null)?.email
@@ -91,12 +102,16 @@ export function SignIn() {
         </p>
       </div>
 
-      {sessionExpired ? (
+      {sessionExpired || sessionLoggedOut || showNotRemembered ? (
         <p
           role="status"
           className="bg-muted text-foreground border-border mb-5 rounded-md border p-3 text-sm"
         >
-          {SESSION_EXPIRED_MESSAGE}
+          {showNotRemembered
+            ? SESSION_NOT_REMEMBERED_MESSAGE
+            : sessionLoggedOut
+            ? SESSION_LOGGED_OUT_MESSAGE
+            : SESSION_EXPIRED_MESSAGE}
         </p>
       ) : null}
 

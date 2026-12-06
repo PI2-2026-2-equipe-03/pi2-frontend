@@ -266,11 +266,12 @@ export function useSignOut(): () => Promise<void> {
   const navigate = useNavigate()
   return useCallback(async () => {
     await signOut()
-    navigate('/sign-in', { replace: true })
+    navigate(SESSION_LOGGED_OUT_PATH, { replace: true })
   }, [navigate])
 }
 
 const SESSION_EXPIRED_PATH = '/sign-in?reason=session-expired'
+const SESSION_LOGGED_OUT_PATH = '/sign-in?reason=logout'
 
 // distingue o "sair" voluntário da sessão que sumiu sozinha
 let signingOut = false
