@@ -68,6 +68,24 @@ export function quadraLabel(entry: Pick<CourtEntry, 'quadra' | 'arena'>) {
     : entry.quadra.nome
 }
 
+// one sentence for a court's cameras: how many, and in which state
+export function cameraSummary(cameras: readonly Camera[]): string {
+  if (cameras.length === 0) return 'Sem câmera vinculada'
+  const count = (status: CameraStatus) =>
+    cameras.filter((camera) => camera.status === status).length
+  const parts = [
+    [count('ativa'), (n: number) => (n === 1 ? 'ativa' : 'ativas')],
+    [count('inativa'), (n: number) => (n === 1 ? 'inativa' : 'inativas')],
+    [count('manutencao'), () => 'em manutenção'],
+  ] as const
+  const detail = parts
+    .filter(([n]) => n > 0)
+    .map(([n, label]) => `${n} ${label(n)}`)
+    .join(', ')
+  const total = `${cameras.length} ${cameras.length === 1 ? 'câmera' : 'câmeras'}`
+  return `${total}: ${detail}`
+}
+
 export type CourtOverview = {
   courts: number
   activeCameras: number

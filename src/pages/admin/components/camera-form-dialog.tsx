@@ -53,6 +53,8 @@ import { cn } from '@/lib/utils'
 type CameraFormDialogProps = {
   camera: Camera | null
   quadra: Quadra | null
+  // court names repeat across arenas, so the dialog names the arena too
+  arenaNome?: string | null
   open: boolean
   onOpenChange: (open: boolean) => void
   onCloseAutoFocus?: (event: Event) => void
@@ -69,14 +71,20 @@ function initialValues(camera: Camera | null): CameraInput {
 
 type CameraFormProps = Pick<
   CameraFormDialogProps,
-  'camera' | 'quadra' | 'onOpenChange'
+  'camera' | 'quadra' | 'arenaNome' | 'onOpenChange'
 >
 
-function quadraNome(quadra: Quadra | null): string {
-  return quadra?.nome ?? '—'
+function quadraNome(quadra: Quadra | null, arenaNome?: string | null): string {
+  if (!quadra) return '—'
+  return arenaNome ? `${quadra.nome} (${arenaNome})` : quadra.nome
 }
 
-function CameraForm({ camera, quadra, onOpenChange }: CameraFormProps) {
+function CameraForm({
+  camera,
+  quadra,
+  arenaNome,
+  onOpenChange,
+}: CameraFormProps) {
   const initial = initialValues(camera)
   // ensure quadraId is populated from the quadra prop in create mode
   if (!camera && quadra) {
@@ -143,7 +151,7 @@ function CameraForm({ camera, quadra, onOpenChange }: CameraFormProps) {
           <FormControl>
             <Input
               disabled
-              value={quadra?.nome ?? '—'}
+              value={quadraNome(quadra, arenaNome)}
               aria-label="Quadra vinculada (não editável)"
             />
           </FormControl>
@@ -285,6 +293,7 @@ function CameraStatusSelect({
 export function CameraFormDialog({
   camera,
   quadra,
+  arenaNome,
   open,
   onOpenChange,
   onCloseAutoFocus,
@@ -294,10 +303,10 @@ export function CameraFormDialog({
 
   const title = editing
     ? `Editar câmera ${camera.identificador}`
-    : `Vincular câmera a ${quadraNome(quadra)}`
+    : `Vincular câmera a ${quadraNome(quadra, arenaNome)}`
   const description = editing
     ? 'Só o que você alterar é enviado.'
-    : `A câmera será vinculada a ${quadraNome(quadra)}.`
+    : `A câmera será vinculada a ${quadraNome(quadra, arenaNome)}.`
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -312,6 +321,7 @@ export function CameraFormDialog({
         <CameraForm
           camera={camera}
           quadra={quadra}
+          arenaNome={arenaNome}
           onOpenChange={onOpenChange}
         />
       </DialogContent>
