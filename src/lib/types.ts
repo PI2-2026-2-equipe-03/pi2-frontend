@@ -120,3 +120,22 @@ export type ReplayDetailView = {
   expiresAt: string | null
   arquivoUrl: string
 }
+
+export type RecordingLog = {
+  id: Id
+  idCamera: Id | null
+  idReplay: Id | null
+  origem: 'botoeira' | 'api'
+  resultado: 'sucesso' | 'falha'
+  erroMensagem: string | null
+  criadoEm: string
+}
+
+export type PatrocinadorByCourt = {
+  id: Id
+  nome: string
+  fotoUrl: string | null
+  duracao: number
+  valor: number
+  quadraIds: Id[]
+}

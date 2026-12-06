@@ -2,6 +2,7 @@ import type { ArenaAgentTokenDto, ArenaDto } from '@/lib/api/arenas'
 import type { CameraDto } from '@/lib/api/cameras'
 import type { PatrocinadorDto } from '@/lib/api/patrocinadores'
 import type { QuadraDto } from '@/lib/api/quadras'
+import type { RecordingLogDto } from '@/lib/api/recording-logs'
 import type {
   ReplayDetailDto,
   ReplayDto,
@@ -13,8 +14,10 @@ import {
   type ArenaAgentStatus,
   type Camera,
   type CameraStatus,
+  type PatrocinadorByCourt,
   type PatrocinadorView,
   type Quadra,
+  type RecordingLog,
   REPLAY_DURATION_SECONDS,
   type ReplayDetailView,
   type ReplayStatus,
@@ -157,4 +160,27 @@ export function resolveMediaUrl(path: string): string {
   const prefix = base.endsWith('/') ? base.slice(0, -1) : base
   const suffix = path.startsWith('/') ? path : `/${path}`
   return `${prefix}${suffix}`
+}
+
+export function toRecordingLog(dto: RecordingLogDto): RecordingLog {
+  return {
+    id: dto.id,
+    idCamera: dto.idCamera,
+    idReplay: dto.idReplay,
+    origem: dto.origem,
+    resultado: dto.resultado,
+    erroMensagem: dto.erroMensagem,
+    criadoEm: dto.criadoEm,
+  }
+}
+
+export function toPatrocinadorByCourt(dto: PatrocinadorDto): PatrocinadorByCourt {
+  return {
+    id: dto.id,
+    nome: dto.name,
+    fotoUrl: dto.imageUrl,
+    duracao: dto.duration,
+    valor: dto.value,
+    quadraIds: dto.courtIds,
+  }
 }

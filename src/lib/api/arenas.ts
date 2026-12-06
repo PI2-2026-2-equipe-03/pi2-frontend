@@ -53,6 +53,7 @@ export type CreateArenaBody = {
   cidade: string
   endereco: string
   fotoUrl?: string | null
+  clienteId?: string
 }
 
 // PATCH /arenas/:id: every key optional and no clienteId (.strict() answers

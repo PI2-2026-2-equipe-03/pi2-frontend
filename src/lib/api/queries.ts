@@ -36,11 +36,17 @@ import {
   type ReviewManagerRequestBody,
 } from '@/lib/api/manager-requests'
 import {
+  listManagers,
+  type ListManagersParams,
+} from '@/lib/api/managers'
+import {
   toArena,
   toArenaAgentStatus,
   toCamera,
   toPatrocinador,
+  toPatrocinadorByCourt,
   toQuadra,
+  toRecordingLog,
   toReplayDetailView,
   toReplayView,
 } from '@/lib/api/mappers'
@@ -61,6 +67,10 @@ import {
 } from '@/lib/api/quadras'
 import { type UpdateQuadraBody } from '@/lib/api/quadras'
 import {
+  listRecordingLogs,
+  type ListRecordingLogsParams,
+} from '@/lib/api/recording-logs'
+import {
   deleteReplay,
   type DeleteReplayBody,
   getReplay,
@@ -75,8 +85,10 @@ import type {
   ArenaAgentStatus,
   Camera,
   Id,
+  PatrocinadorByCourt,
   PatrocinadorView,
   Quadra,
+  RecordingLog,
   ReplayDetailView,
   ReplayView,
 } from '@/lib/types'
@@ -101,15 +113,22 @@ export const queryKeys = {
   replays: ['replays'] as const,
   replayList: (params: ListReplaysParams) =>
     ['replays', 'list', params] as const,
+  replaysByCourt: (courtId: string | undefined, params: Omit<ListReplaysParams, 'courtId'>) =>
+    ['replays', 'by-court', courtId, params] as const,
   replaysInfinite: (params: ReplayFilters) =>
     ['replays', 'infinite', params] as const,
   replayFeatured: ['replays', 'featured'] as const,
   replay: (id: string | undefined) => ['replays', 'detail', id] as const,
+  recordingLogs: ['recording-logs'] as const,
+  recordingLogsByCourt: (courtId: string | undefined, params: ListRecordingLogsParams) =>
+    ['recording-logs', 'by-court', courtId, params] as const,
   adminMetrics: ['metrics', 'admin'] as const,
   managerMetrics: ['metrics', 'manager'] as const,
   managerRequests: ['manager-requests'] as const,
   managerRequestList: (params: ListManagerRequestsParams) =>
     ['manager-requests', 'list', params] as const,
+  managers: ['managers'] as const,
+  managerList: (params: ListManagersParams) => ['managers', 'list', params] as const,
 }
 
 export function useCurrentUser(enabled = true) {
@@ -515,5 +534,84 @@ export function useAllMyArenas() {
     queryKey: ['arenas', 'mine', MY_ARENAS_ALL_PARAMS] as const,
     queryFn: () => listMyArenas(MY_ARENAS_ALL_PARAMS),
     select: (response): Arena[] => response.data.map(toArena),
+  })
+}
+
+// replays filtered by court (for the admin court detail / management screens)
+export function useReplaysByCourt(
+  courtId: string | undefined,
+  params: Omit<ListReplaysParams, 'courtId'> = { page: 1, limit: 10 },
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: queryKeys.replaysByCourt(courtId, params),
+    enabled: enabled && Boolean(courtId),
+    queryFn: () => listReplays({ ...params, courtId: courtId! }),
+    placeholderData: keepPreviousData,
+    select: (response): Page<ReplayView> => ({
+      items: response.data.map(toReplayView),
+      pagination: response.pagination,
+    }),
+  })
+}
+
+// sponsors filtered by court (for the admin court detail / management screens)
+export function usePatrocinadoresByCourt(courtId: string | undefined, enabled = true) {
+  return useQuery({
+    // shares the full-collection cache entry with usePatrocinadores: the fetch is
+    // the same request, and select() runs per observer. keying by court instead
+    // would refetch /sponsors once per court the inspector visits.
+    queryKey: queryKeys.patrocinadores,
+    enabled: enabled && Boolean(courtId),
+    queryFn: () => listPatrocinadores(),
+    select: (response): PatrocinadorByCourt[] =>
+      response.data
+        .filter((s) => s.courtIds.includes(courtId!))
+        .map(toPatrocinadorByCourt),
+  })
+}
+
+// recording logs by court (ADM + CLI owner)
+export function useRecordingLogsByCourt(
+  courtId: string | undefined,
+  params: ListRecordingLogsParams = { page: 1, limit: 10 },
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: queryKeys.recordingLogsByCourt(courtId, params),
+    enabled: enabled && Boolean(courtId),
+    queryFn: () => listRecordingLogs(courtId!, params),
+    placeholderData: keepPreviousData,
+    select: (response): Page<RecordingLog> => ({
+      items: response.data.map(toRecordingLog),
+      pagination: response.pagination,
+    }),
+  })
+}
+
+// cameras by court (for the admin court detail / management screens)
+export function useCamerasByCourt(courtId: string | undefined, enabled = true) {
+  return useQuery({
+    // same sharing as usePatrocinadoresByCourt: one /cameras response serves every
+    // court, so switching courts in the inspector costs no request
+    queryKey: queryKeys.cameras,
+    enabled: enabled && Boolean(courtId),
+    queryFn: listCameras,
+    select: (response): Camera[] =>
+      response.data.filter((c) => c.quadraId === courtId).map(toCamera),
+  })
+}
+
+// managers list (ADM only)
+export function useManagers(params: ListManagersParams, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.managerList(params),
+    enabled,
+    queryFn: () => listManagers(params),
+    placeholderData: keepPreviousData,
+    select: (response): Page<{ id: Id; name: string; email: string }> => ({
+      items: response.data,
+      pagination: response.pagination,
+    }),
   })
 }
