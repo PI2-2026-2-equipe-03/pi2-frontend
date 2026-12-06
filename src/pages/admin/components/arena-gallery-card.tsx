@@ -8,8 +8,8 @@ import {
   ArenaAgentState,
   CopyCodeButton,
 } from './arena-agent-status'
-import { ArenaPhoto } from './arena-photo'
 import type { ArenaItemProps } from './arena-list-item'
+import { ArenaPhoto } from './arena-photo'
 
 type ArenaCardProps = ArenaItemProps & {
   // the gallery is a card at every width; the list only shows it below lg

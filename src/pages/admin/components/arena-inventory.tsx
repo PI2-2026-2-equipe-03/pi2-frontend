@@ -7,8 +7,8 @@ import { cn } from '@/lib/utils'
 
 import type { ArenaActionHandlers, DialogKind } from './arena-agent-status'
 import { ArenaGalleryCard } from './arena-gallery-card'
-import { groupByCity, type ArenaEntry } from './arena-inventory-model'
-import { ArenaListItem } from './arena-list-item'
+import { type ArenaEntry, groupByCity } from './arena-inventory-model'
+import { type ArenaItemProps, ArenaListItem } from './arena-list-item'
 
 export type InventoryView = 'lista' | 'galeria'
 
@@ -102,7 +102,7 @@ export function ArenaInventory({
 }
 
 // list view: row at lg and up, card below. both exist in the DOM and css picks
-function ArenaEntryPair(props: React.ComponentProps<typeof ArenaListItem>) {
+function ArenaEntryPair(props: ArenaItemProps) {
   return (
     <>
       <ArenaListItem {...props} />

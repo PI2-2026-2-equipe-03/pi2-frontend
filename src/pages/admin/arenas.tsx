@@ -11,8 +11,8 @@ import { QueryErrorState } from '@/components/query-error-state'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
-  useArenaAgentTokens,
   useAllMyArenas,
+  useArenaAgentTokens,
   useCurrentUser,
   useMyArenas,
 } from '@/lib/api/queries'
@@ -27,12 +27,12 @@ import {
   RevokeAgentTokenDialog,
 } from './components/agent-token-dialogs'
 import type { AgentInfo, DialogKind } from './components/arena-agent-status'
+import { ArenaFormDialog } from './components/arena-form-dialog'
 import {
   ArenaInventory,
   ArenaInventorySkeleton,
 } from './components/arena-inventory'
 import { ArenasOverviewStrip } from './components/arenas-overview-strip'
-import { ArenaFormDialog } from './components/arena-form-dialog'
 import { DeleteArenaDialog } from './components/delete-arena-dialog'
 
 const PAGE_SIZE = 10

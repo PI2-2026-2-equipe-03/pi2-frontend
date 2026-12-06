@@ -4,10 +4,10 @@ import { RowIndex } from '@/components/technical-label'
 import type { Arena } from '@/lib/types'
 
 import {
-  ArenaActions,
-  type ArenaActionHandlers,
-  ArenaAgentState,
   type AgentInfo,
+  type ArenaActionHandlers,
+  ArenaActions,
+  ArenaAgentState,
   CopyCodeButton,
 } from './arena-agent-status'
 import { ArenaPhoto } from './arena-photo'
