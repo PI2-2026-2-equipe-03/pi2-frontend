@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -161,18 +160,10 @@ export function ResetPassword() {
           <Button
             type="submit"
             variant="brand"
-            disabled={isSubmitting}
-            aria-busy={isSubmitting}
+            loading={isSubmitting}
             className={authSubmitClasses}
           >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="mr-2 size-4 animate-spin md:size-5" />
-                Salvando…
-              </>
-            ) : (
-              'Redefinir senha'
-            )}
+            Redefinir senha
           </Button>
 
           <p className="text-muted-foreground text-center text-sm">

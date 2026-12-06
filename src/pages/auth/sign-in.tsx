@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
-import { Loader2, Mail } from 'lucide-react'
+import { Mail } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import {
   Link,
@@ -187,18 +187,10 @@ export function SignIn() {
           <Button
             type="submit"
             variant="brand"
-            disabled={isSubmitting}
-            aria-busy={isSubmitting}
+            loading={isSubmitting}
             className={authSubmitClasses}
           >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="mr-2 size-4 animate-spin md:size-5" />
-                Entrando…
-              </>
-            ) : (
-              'Entrar'
-            )}
+            Entrar
           </Button>
 
           <p className="text-muted-foreground text-center text-sm">

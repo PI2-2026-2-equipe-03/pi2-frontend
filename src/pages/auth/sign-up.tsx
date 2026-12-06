@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
-import { Loader2, Mail, Phone, User } from 'lucide-react'
+import { Mail, Phone, User } from 'lucide-react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -288,18 +288,10 @@ export function SignUp() {
           <Button
             type="submit"
             variant="brand"
-            disabled={isSubmitting}
-            aria-busy={isSubmitting}
+            loading={isSubmitting}
             className={cn(authSubmitClasses, '@min-[34rem]:col-span-2')}
           >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="mr-2 size-4 animate-spin md:size-5" />
-                Criando conta…
-              </>
-            ) : (
-              'Criar conta'
-            )}
+            Criar conta
           </Button>
 
           <p

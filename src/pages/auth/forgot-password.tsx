@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
-import { Loader2, Mail, MailCheck } from 'lucide-react'
+import { Mail, MailCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link } from 'react-router-dom'
@@ -126,21 +126,12 @@ export function ForgotPassword() {
           <Button
             type="button"
             variant="brandOutline"
-            disabled={isSubmitting || secondsLeft > 0}
-            aria-busy={isSubmitting}
+            loading={isSubmitting}
+            disabled={secondsLeft > 0}
             onClick={() => void resend()}
             className={authSubmitClasses}
           >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="mr-2 size-4 animate-spin md:size-5" />
-                Reenviando…
-              </>
-            ) : secondsLeft > 0 ? (
-              `Reenviar em ${secondsLeft}s`
-            ) : (
-              'Reenviar link'
-            )}
+            {secondsLeft > 0 ? `Reenviar em ${secondsLeft}s` : 'Reenviar link'}
           </Button>
 
           <Link
@@ -207,18 +198,10 @@ export function ForgotPassword() {
           <Button
             type="submit"
             variant="brand"
-            disabled={isSubmitting}
-            aria-busy={isSubmitting}
+            loading={isSubmitting}
             className={authSubmitClasses}
           >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="mr-2 size-4 animate-spin md:size-5" />
-                Enviando…
-              </>
-            ) : (
-              'Enviar link de recuperação'
-            )}
+            Enviar link de recuperação
           </Button>
 
           <p className="text-muted-foreground text-center text-sm">
