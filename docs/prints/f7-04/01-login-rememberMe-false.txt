@@ -1,0 +1,14 @@
+HTTP/1.1 200 OK
+vary: Origin
+access-control-allow-credentials: true
+access-control-expose-headers: set-auth-token
+content-type: application/json; charset=utf-8
+set-auth-token: n9goaMwWNyi2snUIgFh0YK0xD68AqzZc./LS4LL9IVFKbYcApDqxTHiSqnFJPXxKRot2TB7f4qI4=
+set-cookie: better-auth.session_token=n9goaMwWNyi2snUIgFh0YK0xD68AqzZc.%2FLS4LL9IVFKbYcApDqxTHiSqnFJPXxKRot2TB7f4qI4%3D; Path=/; HttpOnly; SameSite=Lax
+set-cookie: better-auth.dont_remember=true.u8kqAWzJR5wZShytdjw8ChnI%2FzjYiqAdIfHfLzg43FU%3D; Path=/; HttpOnly; SameSite=Lax
+content-length: 317
+Date: Sat, 05 Dec 2026 22:56:37 GMT
+Connection: keep-alive
+Keep-Alive: timeout=72
+
+{"token":"n9goaMwWNyi2snUIgFh0YK0xD68AqzZc","expiresIn":2592000,"user":{"name":"Usuario Teste","email":"usr@tagravado.test","emailVerified":true,"image":null,"createdAt":"2026-11-29T18:43:41.147Z","updatedAt":"2026-11-29T18:43:41.147Z","phone":"85900000003","id":"a8b4b802-e81d-43f8-979d-74ddf5acd374","role":"USER"}}

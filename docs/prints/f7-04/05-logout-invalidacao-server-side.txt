@@ -1,0 +1,11 @@
+$ curl -c c4.txt -X POST /api/auth/login  # rememberMe:false
+{"token":"Ir9L4usOHS6W95pTrhy46CZrsJSm1RGE","expiresIn":2592000,"user":{"name":"Usuario Teste","email":"usr@tagravado.test","emailVerified":true,"image":null,"createdAt":"2026-11-29T18:43:41.147Z","up
+
+$ curl -b c4.txt /api/auth/get-session  # ANTES do logout
+{"session":{"expiresAt":"2026-12-06T22:57:29.237Z","token":"Ir9L4usOHS6W95pTrhy46CZrsJSm1RGE","createdAt":"2026-12-05T22:57:29.237Z","updatedAt":"2026-12-05T22:
+
+$ curl -b c4.txt -X POST /api/auth/sign-out  # logout
+HTTP 200
+
+$ curl -b c4.txt /api/auth/get-session  # DEPOIS do logout, mesmo cookie
+null

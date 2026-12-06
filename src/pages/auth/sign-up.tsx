@@ -96,8 +96,9 @@ export function SignUp() {
 
     // the account is already usable (no e-mail check), so sign it in instead
     // of sending the user to retype what they just typed
+    // signup não tem checkbox "Lembrar de mim" → assume que o usuário quer sessão persistente
     try {
-      await performSignIn({ email: data.email, password: data.password })
+      await performSignIn({ email: data.email, password: data.password, rememberMe: true })
       const requestedPath = getRequestedPath(location.state)
 
       navigate(requestedPath ?? (await homePathAfterSignIn()), {
