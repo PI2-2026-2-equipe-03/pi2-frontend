@@ -1,0 +1,218 @@
+[
+ {
+  "label": "patro-adm-light-390",
+  "scrollW": 390,
+  "clientW": 390,
+  "small": []
+ },
+ {
+  "label": "soli-adm-light-390",
+  "scrollW": 390,
+  "clientW": 390,
+  "small": []
+ },
+ {
+  "label": "patro-adm-light-768",
+  "scrollW": 768,
+  "clientW": 768,
+  "small": [
+   "INPUT::704x36",
+   "BUTTON:Excluir Academia Força To:36x36",
+   "BUTTON:Excluir Auto Peças Pará:36x36",
+   "BUTTON:Excluir Clínica Saúde:36x36",
+   "BUTTON:Excluir Farmácia Central:36x36",
+   "BUTTON:Excluir Lanchonete Arena:36x36",
+   "BUTTON:Excluir Loja Esporte Mais:36x36",
+   "BUTTON:Excluir Mercado Bom Preço:36x36",
+   "BUTTON:Excluir Patrocinador Test:36x36",
+   "BUTTON:Excluir Patrocinador Test:36x36",
+   "BUTTON:Excluir Restaurante Sabor:36x36",
+   "BUTTON:Excluir Sports Center:36x36",
+   "BUTTON:Excluir Ótica Visão:36x36"
+  ]
+ },
+ {
+  "label": "soli-adm-light-768",
+  "scrollW": 768,
+  "clientW": 768,
+  "small": [
+   "BUTTON:Pendentes · 1:125x32",
+   "BUTTON:Aprovadas · 0:134x32",
+   "BUTTON:Recusadas · 0:134x32",
+   "BUTTON:Recusar solicitação de Us:108x36",
+   "BUTTON:Aprovar solicitação de Us:110x36"
+  ]
+ },
+ {
+  "label": "patro-adm-light-1280",
+  "scrollW": 1280,
+  "clientW": 1280,
+  "small": [
+   "INPUT::992x36",
+   "BUTTON:Excluir Academia Força To:36x36",
+   "BUTTON:Excluir Auto Peças Pará:36x36",
+   "BUTTON:Excluir Clínica Saúde:36x36",
+   "BUTTON:Excluir Farmácia Central:36x36",
+   "BUTTON:Excluir Lanchonete Arena:36x36",
+   "BUTTON:Excluir Loja Esporte Mais:36x36",
+   "BUTTON:Excluir Mercado Bom Preço:36x36",
+   "BUTTON:Excluir Patrocinador Test:36x36",
+   "BUTTON:Excluir Patrocinador Test:36x36",
+   "BUTTON:Excluir Restaurante Sabor:36x36",
+   "BUTTON:Excluir Sports Center:36x36",
+   "BUTTON:Excluir Ótica Visão:36x36"
+  ]
+ },
+ {
+  "label": "soli-adm-light-1280",
+  "scrollW": 1280,
+  "clientW": 1280,
+  "small": [
+   "BUTTON:Pendentes · 1:125x32",
+   "BUTTON:Aprovadas · 0:134x32",
+   "BUTTON:Recusadas · 0:134x32",
+   "BUTTON:Recusar solicitação de Us:108x36",
+   "BUTTON:Aprovar solicitação de Us:110x36"
+  ]
+ },
+ {
+  "label": "patro-adm-dark-390",
+  "scrollW": 390,
+  "clientW": 390,
+  "small": []
+ },
+ {
+  "label": "soli-adm-dark-390",
+  "scrollW": 390,
+  "clientW": 390,
+  "small": []
+ },
+ {
+  "label": "patro-adm-dark-768",
+  "scrollW": 768,
+  "clientW": 768,
+  "small": [
+   "INPUT::704x36",
+   "BUTTON:Excluir Academia Força To:36x36",
+   "BUTTON:Excluir Auto Peças Pará:36x36",
+   "BUTTON:Excluir Clínica Saúde:36x36",
+   "BUTTON:Excluir Farmácia Central:36x36",
+   "BUTTON:Excluir Lanchonete Arena:36x36",
+   "BUTTON:Excluir Loja Esporte Mais:36x36",
+   "BUTTON:Excluir Mercado Bom Preço:36x36",
+   "BUTTON:Excluir Patrocinador Test:36x36",
+   "BUTTON:Excluir Patrocinador Test:36x36",
+   "BUTTON:Excluir Restaurante Sabor:36x36",
+   "BUTTON:Excluir Sports Center:36x36",
+   "BUTTON:Excluir Ótica Visão:36x36"
+  ]
+ },
+ {
+  "label": "soli-adm-dark-768",
+  "scrollW": 768,
+  "clientW": 768,
+  "small": [
+   "BUTTON:Pendentes · 1:125x32",
+   "BUTTON:Aprovadas · 0:134x32",
+   "BUTTON:Recusadas · 0:134x32",
+   "BUTTON:Recusar solicitação de Us:108x36",
+   "BUTTON:Aprovar solicitação de Us:110x36"
+  ]
+ },
+ {
+  "label": "patro-adm-dark-1280",
+  "scrollW": 1280,
+  "clientW": 1280,
+  "small": [
+   "INPUT::992x36",
+   "BUTTON:Excluir Academia Força To:36x36",
+   "BUTTON:Excluir Auto Peças Pará:36x36",
+   "BUTTON:Excluir Clínica Saúde:36x36",
+   "BUTTON:Excluir Farmácia Central:36x36",
+   "BUTTON:Excluir Lanchonete Arena:36x36",
+   "BUTTON:Excluir Loja Esporte Mais:36x36",
+   "BUTTON:Excluir Mercado Bom Preço:36x36",
+   "BUTTON:Excluir Patrocinador Test:36x36",
+   "BUTTON:Excluir Patrocinador Test:36x36",
+   "BUTTON:Excluir Restaurante Sabor:36x36",
+   "BUTTON:Excluir Sports Center:36x36",
+   "BUTTON:Excluir Ótica Visão:36x36"
+  ]
+ },
+ {
+  "label": "soli-adm-dark-1280",
+  "scrollW": 1280,
+  "clientW": 1280,
+  "small": [
+   "BUTTON:Pendentes · 1:125x32",
+   "BUTTON:Aprovadas · 0:134x32",
+   "BUTTON:Recusadas · 0:134x32",
+   "BUTTON:Recusar solicitação de Us:108x36",
+   "BUTTON:Aprovar solicitação de Us:110x36"
+  ]
+ },
+ {
+  "label": "patro-cli-light-390",
+  "scrollW": 390,
+  "clientW": 390,
+  "small": []
+ },
+ {
+  "label": "cli-solic-url",
+  "url": "http://localhost:5173/admin/solicitacoes"
+ },
+ {
+  "label": "patro-cli-light-768",
+  "scrollW": 768,
+  "clientW": 768,
+  "small": [
+   "INPUT::704x36",
+   "BUTTON:Excluir Patrocinador Test:36x36",
+   "BUTTON:Excluir Patrocinador Test:36x36"
+  ]
+ },
+ {
+  "label": "cli-solic-url",
+  "url": "http://localhost:5173/admin/solicitacoes"
+ },
+ {
+  "label": "patro-cli-light-1280",
+  "scrollW": 1280,
+  "clientW": 1280,
+  "small": [
+   "INPUT::992x36",
+   "BUTTON:Excluir Patrocinador Test:36x36",
+   "BUTTON:Excluir Patrocinador Test:36x36"
+  ]
+ },
+ {
+  "label": "cli-solic-url",
+  "url": "http://localhost:5173/admin/solicitacoes"
+ },
+ {
+  "label": "patro-cli-dark-390",
+  "scrollW": 390,
+  "clientW": 390,
+  "small": []
+ },
+ {
+  "label": "patro-cli-dark-768",
+  "scrollW": 768,
+  "clientW": 768,
+  "small": [
+   "INPUT::704x36",
+   "BUTTON:Excluir Patrocinador Test:36x36",
+   "BUTTON:Excluir Patrocinador Test:36x36"
+  ]
+ },
+ {
+  "label": "patro-cli-dark-1280",
+  "scrollW": 1280,
+  "clientW": 1280,
+  "small": [
+   "INPUT::992x36",
+   "BUTTON:Excluir Patrocinador Test:36x36",
+   "BUTTON:Excluir Patrocinador Test:36x36"
+  ]
+ }
+]

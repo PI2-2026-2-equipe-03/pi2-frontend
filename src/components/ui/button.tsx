@@ -83,10 +83,17 @@ function Button({
       aria-busy={showLoader || undefined}
       {...props}
     >
+      {/* one expression, not a loader slot plus children: radix's Slot counts a
+          null sibling as a second child and throws, which crashed every asChild
+          button — the 404 page and the permission-denied screen among them */}
       {showLoader ? (
-        <RepetecoLoader label="" className="size-4 shrink-0" />
-      ) : null}
-      {children}
+        <>
+          <RepetecoLoader label="" className="size-4 shrink-0" />
+          {children}
+        </>
+      ) : (
+        children
+      )}
     </Comp>
   )
 }
