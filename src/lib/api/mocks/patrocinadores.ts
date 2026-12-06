@@ -1,4 +1,4 @@
-import type { PatrocinadorDto } from '@/lib/api/patrocinadores'
+import type { CreatePatrocinadorBody, PatrocinadorDto, UpdatePatrocinadorBody } from '@/lib/api/patrocinadores'
 import { UserFacingError } from '@/lib/errors'
 import { PATROCINADORES, QUADRA_PATROCINADORES } from '@/lib/mocks'
 
@@ -20,11 +20,50 @@ let rows: PatrocinadorDto[] = PATROCINADORES.map((p) => ({
   ).map((link) => link.quadraId),
 }))
 
+let nextId = 5
+
 export async function listPatrocinadores(): Promise<{
   data: PatrocinadorDto[]
 }> {
   await delay()
   return { data: rows.map((p) => ({ ...p, courtIds: [...p.courtIds] })) }
+}
+
+export async function createPatrocinador(body: CreatePatrocinadorBody): Promise<{
+  data: PatrocinadorDto
+}> {
+  await delay()
+  const newPatrocinador: PatrocinadorDto = {
+    id: String(nextId++),
+    name: body.name,
+    imageUrl: body.imageUrl ?? null,
+    duration: body.duration,
+    value: body.value,
+    courtIds: body.courtIds ?? [],
+  }
+  rows = [...rows, newPatrocinador]
+  return { data: newPatrocinador }
+}
+
+export async function updatePatrocinador(
+  id: string,
+  body: UpdatePatrocinadorBody,
+): Promise<{ data: PatrocinadorDto }> {
+  await delay()
+  const index = rows.findIndex((p) => p.id === id)
+  if (index === -1) {
+    throw new UserFacingError('Patrocinador não encontrado.')
+  }
+  const updated: PatrocinadorDto = {
+    ...rows[index],
+    ...(body.name !== undefined && { name: body.name }),
+    ...(body.imageUrl !== undefined && { imageUrl: body.imageUrl }),
+    ...(body.duration !== undefined && { duration: body.duration }),
+    ...(body.value !== undefined && { value: body.value }),
+    ...(body.courtIds !== undefined && { courtIds: body.courtIds }),
+  }
+  rows = rows.map((p, i) => (i === index ? updated : p))
+  return { data: updated }
 }
 
 export async function deletePatrocinador(

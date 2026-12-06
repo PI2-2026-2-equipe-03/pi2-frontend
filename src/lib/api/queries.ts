@@ -54,8 +54,11 @@ import { getMe } from '@/lib/api/me'
 import { getAdminMetrics, getManagerMetrics } from '@/lib/api/metrics'
 import type { PaginationDto } from '@/lib/api/pagination'
 import {
+  createPatrocinador,
   deletePatrocinador,
   listPatrocinadores,
+  updatePatrocinador,
+  type UpdatePatrocinadorBody,
 } from '@/lib/api/patrocinadores'
 import {
   createQuadra,
@@ -222,6 +225,25 @@ export function usePatrocinadores() {
     queryKey: queryKeys.patrocinadores,
     queryFn: listPatrocinadores,
     select: (response): PatrocinadorView[] => response.data.map(toPatrocinador),
+  })
+}
+
+export function useCreatePatrocinador() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: createPatrocinador,
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.patrocinadores }),
+  })
+}
+
+export function useUpdatePatrocinador() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: UpdatePatrocinadorBody }) =>
+      updatePatrocinador(id, body),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.patrocinadores }),
   })
 }
 

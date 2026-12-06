@@ -1,16 +1,19 @@
-import { Search, X } from 'lucide-react'
+import { Plus, Search, X } from 'lucide-react'
 import { useQueryState } from 'nuqs'
 import { useId, useMemo, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 
 import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog'
 import { EditorialPageHeader } from '@/components/editorial-page-header'
 import { EmptyState } from '@/components/empty-state'
+import { ADMIN_NAV_ITEMS,sectionNumberFor } from '@/components/navigation/nav-items'
 import { QueryErrorState } from '@/components/query-error-state'
 import { TechnicalLabel } from '@/components/technical-label'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
   indexById,
+  useCurrentUser,
   useDeletePatrocinador,
   usePatrocinadores,
   useQuadras,
@@ -18,6 +21,7 @@ import {
 import type { PatrocinadorView } from '@/lib/types'
 import { useReturnFocus } from '@/lib/use-return-focus'
 
+import { PatrocinadorFormDialog } from './components/patrocinador-form-dialog'
 import {
   SponsorInventory,
   SponsorInventorySkeleton,
@@ -46,6 +50,15 @@ function deleteDescription(
 // where it is linked". GET /sponsors is scoped by the server (a CLI sees only
 // its own) and has no search, so the search below runs on the loaded list
 export function AdminPatrocinadores() {
+  const { data: currentUser } = useCurrentUser()
+  const role = currentUser?.role
+  const location = useLocation()
+  const sectionNumber = sectionNumberFor(
+    location.pathname,
+    ADMIN_NAV_ITEMS,
+    currentUser?.role,
+  )
+
   const patrocinadoresQuery = usePatrocinadores()
   // only labels: a failure on /courts must not hide the sponsors
   const quadrasQuery = useQuadras()
@@ -59,6 +72,15 @@ export function AdminPatrocinadores() {
   const [dialogOpen, setDialogOpen] = useState(false)
   const inventoryRef = useRef<HTMLElement>(null)
   const returnFocus = useReturnFocus(inventoryRef)
+
+  const [formTarget, setFormTarget] = useState<PatrocinadorView | null>(null)
+  const [formOpen, setFormOpen] = useState(false)
+
+  function handleEdit(patrocinador: PatrocinadorView | null) {
+    returnFocus.capture()
+    setFormTarget(patrocinador)
+    setFormOpen(true)
+  }
 
   const quadras = useMemo(
     () => indexById(quadrasQuery.data ?? []),
@@ -101,9 +123,17 @@ export function AdminPatrocinadores() {
     <div className="mx-auto flex max-w-6xl flex-col gap-8">
       <EditorialPageHeader
         kicker="Mídia · Patrocinadores"
-        sectionNumber={4}
+        sectionNumber={sectionNumber}
         title="Patrocinadores"
         description="Cada marca aparece como selo nos replays das quadras em que está vinculada. Aqui você vê o que existe e onde está."
+        primaryAction={
+          (role === 'CLI' || role === 'ADM') ? (
+            <Button variant="brand" onClick={() => handleEdit(null)}>
+              <Plus className="size-4" />
+              Cadastrar patrocinador
+            </Button>
+          ) : undefined
+        }
       />
 
       <SponsorsOverviewStrip
@@ -221,6 +251,12 @@ export function AdminPatrocinadores() {
             : [],
         )}
         onConfirm={handleConfirm}
+        onCloseAutoFocus={returnFocus.restore}
+      />
+      <PatrocinadorFormDialog
+        patrocinador={formTarget}
+        open={formOpen}
+        onOpenChange={setFormOpen}
         onCloseAutoFocus={returnFocus.restore}
       />
     </div>

@@ -1,4 +1,4 @@
-import { RepetecoLoader } from '@/components/repeteco-loader'
+import { SectionLoader } from '@/components/section-loader'
 import { TechnicalLabel } from '@/components/technical-label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatIndex } from '@/lib/format-index'
@@ -122,11 +122,9 @@ export function ArenaInventorySkeleton() {
       <span className="sr-only">Carregando arenas…</span>
       <div
         aria-hidden="true"
-        className="text-tg-brand-text pointer-events-none absolute inset-x-0 top-24 z-10 flex justify-center"
+        className="absolute inset-x-0 top-24 z-10 flex justify-center"
       >
-        <span className="bg-card border-border rounded-full border p-2 shadow-sm">
-          <RepetecoLoader label="" className="size-6" />
-        </span>
+        <SectionLoader />
       </div>
       {[3, 2].map((rows, group) => (
         <div key={group} aria-hidden="true">
