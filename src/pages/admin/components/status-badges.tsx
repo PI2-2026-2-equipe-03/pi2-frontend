@@ -1,5 +1,6 @@
 import { Badge } from '@/components/ui/badge'
 import type { CameraStatus } from '@/lib/types'
+import { cn } from '@/lib/utils'
 
 const CAMERA_STATUS: Record<
   CameraStatus,
@@ -15,10 +16,36 @@ export function CameraStatusBadge({ status }: { status: CameraStatus }) {
   return <Badge variant={variant}>{label}</Badge>
 }
 
-export function QuadraStatusBadge({ disponivel }: { disponivel: boolean }) {
-  return disponivel ? (
-    <Badge variant="success">Ativa</Badge>
-  ) : (
-    <Badge variant="secondary">Inativa</Badge>
+// court availability is a boolean and has no maintenance state; it is drawn as
+// a square mono tag so it cannot be read as a camera status (round glyph +
+// sentence-case word, see CameraStatusLabel). the word always carries it.
+export function CourtAvailability({
+  disponivel,
+  className,
+}: {
+  disponivel: boolean
+  className?: string
+}) {
+  return (
+    <span
+      data-slot="court-availability"
+      data-available={disponivel}
+      className={cn(
+        'text-2xs inline-flex items-center gap-1.5 rounded-sm border px-2 py-1 font-mono font-medium tracking-[0.12em] whitespace-nowrap uppercase',
+        disponivel
+          ? 'border-border text-foreground'
+          : 'border-danger/60 text-foreground',
+        className,
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          'size-2 shrink-0 rounded-[1px]',
+          disponivel ? 'bg-success' : 'border-danger border-[1.5px]',
+        )}
+      />
+      {disponivel ? 'Disponível' : 'Indisponível'}
+    </span>
   )
 }
