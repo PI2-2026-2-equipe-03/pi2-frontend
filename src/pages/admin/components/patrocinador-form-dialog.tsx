@@ -110,17 +110,19 @@ function PatrocinadorForm({ patrocinador, onOpenChange }: PatrocinadorFormProps)
   const isPending = create.isPending || update.isPending
   const isCreate = !patrocinador
 
-  // use create schema for registration (strict), edit schema for updates (permissive)
-  const schema = isCreate ? patrocinadorCreateSchema : patrocinadorEditSchema
+  const resolver = isCreate
+    ? zodResolver(patrocinadorCreateSchema)
+    : zodResolver(patrocinadorEditSchema)
 
-  const form = useForm<PatrocinadorCreateInput | PatrocinadorEditInput>({
-    resolver: zodResolver(schema),
+  const form = useForm<PatrocinadorCreateInput>({
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    resolver: resolver as any,
     mode: 'onTouched',
     reValidateMode: 'onChange',
     defaultValues: initial,
   })
 
-  async function onSubmit(values: PatrocinadorCreateInput | PatrocinadorEditInput) {
+  async function onSubmit(values: PatrocinadorCreateInput) {
     setSubmitError(null)
     try {
       if (!patrocinador) {

@@ -8,6 +8,7 @@ import type { CreatePatrocinadorBody, UpdatePatrocinadorBody } from '@/lib/api/p
 export const PATROCINADOR_NAME_MAX = 150
 export const PATROCINADOR_DURATION_MAX = 30
 export const PATROCINADOR_COURTS_MAX = 100
+export const PATROCINADOR_VALUE_MAX = 99999999.99
 
 function requiredText(options: {
   empty: string
@@ -59,14 +60,15 @@ export const patrocinadorCreateSchema = z.object({
       'Envie a foto de novo: o endereço da imagem não é válido',
     ),
   duration: z
-    .number()
+    .coerce.number()
     .int()
     .positive('A duração deve ser positiva')
     .max(PATROCINADOR_DURATION_MAX, `A duração pode ter no máximo ${PATROCINADOR_DURATION_MAX} segundos`),
   value: z
-    .number()
+    .coerce.number()
     .nonnegative('O valor não pode ser negativo')
-    .multipleOf(0.01, 'Use no máximo 2 casas decimais'),
+    .multipleOf(0.01, 'Use no máximo 2 casas decimais')
+    .max(PATROCINADOR_VALUE_MAX, `O valor pode ter no máximo ${PATROCINADOR_VALUE_MAX}`),
   courtIds: z
     .array(z.string().uuid())
     .min(1, 'Selecione ao menos uma quadra')
@@ -98,15 +100,16 @@ export const patrocinadorEditSchema = z.object({
     .nullable()
     .optional(),
   duration: z
-    .number()
+    .coerce.number()
     .int()
     .positive('A duração deve ser positiva')
     .max(PATROCINADOR_DURATION_MAX, `A duração pode ter no máximo ${PATROCINADOR_DURATION_MAX} segundos`)
     .optional(),
   value: z
-    .number()
+    .coerce.number()
     .nonnegative('O valor não pode ser negativo')
     .multipleOf(0.01, 'Use no máximo 2 casas decimais')
+    .max(PATROCINADOR_VALUE_MAX, `O valor pode ter no máximo ${PATROCINADOR_VALUE_MAX}`)
     .optional(),
   courtIds: z
     .array(z.string().uuid())
