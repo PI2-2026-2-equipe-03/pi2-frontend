@@ -399,7 +399,12 @@ function ArenaForm({ arena, onOpenChange }: ArenaFormProps) {
           >
             Cancelar
           </Button>
-          <Button type="submit" disabled={isPending} aria-busy={isPending}>
+          <Button
+            type="submit"
+            variant="brand"
+            disabled={isPending}
+            aria-busy={isPending}
+          >
             {isPending ? <Loader2 className="animate-spin" /> : <Save />}
             {arena ? 'Salvar alterações' : 'Cadastrar arena'}
           </Button>
