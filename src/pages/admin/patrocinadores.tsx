@@ -72,7 +72,9 @@ export function AdminPatrocinadores() {
     () => filterSponsors(patrocinadores, quadras, q),
     [patrocinadores, quadras, q],
   )
-  const overview = sponsorOverview(patrocinadores, quadrasQuery.data)
+  const overview = patrocinadoresQuery.isSuccess
+    ? sponsorOverview(patrocinadores, quadrasQuery.data)
+    : null
   const searching = q.trim() !== ''
 
   function openDialog(patrocinador: PatrocinadorView) {

@@ -10,18 +10,31 @@ export function RequestsOverviewStrip({
   counts,
   loading,
 }: {
-  counts: RequestCounts
+  /** null when the list failed: a dash, never a made-up "all clear" */
+  counts: RequestCounts | null
   loading: boolean
 }) {
   const metrics: OperationalMetric[] = [
     {
       id: 'pending',
       label: 'Para decidir',
-      value: counts.PENDING,
-      hint: counts.PENDING === 0 ? 'fila em dia' : 'aguardando análise',
+      value: counts ? counts.PENDING : '—',
+      hint: counts
+        ? counts.PENDING === 0
+          ? 'fila em dia'
+          : 'aguardando análise'
+        : undefined,
     },
-    { id: 'approved', label: 'Aprovadas', value: counts.APPROVED },
-    { id: 'rejected', label: 'Recusadas', value: counts.REJECTED },
+    {
+      id: 'approved',
+      label: 'Aprovadas',
+      value: counts ? counts.APPROVED : '—',
+    },
+    {
+      id: 'rejected',
+      label: 'Recusadas',
+      value: counts ? counts.REJECTED : '—',
+    },
   ]
   return (
     <OperationalMetricStrip

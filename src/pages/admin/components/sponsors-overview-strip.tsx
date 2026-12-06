@@ -6,7 +6,8 @@ import {
 import type { SponsorOverview } from './sponsor-inventory-model'
 
 type SponsorsOverviewStripProps = {
-  overview: SponsorOverview
+  /** null when the list failed: a dash, never a made-up zero */
+  overview: SponsorOverview | null
   loading: boolean
 }
 
@@ -18,21 +19,25 @@ export function SponsorsOverviewStrip({
   loading,
 }: SponsorsOverviewStripProps) {
   const metrics: OperationalMetric[] = [
-    { id: 'sponsors', label: 'Patrocinadores', value: overview.sponsors },
+    {
+      id: 'sponsors',
+      label: 'Patrocinadores',
+      value: overview ? overview.sponsors : '—',
+    },
     {
       id: 'covered',
       label: 'Quadras cobertas',
-      value: overview.coveredCourts,
+      value: overview ? overview.coveredCourts : '—',
       hint:
-        overview.totalCourts === null
+        !overview || overview.totalCourts === null
           ? undefined
           : `de ${overview.totalCourts} no seu acesso`,
     },
     {
       id: 'links',
       label: 'Vínculos com quadras',
-      value: overview.links,
-      hint: 'patrocinador em quadra',
+      value: overview ? overview.links : '—',
+      hint: overview ? 'patrocinador em quadra' : undefined,
     },
   ]
 

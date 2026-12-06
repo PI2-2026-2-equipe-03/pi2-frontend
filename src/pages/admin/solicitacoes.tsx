@@ -80,7 +80,7 @@ export function AdminSolicitacoes() {
   // the chip. GET /manager-requests takes `status` only, no search or paging
   const allQuery = useManagerRequests({})
   const reviewMutation = useReviewManagerRequest()
-  const counts = countByStatus(allQuery.data ?? [])
+  const counts = allQuery.isSuccess ? countByStatus(allQuery.data) : null
 
   const [target, setTarget] = useState<ReviewTarget | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -105,7 +105,7 @@ export function AdminSolicitacoes() {
 
   const chipOptions = STATUS_VALUES.map((value) => ({
     value,
-    label: allQuery.isSuccess
+    label: counts
       ? `${STATUS_LABELS[value]} · ${counts[value]}`
       : STATUS_LABELS[value],
   }))
