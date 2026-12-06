@@ -3,6 +3,8 @@ import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog'
+import { CourtGraphic } from '@/components/court-graphic'
+import { EditorialPageHeader } from '@/components/editorial-page-header'
 import { EmptyState } from '@/components/empty-state'
 import { QueryErrorState } from '@/components/query-error-state'
 import { Button } from '@/components/ui/button'
@@ -26,8 +28,9 @@ import {
 import type { Camera, Quadra } from '@/lib/types'
 import { useReturnFocus } from '@/lib/use-return-focus'
 
-import { AdminPageHeader } from './components/admin-page-header'
 import { CameraFormDialog } from './components/camera-form-dialog'
+import { buildEntries, courtOverview } from './components/court-inventory-model'
+import { CourtsOverviewStrip } from './components/courts-overview-strip'
 import { QuadraFormDialog } from './components/quadra-form-dialog'
 import {
   CameraStatusBadge,
@@ -194,7 +197,7 @@ export function AdminQuadras() {
     open: boolean
   }>({ camera: null, quadra: null, open: false })
 
-  const titleRef = useRef<HTMLHeadingElement>(null)
+  const titleRef = useRef<HTMLElement>(null)
   const returnFocus = useReturnFocus(titleRef)
 
   const rows = useMemo<QuadraRow[]>(() => {
@@ -251,20 +254,45 @@ export function AdminQuadras() {
   }
 
   const copy = dialogCopy(target)
+  const overview = useMemo(
+    () =>
+      courtOverview(
+        buildEntries(
+          quadrasQuery.data ?? [],
+          arenasQuery.data ?? [],
+          camerasQuery.data ?? [],
+        ),
+      ),
+    [quadrasQuery.data, arenasQuery.data, camerasQuery.data],
+  )
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <AdminPageHeader
-          titleRef={titleRef}
-          title="Gerenciar quadras"
-          description="Visualize as quadras e as câmeras vinculadas a cada uma"
-        />
-        <Button onClick={() => openQuadraForm(null)}>
-          <Plus className="size-4" />
-          Nova quadra
-        </Button>
-      </div>
+      <span ref={titleRef} tabIndex={-1} className="sr-only" />
+      <EditorialPageHeader
+        kicker="Infraestrutura · Quadras"
+        sectionNumber={2}
+        title="O jogo acontece aqui."
+        description="Arenas, quadras e câmeras cadastradas em um só lugar: veja o que está indisponível ou em manutenção sem ler linha por linha."
+        primaryAction={
+          <Button variant="brand" onClick={() => openQuadraForm(null)}>
+            <Plus className="size-4" />
+            Nova quadra
+          </Button>
+        }
+        secondaryAction={
+          <Button variant="outline" asChild>
+            <a href="#inventario">Explorar inventário</a>
+          </Button>
+        }
+        graphic={
+          <div className="max-w-56 sm:max-w-72 lg:max-w-none">
+            <CourtGraphic />
+          </div>
+        }
+      />
+
+      <CourtsOverviewStrip overview={overview} loading={isLoading} />
 
       {isLoading ? (
         <TableSkeleton columns={5} mobileFooter="camera" />
