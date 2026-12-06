@@ -84,10 +84,10 @@ export function SignIn() {
     <AuthCard>
       <div className="mb-6 space-y-1">
         <h1 className="text-tg-brand-text text-2xl font-bold">
-          Entrar na sua conta
+          Entrar
         </h1>
         <p className="text-muted-foreground text-sm">
-          Acesse para baixar seus replays da arena.
+          Acesse sua conta e baixe os replays da arena.
         </p>
       </div>
 

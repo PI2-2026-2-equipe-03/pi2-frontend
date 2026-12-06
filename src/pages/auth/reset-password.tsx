@@ -80,13 +80,13 @@ export function ResetPassword() {
             Link inválido
           </h1>
           <p className="text-muted-foreground text-sm">
-            O link de recuperação é inválido ou expirou. Solicite um novo.
+            O link de recuperação é inválido ou expirou. Peça outro.
           </p>
           <Link
             to="/forgot-password"
             className="text-primary min-h-touch-min dense:min-h-0 inline-flex items-center text-sm font-medium hover:underline"
           >
-            Solicitar novo link
+            Pedir novo link
           </Link>
         </div>
       </AuthCard>
@@ -97,10 +97,10 @@ export function ResetPassword() {
     <AuthCard>
       <div className="mb-6 space-y-1">
         <h1 className="text-tg-brand-text text-2xl font-bold">
-          Redefinir senha
+          Nova senha
         </h1>
         <p className="text-muted-foreground text-sm">
-          Crie uma nova senha para acessar sua conta.
+          Defina a nova senha para acessar sua conta.
         </p>
       </div>
 

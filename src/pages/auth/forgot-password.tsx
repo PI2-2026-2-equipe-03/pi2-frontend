@@ -110,11 +110,11 @@ export function ForgotPassword() {
             Verifique seu e-mail
           </h1>
           <p className="text-muted-foreground text-sm" role="status">
-            Enviamos um link de recuperação para{' '}
+            Enviamos o link de recuperação para{' '}
             <strong className="text-foreground font-medium break-words">
               {sentTo}
             </strong>
-            . Ele pode levar alguns minutos e, às vezes, cai no spam.
+            . Pode levar alguns minutos e, às vezes, cai no spam.
           </p>
 
           {resendError ? (
@@ -158,10 +158,10 @@ export function ForgotPassword() {
     <AuthCard>
       <div className="mb-6 space-y-1">
         <h1 className="text-tg-brand-text text-2xl font-bold">
-          Recuperar senha
+          Recuperar acesso
         </h1>
         <p className="text-muted-foreground text-sm">
-          Informe seu e-mail para receber o link de recuperação de senha.
+          Informe seu e-mail para receber o link de recuperação.
         </p>
       </div>
 

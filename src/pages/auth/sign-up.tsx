@@ -125,10 +125,10 @@ export function SignUp() {
     <AuthCard className="max-w-xl">
       <div className="mb-6 space-y-1">
         <h1 className="text-tg-brand-text text-2xl font-bold">
-          Criar sua conta
+          Criar conta
         </h1>
         <p className="text-muted-foreground text-sm">
-          Cadastre-se para acessar os replays da arena.
+          Cadastre-se para baixar os replays da arena.
         </p>
       </div>
 
