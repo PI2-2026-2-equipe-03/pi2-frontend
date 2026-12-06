@@ -1,4 +1,4 @@
-import { Search, X } from 'lucide-react'
+import { LayoutGrid, List, Search, X } from 'lucide-react'
 import { type ReactNode, type RefObject, useId } from 'react'
 
 import { TechnicalLabel } from '@/components/technical-label'
@@ -11,7 +11,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
+import type { InventoryView } from './court-inventory'
 import {
   type AvailabilityFilter,
   type CameraFilter,
@@ -207,5 +209,35 @@ export function CourtFilterBar({
         </p>
       </div>
     </div>
+  )
+}
+
+// list and gallery are two views of the same set, so this is a segmented
+// control, not navigation. radix lets a single toggle go empty: ignore that.
+export function CourtViewToggle({
+  value,
+  onChange,
+}: {
+  value: InventoryView
+  onChange: (view: InventoryView) => void
+}) {
+  return (
+    <ToggleGroup
+      type="single"
+      value={value}
+      onValueChange={(next) => {
+        if (next) onChange(next as InventoryView)
+      }}
+      aria-label="Modo de visualização do inventário"
+    >
+      <ToggleGroupItem value="lista" aria-label="Lista">
+        <List aria-hidden="true" />
+        <span className="hidden sm:inline">Lista</span>
+      </ToggleGroupItem>
+      <ToggleGroupItem value="galeria" aria-label="Galeria">
+        <LayoutGrid aria-hidden="true" />
+        <span className="hidden sm:inline">Galeria</span>
+      </ToggleGroupItem>
+    </ToggleGroup>
   )
 }

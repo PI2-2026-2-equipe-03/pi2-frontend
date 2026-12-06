@@ -11,10 +11,11 @@ import { useAllMyArenas, useCameras, useMyQuadras } from '@/lib/api/queries'
 import type { Quadra } from '@/lib/types'
 import { useReturnFocus } from '@/lib/use-return-focus'
 
-import { CourtFilterBar } from './components/court-filters'
+import { CourtFilterBar, CourtViewToggle } from './components/court-filters'
 import {
   CourtInventory,
   CourtInventorySkeleton,
+  type InventoryView,
 } from './components/court-inventory'
 import {
   buildEntries,
@@ -36,6 +37,7 @@ export function AdminQuadras() {
   const arenasQuery = useAllMyArenas()
 
   const [filters, setFilters] = useState<CourtFilters>(EMPTY_FILTERS)
+  const [view, setView] = useState<InventoryView>('lista')
   const searchRef = useRef<HTMLInputElement>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [quadraForm, setQuadraForm] = useState<{
@@ -163,6 +165,7 @@ export function AdminQuadras() {
               total={entries.length}
               arenas={groups.length}
               searchRef={searchRef}
+              viewToggle={<CourtViewToggle value={view} onChange={setView} />}
             />
             {visible.length === 0 ? (
               <EmptyState
@@ -180,6 +183,7 @@ export function AdminQuadras() {
               />
             ) : (
               <CourtInventory
+                view={view}
                 groups={groups}
                 selectedId={selectedId}
                 onSelect={setSelectedId}

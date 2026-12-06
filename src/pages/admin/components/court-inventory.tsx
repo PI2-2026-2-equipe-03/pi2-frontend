@@ -4,10 +4,14 @@ import { RepetecoLoader } from '@/components/repeteco-loader'
 import { Skeleton } from '@/components/ui/skeleton'
 
 import { ArenaSection } from './arena-section'
+import { CourtGalleryCard } from './court-gallery-card'
 import type { ArenaGroup } from './court-inventory-model'
 import { CourtListItem } from './court-list-item'
 
+export type InventoryView = 'lista' | 'galeria'
+
 type CourtInventoryProps = {
+  view: InventoryView
   groups: ArenaGroup[]
   selectedId: string | null
   onSelect: (id: string) => void
@@ -35,6 +39,7 @@ function handleArrowKeys(event: KeyboardEvent<HTMLDivElement>) {
 }
 
 export function CourtInventory({
+  view,
   groups,
   selectedId,
   onSelect,
@@ -46,11 +51,18 @@ export function CourtInventory({
     <div className="flex flex-col gap-8" onKeyDown={handleArrowKeys}>
       {groups.map((group) => (
         <ArenaSection key={group.key} group={group}>
-          <ul>
+          <ul
+            className={
+              view === 'galeria'
+                ? 'grid grid-cols-1 gap-4 pt-4 sm:grid-cols-2'
+                : undefined
+            }
+          >
             {group.entries.map((entry) => {
               position += 1
+              const Item = view === 'galeria' ? CourtGalleryCard : CourtListItem
               return (
-                <CourtListItem
+                <Item
                   key={entry.quadra.id}
                   entry={entry}
                   index={position}
