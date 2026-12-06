@@ -56,14 +56,17 @@ export function InspectorPanel({
   const opener = useRef<HTMLElement | null>(null)
   const headingRef = useRef<HTMLHeadingElement | null>(null)
 
-  // layout effects of the commit that opens the panel run before anything
-  // moves focus (radix focuses in a passive effect), so the opener is still
-  // document.activeElement here
+  // capture the opener only on the transition from closed to open, not on
+  // every render while open. this avoids capturing the panel's own title when
+  // StrictMode re-runs the effect after the title has already received focus
+  const wasOpen = useRef(false)
   useLayoutEffect(() => {
-    if (!open) return
-    const active = document.activeElement
-    opener.current =
-      active instanceof HTMLElement && active !== document.body ? active : null
+    if (open && !wasOpen.current) {
+      const active = document.activeElement
+      opener.current =
+        active instanceof HTMLElement && active !== document.body ? active : null
+    }
+    wasOpen.current = open
   }, [open])
 
   function returnFocus() {
