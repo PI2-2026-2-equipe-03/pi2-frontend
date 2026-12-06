@@ -43,7 +43,16 @@ export function CourtInspector({
   const [tab, setTab] = useState('cameras')
 
   const current = entry ?? shown
-  if (!current) return null
+  // stays mounted while closed: InspectorPanel captures the opener in a layout
+  // effect on `open`, and mounting already open (StrictMode re-runs it after the
+  // title took focus) would capture the title instead of the row
+  if (!current) {
+    return (
+      <InspectorPanel open={false} onOpenChange={onClose} title="">
+        {null}
+      </InspectorPanel>
+    )
+  }
   const { quadra, arena } = current
 
   return (
