@@ -109,9 +109,7 @@ export const queryKeys = {
   quadraList: (params: ListQuadrasParams) =>
     ['quadras', 'list', params] as const,
   cameras: ['cameras'] as const,
-  camerasByCourt: (courtId: string | undefined) => ['cameras', 'by-court', courtId] as const,
   patrocinadores: ['patrocinadores'] as const,
-  patrocinadoresByCourt: (courtId: string | undefined) => ['patrocinadores', 'by-court', courtId] as const,
   replays: ['replays'] as const,
   replayList: (params: ListReplaysParams) =>
     ['replays', 'list', params] as const,
@@ -560,7 +558,10 @@ export function useReplaysByCourt(
 // sponsors filtered by court (for the admin court detail / management screens)
 export function usePatrocinadoresByCourt(courtId: string | undefined, enabled = true) {
   return useQuery({
-    queryKey: queryKeys.patrocinadoresByCourt(courtId),
+    // shares the full-collection cache entry with usePatrocinadores: the fetch is
+    // the same request, and select() runs per observer. keying by court instead
+    // would refetch /sponsors once per court the inspector visits.
+    queryKey: queryKeys.patrocinadores,
     enabled: enabled && Boolean(courtId),
     queryFn: () => listPatrocinadores(),
     select: (response): PatrocinadorByCourt[] =>
@@ -591,7 +592,9 @@ export function useRecordingLogsByCourt(
 // cameras by court (for the admin court detail / management screens)
 export function useCamerasByCourt(courtId: string | undefined, enabled = true) {
   return useQuery({
-    queryKey: queryKeys.camerasByCourt(courtId),
+    // same sharing as usePatrocinadoresByCourt: one /cameras response serves every
+    // court, so switching courts in the inspector costs no request
+    queryKey: queryKeys.cameras,
     enabled: enabled && Boolean(courtId),
     queryFn: listCameras,
     select: (response): Camera[] =>
