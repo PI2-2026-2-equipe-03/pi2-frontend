@@ -1,4 +1,4 @@
-import { Plus, Search } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useQueryState } from 'nuqs'
 import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -9,7 +9,6 @@ import { EmptyState } from '@/components/empty-state'
 import { PaginationControl } from '@/components/pagination-control'
 import { QueryErrorState } from '@/components/query-error-state'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import {
   useAllMyArenas,
   useArenaAgentTokens,
@@ -27,10 +26,12 @@ import {
   RevokeAgentTokenDialog,
 } from './components/agent-token-dialogs'
 import type { AgentInfo, DialogKind } from './components/arena-agent-status'
+import { ArenaFilterBar } from './components/arena-filters'
 import { ArenaFormDialog } from './components/arena-form-dialog'
 import {
   ArenaInventory,
   ArenaInventorySkeleton,
+  type InventoryView,
 } from './components/arena-inventory'
 import { ArenasOverviewStrip } from './components/arenas-overview-strip'
 import { DeleteArenaDialog } from './components/delete-arena-dialog'
@@ -47,11 +48,14 @@ export function AdminArenas() {
 
   const [q, setQ] = useQueryState('q', { defaultValue: '' })
   const search = useDebouncedValue(q.trim())
+  const [cidade, setCidade] = useQueryState('cidade', { defaultValue: '' })
+  const [view, setView] = useState<InventoryView>('lista')
   const requestedPage = useRequestedPage('page')
   const params = {
     page: requestedPage,
     limit: PAGE_SIZE,
     q: search || undefined,
+    cidade: cidade || undefined,
   }
   // the list comes from GET /arenas/mine (scoped: a CLI only sees its own
   // arenas), which has the address and the photo. the
@@ -133,6 +137,14 @@ export function AdminArenas() {
   const rows = pagination.pageItems
   const allArenas = allArenasQuery.data ?? []
   const agentItems = agentsQuery.data?.items
+  const cities = [...new Set(allArenas.map((arena) => arena.cidade))].sort(
+    (a, b) => a.localeCompare(b, 'pt-BR'),
+  )
+  // with no arena at all there is nothing to search or filter yet
+  const filtered = Boolean(search || cidade)
+  const showFilters =
+    !query.isError &&
+    (query.isPending || rows.length > 0 || filtered || q !== '')
   const overview = {
     arenas: allArenas.length,
     cities: new Set(allArenas.map((arena) => arena.cidade)).size,
@@ -174,25 +186,6 @@ export function AdminArenas() {
         loading={allArenasQuery.isPending}
       />
 
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="relative w-full max-w-sm">
-            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-            <Input
-              type="search"
-              aria-label="Buscar arena pelo nome"
-              placeholder="Buscar arena pelo nome"
-              value={q}
-              onChange={(event) => {
-                void setQ(event.target.value || null)
-                pagination.setPage(1)
-              }}
-              className="pl-9"
-            />
-          </div>
-        </div>
-      </div>
-
       {manageTokens && agentsQuery.isError ? (
         <div
           role="alert"
@@ -223,6 +216,29 @@ export function AdminArenas() {
         <h2 id="inventario-titulo" className="sr-only">
           Inventário de arenas
         </h2>
+        {showFilters ? (
+          <ArenaFilterBar
+            query={q}
+            onQueryChange={(value) => {
+              void setQ(value || null)
+              pagination.setPage(1)
+            }}
+            city={cidade}
+            cities={cities}
+            onCityChange={(value) => {
+              void setCidade(value || null)
+              pagination.setPage(1)
+            }}
+            total={query.data?.pagination.total ?? 0}
+            view={view}
+            onViewChange={setView}
+            onClear={() => {
+              void setQ(null)
+              void setCidade(null)
+              pagination.setPage(1)
+            }}
+          />
+        ) : null}
         {query.isPending ? (
           <ArenaInventorySkeleton />
         ) : query.isError ? (
@@ -234,17 +250,17 @@ export function AdminArenas() {
           />
         ) : rows.length === 0 ? (
           <EmptyState
-            ilustracao={search ? 'busca-vazia' : 'sem-arenas'}
+            ilustracao={filtered ? 'busca-vazia' : 'sem-arenas'}
             title={
-              search ? 'Nenhuma arena encontrada' : 'Nenhuma arena cadastrada'
+              filtered ? 'Nenhuma arena encontrada' : 'Nenhuma arena cadastrada'
             }
             description={
-              search
-                ? 'Confira o nome digitado ou limpe a busca.'
+              filtered
+                ? 'Confira o nome digitado e a cidade escolhida, ou limpe a busca e o filtro.'
                 : 'As arenas aparecem aqui assim que forem cadastradas.'
             }
             action={
-              mayCreate && !search ? (
+              mayCreate && !filtered ? (
                 <Button type="button" onClick={() => handleEdit(null)}>
                   <Plus />
                   Cadastrar arena
@@ -255,7 +271,7 @@ export function AdminArenas() {
         ) : (
           <>
             <ArenaInventory
-              view="lista"
+              view={view}
               entries={rows.map((arena) => ({
                 arena,
                 agentInfo: agentInfoOf(arena),
