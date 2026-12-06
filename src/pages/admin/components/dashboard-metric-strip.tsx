@@ -77,6 +77,8 @@ export function DashboardMetricStrip(props: DashboardMetricStripProps) {
       }
       metrics={metrics}
       loading={props.metrics === undefined}
+      // the editorial header already draws the rule above
+      className="-mt-4 border-t-0"
     />
   )
 }
