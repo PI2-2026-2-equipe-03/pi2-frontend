@@ -358,4 +358,6 @@ Páginas vivem em `src/pages/{auth,app,admin}/*.tsx`. Componentes específicos d
 - `docs/stack-frontend.md` — justificativa longa da stack (personas, decisões, trade-offs). Ler
   antes de propor trocar bibliotecas estruturais.
 - `docs/frontend-recomendacoes.md` — recomendações de implementação.
+- `docs/storage-de-desenvolvimento.md` — por que `POST /uploads` responde 503 em dev, e os
+  dois caminhos para destravar o upload de imagem.
 - `.specs/` — pendências e corpos de issue; `.specs/issues/README.md` explica o formato.

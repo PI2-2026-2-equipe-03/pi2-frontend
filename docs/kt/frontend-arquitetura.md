@@ -91,7 +91,7 @@ test/
 
 Regras de localização:
 
-- **Componente usado por uma área só** → `src/pages/<área>/components/` (ex.: `arena-card.tsx`, `table-skeleton.tsx`).
+- **Componente usado por uma área só** → `src/pages/<área>/components/` (ex.: `arena-card.tsx`, `sponsor-inventory.tsx`).
 - **Componente usado por mais de uma área** (ou de infraestrutura de tela) → `src/components/` (ex.: `empty-state.tsx`, `confirm-delete-dialog.tsx`).
 - **Primitiva visual genérica** → `src/components/ui/` (shadcn). É código nosso, pode ser editado.
 - **Lógica sem JSX** → `src/lib/`. Hooks de uso geral levam o prefixo `use-` no nome do arquivo.
@@ -137,9 +137,9 @@ Dois lugares declaram itens de menu, e **um item só aparece se a rota existir**
 | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Lista vazia, 404 de recurso, acesso negado | `src/components/empty-state.tsx` (`ilustracao` do tipo `IlustracaoNome`, em `ilustracao.tsx`)                                                                                                                                |
 | Falha de `useQuery`                        | `src/components/query-error-state.tsx` (escolhe a ilustração pelo tipo de falha e oferece "Tentar novamente"; sem botão em 403)                                                                                              |
-| Carregando                                 | `Skeleton` (`src/components/ui/skeleton.tsx`) + esqueletos de domínio: `src/pages/admin/components/table-skeleton.tsx`, `src/pages/app/components/{arena,quadra,replay}-card-skeleton.tsx`                                   |
+| Carregando                                 | `Skeleton` (`src/components/ui/skeleton.tsx`) + esqueletos de domínio: os `*InventorySkeleton` exportados por `src/pages/admin/components/{sponsor,court,arena}-inventory.tsx` e `src/pages/app/components/{arena,quadra,replay}-card-skeleton.tsx`                                   |
 | Exclusão com confirmação                   | `src/components/confirm-delete-dialog.tsx` + `useReturnFocus` (`src/lib/use-return-focus.ts`)                                                                                                                                |
-| Cabeçalho de página admin                  | `src/pages/admin/components/admin-page-header.tsx`                                                                                                                                                                           |
+| Cabeçalho de página admin                  | `src/components/editorial-page-header.tsx`                                                                                                                                                                           |
 | Listas paginadas / scroll infinito         | `pagination-control.tsx`, `load-more.tsx`, `listing-toolbar.tsx`, `pull-to-refresh.tsx`                                                                                                                                      |
 | Filtros                                    | `city-combobox.tsx`, `search-combobox.tsx`, `filter-chips.tsx`, `calendar-sheet.tsx`                                                                                                                                         |
 | Formulário                                 | `src/components/ui/form.tsx` (`Form`, `FormField`, `FormItem`, `FormLabel`, `FormControl`, `FormMessage`), `password-input.tsx`                                                                                              |
@@ -462,8 +462,8 @@ Ordem de trabalho (de cima para baixo, para ver a tela no navegador cedo; depois
 ### Passo 2. Crie a página (e só o que é só dela)
 
 - Arquivo `src/pages/admin/contratos.tsx`, **kebab-case**, **named export** (`export function Contratos()`). **Nunca `export default`**: o `lazyFrom` é quem resolve o nome.
-- Componentes que só essa tela usa → `src/pages/admin/components/` (modelos: `sponsor-logo.tsx`, `table-skeleton.tsx`). Se outra área também usar, vai para `src/components/`.
-- Comece com o cabeçalho de página (`AdminPageHeader`, na admin) e um corpo vazio. Neste ponto a rota já abre; falta o menu (Passo 9) e os dados.
+- Componentes que só essa tela usa → `src/pages/admin/components/` (modelos: `sponsor-logo.tsx`, `sponsor-inventory.tsx`). Se outra área também usar, vai para `src/components/`.
+- Comece com o cabeçalho de página (`EditorialPageHeader`, compartilhado) e um corpo vazio. Neste ponto a rota já abre; falta o menu (Passo 9) e os dados.
 
 ### Passo 3. DTO e função de API
 
@@ -564,7 +564,7 @@ Modelo completo: `src/pages/app/solicitar-gestor.tsx` + `src/lib/schemas/manager
 
 ```tsx
 {query.isPending ? (
-  <TableSkeleton columns={5} />
+  <SponsorInventorySkeleton />
 ) : query.isError ? (
   <QueryErrorState
     title="Não foi possível carregar os contratos"
@@ -585,7 +585,7 @@ Modelo completo: `src/pages/app/solicitar-gestor.tsx` + `src/lib/schemas/manager
 
 | Estado         | Componente                                                                                                                                                                                                                                                                                          |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Carregando** | `Skeleton` (`src/components/ui/skeleton.tsx`) com **o tamanho da coisa real**, para o layout não pular. Prontos: `TableSkeleton`, `arena-card-skeleton.tsx`, `quadra-card-skeleton.tsx`, `replay-card-skeleton.tsx`. Para carregamento de rota inteira há `RouteFallback` (já ligado no `Suspense`) |
+| **Carregando** | `Skeleton` (`src/components/ui/skeleton.tsx`) com **o tamanho da coisa real**, para o layout não pular. Prontos: os `*InventorySkeleton` da admin, `arena-card-skeleton.tsx`, `quadra-card-skeleton.tsx`, `replay-card-skeleton.tsx`. Para carregamento de rota inteira há `RouteFallback` (já ligado no `Suspense`) |
 | **Vazio**      | `EmptyState` com uma `ilustracao` (lista em `src/components/ilustracao.tsx`, tipo `IlustracaoNome`) ou um `icon`. Diferencie "nada cadastrado" de "filtro sem resultado" (`busca-vazia`), com ação para limpar o filtro                                                                             |
 | **Erro**       | `QueryErrorState` (ilustração conforme o tipo de falha, mensagem via `getApiErrorMessage`, botão "Tentar novamente", sem botão em 403)                                                                                                                                                              |
 
