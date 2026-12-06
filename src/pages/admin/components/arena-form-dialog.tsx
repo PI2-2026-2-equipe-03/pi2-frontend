@@ -38,7 +38,12 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
-import { useCreateArena, useCurrentUser, useManagers, useUpdateArena } from '@/lib/api/queries'
+import {
+  useCreateArena,
+  useCurrentUser,
+  useManagers,
+  useUpdateArena,
+} from '@/lib/api/queries'
 import { hideForbidden } from '@/lib/auth/forbidden-signal'
 import { getApiErrorMessage, isForbiddenError } from '@/lib/errors'
 import {
@@ -113,7 +118,10 @@ function ManagerCombobox({
             variant="outline"
             role="combobox"
             aria-expanded={open}
-            className={cn('w-full justify-between font-normal', !value && 'text-muted-foreground')}
+            className={cn(
+              'w-full justify-between font-normal',
+              !value && 'text-muted-foreground',
+            )}
             disabled={disabled || loading || loadFailed}
           >
             <span className="flex min-w-0 items-center gap-2">
@@ -128,7 +136,10 @@ function ManagerCombobox({
                       : 'Selecione o gestor'}
               </span>
             </span>
-            <ChevronsUpDown className="size-4 shrink-0 opacity-50" aria-hidden />
+            <ChevronsUpDown
+              className="size-4 shrink-0 opacity-50"
+              aria-hidden
+            />
           </Button>
         </PopoverTrigger>
         <PopoverContent
@@ -204,10 +215,7 @@ function ArenaForm({ arena, onOpenChange }: ArenaFormProps) {
   const isPending = create.isPending || update.isPending
 
   // fetch all managers for the ADM picker (one page is enough, the list is small)
-  const managersQuery = useManagers(
-    { page: 1, limit: 50 },
-    isAdmCreating,
-  )
+  const managersQuery = useManagers({ page: 1, limit: 50 }, isAdmCreating)
   const managers = managersQuery.data?.items ?? []
 
   // on create by ADM the manager is mandatory: a stricter schema variant puts
