@@ -15,6 +15,16 @@ export type PatrocinadorDto = {
   courtIds: string[]
 }
 
+export type CreatePatrocinadorBody = {
+  name: string
+  imageUrl?: string | null
+  duration: number
+  value: number
+  courtIds?: string[]
+}
+
+export type UpdatePatrocinadorBody = Partial<CreatePatrocinadorBody>
+
 type ListPatrocinadoresResponse = {
   data: PatrocinadorDto[]
 }
@@ -24,6 +34,24 @@ export function listPatrocinadores() {
   return customInstance<ListPatrocinadoresResponse>({
     url: '/sponsors',
     method: 'GET',
+  })
+}
+
+export function createPatrocinador(body: CreatePatrocinadorBody) {
+  if (env.VITE_USE_MOCKS) return mocks.createPatrocinador(body)
+  return customInstance<{ data: PatrocinadorDto }>({
+    url: '/sponsors',
+    method: 'POST',
+    data: body,
+  })
+}
+
+export function updatePatrocinador(id: string, body: UpdatePatrocinadorBody) {
+  if (env.VITE_USE_MOCKS) return mocks.updatePatrocinador(id, body)
+  return customInstance<{ data: PatrocinadorDto }>({
+    url: `/sponsors/${id}`,
+    method: 'PATCH',
+    data: body,
   })
 }
 

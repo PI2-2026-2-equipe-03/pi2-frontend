@@ -1,5 +1,6 @@
-import { expect, test, type Page } from '@playwright/test'
 import { writeFileSync } from 'node:fs'
+
+import { expect, type Page,test } from '@playwright/test'
 
 const EVID = '/home/kaik/Documentos/www/pi2/evidencias-sprint6/f6-12-cli'
 const DOCS =

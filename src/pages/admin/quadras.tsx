@@ -1,16 +1,18 @@
 import { Plus } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 
 import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog'
 import { CourtGraphic } from '@/components/court-graphic'
 import { EditorialPageHeader } from '@/components/editorial-page-header'
 import { EmptyState } from '@/components/empty-state'
+import { ADMIN_NAV_ITEMS,sectionNumberFor } from '@/components/navigation/nav-items'
 import { QueryErrorState } from '@/components/query-error-state'
 import { Button } from '@/components/ui/button'
 import {
   useAllMyArenas,
   useCameras,
+  useCurrentUser,
   useDeleteCamera,
   useDeleteQuadra,
   useMyQuadras,
@@ -78,6 +80,13 @@ export function AdminQuadras() {
   const camerasQuery = useCameras()
   // arena names are detail: a failure in /arenas must not hide the inventory
   const arenasQuery = useAllMyArenas()
+  const { data: currentUser } = useCurrentUser()
+  const location = useLocation()
+  const sectionNumber = sectionNumberFor(
+    location.pathname,
+    ADMIN_NAV_ITEMS,
+    currentUser?.role,
+  )
 
   const [filters, setFilters] = useState<CourtFilters>(EMPTY_FILTERS)
   const [view, setView] = useState<InventoryView>('lista')
@@ -205,7 +214,7 @@ export function AdminQuadras() {
     <div className="mx-auto flex max-w-6xl flex-col gap-8">
       <EditorialPageHeader
         kicker="Infraestrutura · Quadras"
-        sectionNumber={2}
+        sectionNumber={sectionNumber}
         title="O jogo acontece aqui."
         description="Arenas, quadras e câmeras cadastradas em um só lugar: veja o que está indisponível ou em manutenção sem ler linha por linha."
         primaryAction={

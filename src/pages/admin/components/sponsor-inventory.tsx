@@ -1,4 +1,4 @@
-import { RepetecoLoader } from '@/components/repeteco-loader'
+import { SectionLoader } from '@/components/section-loader'
 import { TechnicalLabel } from '@/components/technical-label'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { Id, PatrocinadorView, Quadra } from '@/lib/types'
@@ -54,11 +54,9 @@ export function SponsorInventorySkeleton() {
       <span className="sr-only">Carregando patrocinadores…</span>
       <div
         aria-hidden="true"
-        className="text-tg-brand-text pointer-events-none absolute inset-x-0 top-16 z-10 flex justify-center"
+        className="absolute inset-x-0 top-16 z-10 flex justify-center"
       >
-        <span className="bg-card border-border rounded-full border p-2 shadow-sm">
-          <RepetecoLoader label="" className="size-6" />
-        </span>
+        <SectionLoader />
       </div>
       <div aria-hidden="true" className="flex flex-col gap-3 lg:gap-0">
         {Array.from({ length: 4 }, (_, row) => (

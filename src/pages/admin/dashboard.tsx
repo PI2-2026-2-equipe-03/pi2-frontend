@@ -1,7 +1,9 @@
 import { RefreshCw } from 'lucide-react'
+import { useLocation } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { EditorialPageHeader } from '@/components/editorial-page-header'
+import { ADMIN_NAV_ITEMS,sectionNumberFor } from '@/components/navigation/nav-items'
 import { QueryErrorState } from '@/components/query-error-state'
 import { Button } from '@/components/ui/button'
 import type { AdminMetricsDto, ManagerMetricsDto } from '@/lib/api/metrics'
@@ -107,10 +109,16 @@ function ManagerOverview({ metrics }: { metrics: ManagerMetricsDto }) {
 // tela dashboard: métricas do perfil logado
 export function Dashboard() {
   const { data: currentUser } = useCurrentUser()
+  const location = useLocation()
   const isAdmin = currentUser?.role === 'ADM'
   const adminMetrics = useAdminMetrics(isAdmin)
   const managerMetrics = useManagerMetrics(currentUser?.role === 'CLI')
   const metrics = isAdmin ? adminMetrics : managerMetrics
+  const sectionNumber = sectionNumberFor(
+    location.pathname,
+    ADMIN_NAV_ITEMS,
+    currentUser?.role,
+  )
 
   async function handleRefresh() {
     const result = await metrics.refetch()
@@ -126,7 +134,7 @@ export function Dashboard() {
       <EditorialPageHeader
         compact
         kicker={isAdmin ? 'Operação · Sistema' : 'Operação · Suas quadras'}
-        sectionNumber={1}
+        sectionNumber={sectionNumber}
         title={
           isAdmin
             ? 'O sistema inteiro, num relance.'

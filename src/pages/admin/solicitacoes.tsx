@@ -1,15 +1,17 @@
 import { CheckCheck, Filter } from 'lucide-react'
 import { useQueryState } from 'nuqs'
 import { useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 
 import { EditorialPageHeader } from '@/components/editorial-page-header'
 import { EmptyState } from '@/components/empty-state'
 import { FilterChips } from '@/components/filter-chips'
+import { ADMIN_NAV_ITEMS,sectionNumberFor } from '@/components/navigation/nav-items'
 import { QueryErrorState } from '@/components/query-error-state'
-import { RepetecoLoader } from '@/components/repeteco-loader'
+import { SectionLoader } from '@/components/section-loader'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { ListManagerRequestsParams } from '@/lib/api/manager-requests'
-import { useManagerRequests, useReviewManagerRequest } from '@/lib/api/queries'
+import { useCurrentUser,useManagerRequests, useReviewManagerRequest } from '@/lib/api/queries'
 import { useReturnFocus } from '@/lib/use-return-focus'
 
 import {
@@ -45,11 +47,9 @@ function QueueSkeleton() {
       <span className="sr-only">Carregando solicitações…</span>
       <div
         aria-hidden="true"
-        className="text-tg-brand-text pointer-events-none absolute inset-x-0 top-16 z-10 flex justify-center"
+        className="absolute inset-x-0 top-16 z-10 flex justify-center"
       >
-        <span className="bg-card border-border rounded-full border p-2 shadow-sm">
-          <RepetecoLoader label="" className="size-6" />
-        </span>
+        <SectionLoader />
       </div>
       <div aria-hidden="true" className="flex flex-col gap-3">
         {[0, 1, 2].map((row) => (
@@ -70,6 +70,14 @@ function QueueSkeleton() {
 // moderation queue (ADM only, gated by RequireRole in the router and by the
 // backend). a work queue, not an inventory: it answers "what is left to decide"
 export function AdminSolicitacoes() {
+  const { data: currentUser } = useCurrentUser()
+  const location = useLocation()
+  const sectionNumber = sectionNumberFor(
+    location.pathname,
+    ADMIN_NAV_ITEMS,
+    currentUser?.role,
+  )
+
   const [status, setStatus] = useQueryState<StatusFilter>('status', {
     defaultValue: DEFAULT_STATUS,
     parse: (value) => (isStatusFilter(value) ? value : DEFAULT_STATUS),
@@ -115,7 +123,7 @@ export function AdminSolicitacoes() {
       <EditorialPageHeader
         compact
         kicker="Acesso · Solicitações"
-        sectionNumber={5}
+        sectionNumber={sectionNumber}
         title="O que falta decidir"
         description="Quem pediu para virar gestor de arena e ainda espera uma resposta. Aprovar libera a área de gestão."
       />

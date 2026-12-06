@@ -1,0 +1,428 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { Check, ChevronsUpDown, Loader2, Save } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { toast } from 'sonner'
+
+import { ImageUpload } from '@/components/image-upload'
+import { Button } from '@/components/ui/button'
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command'
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+} from '@/components/ui/dialog'
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
+import {
+  useAllMyArenas,
+  useCreatePatrocinador,
+  useMyQuadras,
+  useUpdatePatrocinador,
+} from '@/lib/api/queries'
+import { hideForbidden } from '@/lib/auth/forbidden-signal'
+import { getApiErrorMessage, isForbiddenError } from '@/lib/errors'
+import {
+  EMPTY_PATROCINADOR_FORM,
+  type PatrocinadorInput,
+  patrocinadorSchema,
+  toCreatePatrocinadorBody,
+  toUpdatePatrocinadorBody,
+} from '@/lib/schemas/patrocinador-schema'
+import type { PatrocinadorView } from '@/lib/types'
+import { cn } from '@/lib/utils'
+
+type PatrocinadorFormDialogProps = {
+  // null = register a new sponsor. the sponsor outlives `open` so the fields
+  // do not change while the dialog fades out
+  patrocinador: PatrocinadorView | null
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  onCloseAutoFocus?: (event: Event) => void
+}
+
+function initialValues(
+  patrocinador: PatrocinadorView | null,
+): PatrocinadorInput {
+  if (!patrocinador) return EMPTY_PATROCINADOR_FORM
+  return {
+    name: patrocinador.nome,
+    imageUrl: patrocinador.fotoUrl,
+    duration: patrocinador.duracao,
+    value: patrocinador.valor,
+    courtIds: patrocinador.quadraIds.length > 0 ? patrocinador.quadraIds : undefined,
+  }
+}
+
+type PatrocinadorFormProps = Pick<
+  PatrocinadorFormDialogProps,
+  'patrocinador' | 'onOpenChange'
+>
+
+export function PatrocinadorFormDialog({
+  patrocinador,
+  open,
+  onOpenChange,
+  onCloseAutoFocus,
+}: PatrocinadorFormDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-lg" onCloseAutoFocus={onCloseAutoFocus}>
+        <PatrocinadorForm
+          patrocinador={patrocinador}
+          onOpenChange={onOpenChange}
+        />
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function PatrocinadorForm({ patrocinador, onOpenChange }: PatrocinadorFormProps) {
+  const quadrasQuery = useMyQuadras()
+  const arenasQuery = useAllMyArenas()
+  const initial = initialValues(patrocinador)
+  const create = useCreatePatrocinador()
+  const update = useUpdatePatrocinador()
+  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [isUploading, setIsUploading] = useState(false)
+  const isPending = create.isPending || update.isPending
+
+  const form = useForm<PatrocinadorInput>({
+    resolver: zodResolver(patrocinadorSchema),
+    mode: 'onTouched',
+    reValidateMode: 'onChange',
+    defaultValues: initial,
+  })
+
+  async function onSubmit(values: PatrocinadorInput) {
+    setSubmitError(null)
+    try {
+      if (!patrocinador) {
+        const body = toCreatePatrocinadorBody(values)
+        await create.mutateAsync(body)
+        toast.success('Patrocinador cadastrado com sucesso')
+        onOpenChange(false)
+        return
+      }
+      const body = toUpdatePatrocinadorBody(values, initial)
+      if (Object.keys(body).length === 0) {
+        toast.info('Nenhuma alteração para salvar')
+        onOpenChange(false)
+        return
+      }
+      await update.mutateAsync({ id: patrocinador.id, body })
+      toast.success('Patrocinador atualizado com sucesso')
+      onOpenChange(false)
+    } catch (error) {
+      if (isForbiddenError(error)) {
+        hideForbidden()
+        setSubmitError(
+          'Você não tem permissão para vincular este patrocinador a uma destas quadras.',
+        )
+        return
+      }
+      setSubmitError(
+        getApiErrorMessage(
+          error,
+          patrocinador
+            ? 'Não foi possível salvar o patrocinador. Tente novamente.'
+            : 'Não foi possível cadastrar o patrocinador. Tente novamente.',
+        ),
+      )
+    }
+  }
+
+  const arenaById = useMemo(
+    () => new Map((arenasQuery.data ?? []).map((a) => [a.id, a.nome])),
+    [arenasQuery.data],
+  )
+
+  const quadraOptions = useMemo(
+    () =>
+      (quadrasQuery.data ?? []).map((quadra) => ({
+        id: quadra.id,
+        label: `${quadra.nome} (${arenaById.get(quadra.arenaId) ?? 'arena desconhecida'})`,
+      })),
+    [quadrasQuery.data, arenaById],
+  )
+
+  return (
+    <Form {...form}>
+      <form
+        onSubmit={form.handleSubmit(onSubmit)}
+        noValidate
+        aria-label={patrocinador ? 'Editar patrocinador' : 'Cadastrar patrocinador'}
+        className="grid gap-4"
+      >
+        {submitError && (
+          <div className="text-destructive text-sm" role="alert">
+            {submitError}
+          </div>
+        )}
+        <FormField
+          control={form.control}
+          name="name"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Nome</FormLabel>
+              <FormControl>
+                <Input
+                  autoComplete="off"
+                  disabled={isPending}
+                  placeholder="Ex.: Posto do Zé"
+                  {...field}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="imageUrl"
+          render={({ field }) => (
+            <FormItem>
+              <Label htmlFor="image-upload-sponsor">Logo do patrocinador</Label>
+              <ImageUpload
+                context="sponsor"
+                label="Logo do patrocinador"
+                value={field.value ?? null}
+                onChange={(value) => field.onChange(value ?? null)}
+                onUploadingChange={setIsUploading}
+                disabled={isPending}
+              />
+              <p className="text-muted-foreground text-xs">
+                Aceita PNG, JPG, WebP até 2 MB. O logo aparece como selo nos
+                replays das quadras vinculadas.
+              </p>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="duration"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Duração do selo (segundos)</FormLabel>
+              <FormControl>
+                <Input
+                  type="number"
+                  min="1"
+                  max="120"
+                  step="1"
+                  disabled={isPending}
+                  placeholder="10"
+                  {...field}
+                />
+              </FormControl>
+              <FormMessage />
+              <p className="text-muted-foreground text-xs">
+                Tempo que o selo fica na tela durante o replay.
+              </p>
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="value"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Valor (R$)</FormLabel>
+              <FormControl>
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  disabled={isPending}
+                  placeholder="0,00"
+                  {...field}
+                />
+              </FormControl>
+              <FormMessage />
+              <p className="text-muted-foreground text-xs">
+                Valor do patrocínio. Será armazenado em centavos.
+              </p>
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="courtIds"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Quadras vinculadas</FormLabel>
+              <FormControl>
+                <PatrocinadorQuadraSelect
+                  value={field.value}
+                  onChange={field.onChange}
+                  options={quadraOptions}
+                  disabled={isPending}
+                />
+              </FormControl>
+              <FormMessage />
+              <p className="text-muted-foreground text-xs">
+                Selecione as quadras onde o selo aparecerá. Apenas quadras que
+                você gerencia estão listadas.
+              </p>
+            </FormItem>
+          )}
+        />
+        <DialogFooter className="gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={isPending}
+          >
+            Cancelar
+          </Button>
+          <Button type="submit" disabled={isPending || isUploading}>
+            {isPending || isUploading ? (
+              <>
+                <Loader2 className="size-4 animate-spin mr-2" aria-hidden />
+                Salvando…
+              </>
+            ) : (
+              <>
+                <Save className="size-4 mr-2" aria-hidden />
+                {patrocinador ? 'Salvar alterações' : 'Cadastrar'}
+              </>
+            )}
+          </Button>
+        </DialogFooter>
+      </form>
+    </Form>
+  )
+}
+
+// quadra selector with search over the management list (CLI-scoped)
+type QuadraOption = { id: string; label: string }
+
+interface PatrocinadorQuadraSelectProps {
+  value: string[] | undefined
+  onChange: (ids: string[]) => void
+  options: readonly QuadraOption[]
+  disabled?: boolean
+}
+
+function PatrocinadorQuadraSelect({
+  value,
+  onChange,
+  options,
+  disabled,
+}: PatrocinadorQuadraSelectProps) {
+  const [open, setOpen] = useState(false)
+  const selectedIds = value ?? []
+  const selectedOptions = options.filter((o) => selectedIds.includes(o.id))
+
+  return (
+    <div className="grid gap-1">
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            role="combobox"
+            aria-expanded={open}
+            className={cn(
+              'w-full justify-between font-normal',
+              selectedIds.length === 0 && 'text-muted-foreground',
+            )}
+            disabled={disabled}
+          >
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="truncate">
+                {selectedIds.length === 0
+                  ? 'Selecione as quadras'
+                  : `${selectedIds.length} quadra${selectedIds.length > 1 ? 's' : ''} selecionada${selectedIds.length > 1 ? 's' : ''}`}
+              </span>
+            </span>
+            <ChevronsUpDown
+              className="size-4 shrink-0 opacity-50"
+              aria-hidden
+            />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="start"
+          className="w-[var(--radix-popover-trigger-width)] min-w-72 p-0"
+        >
+          <Command>
+            <CommandInput placeholder="Buscar quadra por nome…" />
+            <CommandList>
+              <CommandEmpty>Nenhuma quadra encontrada.</CommandEmpty>
+              <CommandGroup>
+                {options.map((option) => (
+                  <CommandItem
+                    key={option.id}
+                    value={option.label}
+                    onSelect={() => {
+                      const next = selectedIds.includes(option.id)
+                        ? selectedIds.filter((id) => id !== option.id)
+                        : [...selectedIds, option.id]
+                      onChange(next)
+                    }}
+                  >
+                    <Check
+                      className={cn(
+                        'mr-2 size-4',
+                        selectedIds.includes(option.id)
+                          ? 'opacity-100'
+                          : 'opacity-0',
+                      )}
+                      aria-hidden
+                    />
+                    {option.label}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      </Popover>
+      {selectedOptions.length > 0 && (
+        <div className="flex flex-wrap gap-1">
+          {selectedOptions.map((option) => (
+            <span
+              key={option.id}
+              className="bg-secondary text-secondary-foreground text-xs px-2 py-0.5 rounded-full flex items-center gap-1"
+            >
+              {option.label}
+              <button
+                type="button"
+                onClick={() =>
+                  onChange(selectedIds.filter((id) => id !== option.id))
+                }
+                className="hover:opacity-70 size-3 flex items-center justify-center rounded-full"
+                aria-label={`Remover ${option.label}`}
+              >
+                <Check className="size-3" aria-hidden />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}

@@ -1,11 +1,13 @@
 import { Plus } from 'lucide-react'
 import { useQueryState } from 'nuqs'
 import { useMemo, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { CourtGraphic } from '@/components/court-graphic'
 import { EditorialPageHeader } from '@/components/editorial-page-header'
 import { EmptyState } from '@/components/empty-state'
+import { ADMIN_NAV_ITEMS,sectionNumberFor } from '@/components/navigation/nav-items'
 import { PaginationControl } from '@/components/pagination-control'
 import { QueryErrorState } from '@/components/query-error-state'
 import { Button } from '@/components/ui/button'
@@ -42,7 +44,14 @@ const PAGE_SIZE = 10
 // recording agent token. the token value is never listed: it only appears in
 // the modal right after it is generated
 export function AdminArenas() {
-  const role = useCurrentUser().data?.role
+  const { data: currentUser } = useCurrentUser()
+  const role = currentUser?.role
+  const location = useLocation()
+  const sectionNumber = sectionNumberFor(
+    location.pathname,
+    ADMIN_NAV_ITEMS,
+    currentUser?.role,
+  )
   const manageTokens = canManageAgentTokens(role)
   const mayCreate = canCreateArena(role)
 
@@ -163,7 +172,7 @@ export function AdminArenas() {
     <div className="mx-auto flex max-w-6xl flex-col gap-8">
       <EditorialPageHeader
         kicker="Infraestrutura · Arenas"
-        sectionNumber={3}
+        sectionNumber={sectionNumber}
         title="Arenas e agentes"
         description="Cadastre e edite as arenas e gerencie o token do agente de gravação: cada arena se identifica pelo código e o agente, pelo token."
         primaryAction={

@@ -139,3 +139,21 @@ export function visibleNavItems(
     (item) => !item.roles || (role && item.roles.includes(role)),
   )
 }
+
+// derived section number for EditorialPageHeader: position in the visible
+// nav items list (1-based). the overflow item and the App tab are not sections.
+export function sectionNumberFor(
+  pathname: string,
+  items: readonly NavItem[],
+  role: UserRole | undefined,
+): number | undefined {
+  const visible = visibleNavItems(items, role)
+  // sections are the visible items that are not overflow and not the App tab
+  const sections = visible.filter(
+    (item) => !item.overflow && item.to !== '/app',
+  )
+  const index = sections.findIndex((item) =>
+    item.end ? pathname === item.to : pathname.startsWith(item.to),
+  )
+  return index >= 0 ? index + 1 : undefined
+}
