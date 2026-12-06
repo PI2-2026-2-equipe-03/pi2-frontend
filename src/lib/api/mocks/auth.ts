@@ -19,7 +19,9 @@ function delay() {
 }
 
 const MOCK_TOKEN = 'mock-token'
-const MOCK_SESSION_TTL_SECONDS = 60 * 60 * 24 * 7
+// mesma política do backend (SESSION_EXPIRES_IN em pi2-backend/src/lib/auth.ts):
+// mock e api real devolvendo prazos diferentes é armadilha para quem vier ler o campo
+const MOCK_SESSION_TTL_SECONDS = 60 * 60 * 24 * 30
 
 let registerCounter = 1000
 
