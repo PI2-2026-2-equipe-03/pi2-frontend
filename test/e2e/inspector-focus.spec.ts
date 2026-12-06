@@ -94,11 +94,14 @@ test.describe('InspectorPanel focus return (ADM)', () => {
     await expect(firstButton).toBeFocused()
   })
 
-  test('inspector mounted already open: focus returns correctly when closed via Escape', async ({
+  test('focus returns after a fresh mount of the page, not only within one visit', async ({
     page,
   }) => {
-    // this simulates the StrictMode double-mount scenario:
-    // the inspector is already open when the page loads
+    // NOT a mount-already-open scenario: a reload closes the inspector, so this
+    // opens it the normal way afterwards. it still catches the bug, because in
+    // dev StrictMode re-runs the layout effect on EVERY open, and the old code
+    // recaptured the opener there — the panel title had taken focus by then.
+    // mounting the panel already open has no route today, so it stays uncovered.
     await signInAdm(page)
     await page.goto('/admin/quadras')
     await expect(
@@ -111,9 +114,7 @@ test.describe('InspectorPanel focus return (ADM)', () => {
     await courtButton.focus()
     await expect(courtButton).toBeFocused()
 
-    // navigate to a URL that would open the inspector directly
-    // (simulating a deep link or reload with inspector open)
-    // we use the browser's back/forward cache simulation by reloading
+    // a fresh mount of the whole page: the inspector is closed after it
     await page.reload()
     await expect(page.locator('[data-slot="court-list-item"]').first()).toBeVisible()
 
