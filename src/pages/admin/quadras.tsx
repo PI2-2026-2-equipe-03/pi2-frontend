@@ -11,13 +11,17 @@ import { useAllMyArenas, useCameras, useMyQuadras } from '@/lib/api/queries'
 import type { Quadra } from '@/lib/types'
 import { useReturnFocus } from '@/lib/use-return-focus'
 
+import { CourtFilterBar } from './components/court-filters'
 import {
   CourtInventory,
   CourtInventorySkeleton,
 } from './components/court-inventory'
 import {
   buildEntries,
+  type CourtFilters,
   courtOverview,
+  EMPTY_FILTERS,
+  filterEntries,
   groupByArena,
 } from './components/court-inventory-model'
 import { CourtsOverviewStrip } from './components/courts-overview-strip'
@@ -31,6 +35,8 @@ export function AdminQuadras() {
   // arena names are detail: a failure in /arenas must not hide the inventory
   const arenasQuery = useAllMyArenas()
 
+  const [filters, setFilters] = useState<CourtFilters>(EMPTY_FILTERS)
+  const searchRef = useRef<HTMLInputElement>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [quadraForm, setQuadraForm] = useState<{
     quadra: Quadra | null
@@ -50,7 +56,11 @@ export function AdminQuadras() {
     [quadrasQuery.data, arenasQuery.data, camerasQuery.data],
   )
   const overview = useMemo(() => courtOverview(entries), [entries])
-  const groups = useMemo(() => groupByArena(entries), [entries])
+  const visible = useMemo(
+    () => filterEntries(entries, filters),
+    [entries, filters],
+  )
+  const groups = useMemo(() => groupByArena(visible), [visible])
 
   const isLoading = quadrasQuery.isPending || camerasQuery.isPending
   const isError = quadrasQuery.isError || camerasQuery.isError
@@ -145,11 +155,37 @@ export function AdminQuadras() {
             />
           )
         ) : (
-          <CourtInventory
-            groups={groups}
-            selectedId={selectedId}
-            onSelect={setSelectedId}
-          />
+          <>
+            <CourtFilterBar
+              filters={filters}
+              onChange={setFilters}
+              shown={visible.length}
+              total={entries.length}
+              arenas={groups.length}
+              searchRef={searchRef}
+            />
+            {visible.length === 0 ? (
+              <EmptyState
+                ilustracao="busca-vazia"
+                title="Nenhuma quadra encontrada"
+                description="Nada no inventário carregado combina com a busca e os filtros. A busca olha o nome da quadra, o nome da arena e o identificador da câmera."
+                action={
+                  <Button
+                    variant="brandOutline"
+                    onClick={() => setFilters(EMPTY_FILTERS)}
+                  >
+                    Limpar busca e filtros
+                  </Button>
+                }
+              />
+            ) : (
+              <CourtInventory
+                groups={groups}
+                selectedId={selectedId}
+                onSelect={setSelectedId}
+              />
+            )}
+          </>
         )}
       </section>
 
