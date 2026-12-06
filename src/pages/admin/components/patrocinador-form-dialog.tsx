@@ -44,8 +44,10 @@ import { hideForbidden } from '@/lib/auth/forbidden-signal'
 import { getApiErrorMessage, isForbiddenError } from '@/lib/errors'
 import {
   EMPTY_PATROCINADOR_FORM,
-  type PatrocinadorInput,
-  patrocinadorSchema,
+  type PatrocinadorCreateInput,
+  patrocinadorCreateSchema,
+  type PatrocinadorEditInput,
+  patrocinadorEditSchema,
   toCreatePatrocinadorBody,
   toUpdatePatrocinadorBody,
 } from '@/lib/schemas/patrocinador-schema'
@@ -63,14 +65,14 @@ type PatrocinadorFormDialogProps = {
 
 function initialValues(
   patrocinador: PatrocinadorView | null,
-): PatrocinadorInput {
+): PatrocinadorCreateInput {
   if (!patrocinador) return EMPTY_PATROCINADOR_FORM
   return {
     name: patrocinador.nome,
-    imageUrl: patrocinador.fotoUrl,
+    imageUrl: patrocinador.fotoUrl ?? '',
     duration: patrocinador.duracao,
     value: patrocinador.valor,
-    courtIds: patrocinador.quadraIds.length > 0 ? patrocinador.quadraIds : undefined,
+    courtIds: patrocinador.quadraIds.length > 0 ? patrocinador.quadraIds : [],
   }
 }
 
@@ -106,25 +108,29 @@ function PatrocinadorForm({ patrocinador, onOpenChange }: PatrocinadorFormProps)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [isUploading, setIsUploading] = useState(false)
   const isPending = create.isPending || update.isPending
+  const isCreate = !patrocinador
 
-  const form = useForm<PatrocinadorInput>({
-    resolver: zodResolver(patrocinadorSchema),
+  // use create schema for registration (strict), edit schema for updates (permissive)
+  const schema = isCreate ? patrocinadorCreateSchema : patrocinadorEditSchema
+
+  const form = useForm<PatrocinadorCreateInput | PatrocinadorEditInput>({
+    resolver: zodResolver(schema),
     mode: 'onTouched',
     reValidateMode: 'onChange',
     defaultValues: initial,
   })
 
-  async function onSubmit(values: PatrocinadorInput) {
+  async function onSubmit(values: PatrocinadorCreateInput | PatrocinadorEditInput) {
     setSubmitError(null)
     try {
       if (!patrocinador) {
-        const body = toCreatePatrocinadorBody(values)
+        const body = toCreatePatrocinadorBody(values as PatrocinadorCreateInput)
         await create.mutateAsync(body)
         toast.success('Patrocinador cadastrado com sucesso')
         onOpenChange(false)
         return
       }
-      const body = toUpdatePatrocinadorBody(values, initial)
+      const body = toUpdatePatrocinadorBody(values as PatrocinadorEditInput, initial)
       if (Object.keys(body).length === 0) {
         toast.info('Nenhuma alteração para salvar')
         onOpenChange(false)
@@ -206,8 +212,8 @@ function PatrocinadorForm({ patrocinador, onOpenChange }: PatrocinadorFormProps)
               <ImageUpload
                 context="sponsor"
                 label="Logo do patrocinador"
-                value={field.value ?? null}
-                onChange={(value) => field.onChange(value ?? null)}
+                value={field.value ?? ''}
+                onChange={(value) => field.onChange(value ?? '')}
                 onUploadingChange={setIsUploading}
                 disabled={isPending}
               />
@@ -229,7 +235,7 @@ function PatrocinadorForm({ patrocinador, onOpenChange }: PatrocinadorFormProps)
                 <Input
                   type="number"
                   min="1"
-                  max="120"
+                  max="30"
                   step="1"
                   disabled={isPending}
                   placeholder="10"
@@ -238,7 +244,7 @@ function PatrocinadorForm({ patrocinador, onOpenChange }: PatrocinadorFormProps)
               </FormControl>
               <FormMessage />
               <p className="text-muted-foreground text-xs">
-                Tempo que o selo fica na tela durante o replay.
+                Tempo que o selo fica na tela durante o replay (máx. 30s).
               </p>
             </FormItem>
           )}
@@ -261,7 +267,7 @@ function PatrocinadorForm({ patrocinador, onOpenChange }: PatrocinadorFormProps)
               </FormControl>
               <FormMessage />
               <p className="text-muted-foreground text-xs">
-                Valor do patrocínio. Será armazenado em centavos.
+                Valor do patrocínio em reais.
               </p>
             </FormItem>
           )}
