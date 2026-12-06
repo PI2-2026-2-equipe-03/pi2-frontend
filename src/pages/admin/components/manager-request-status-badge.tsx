@@ -4,37 +4,43 @@ type ManagerRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
 
 type ManagerRequestStatusBadgeProps = {
   status: ManagerRequestStatus
+  className?: string
 }
 
+// a square mono tag like the court availability one, so it never reads as a
+// round chip (chips filter, tags state). the word carries the state; the tint
+// only helps. pending is the brand yellow: it is the one that asks for action
 const STATUS_CONFIG: Record<
   ManagerRequestStatus,
   { label: string; className: string }
 > = {
   PENDING: {
     label: 'Pendente',
-    className:
-      'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400',
+    className: 'border-tg-brand-yellow bg-tg-brand-yellow/25 text-foreground',
   },
   APPROVED: {
     label: 'Aprovada',
-    className:
-      'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
+    className: 'border-success/60 text-foreground',
   },
   REJECTED: {
     label: 'Recusada',
-    className: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
+    className: 'border-danger/60 text-foreground',
   },
 }
 
 export function ManagerRequestStatusBadge({
   status,
+  className,
 }: ManagerRequestStatusBadgeProps) {
   const config = STATUS_CONFIG[status]
   return (
     <span
+      data-slot="manager-request-status"
+      data-status={status}
       className={cn(
-        'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium',
+        'text-2xs inline-flex items-center rounded-sm border px-2 py-1 font-mono font-medium tracking-[0.12em] whitespace-nowrap uppercase',
         config.className,
+        className,
       )}
     >
       {config.label}
