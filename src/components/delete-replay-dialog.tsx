@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import Axios from 'axios'
-import { Loader2, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 
 import {
@@ -152,20 +152,10 @@ export function DeleteReplayDialog({
               <Button
                 type="submit"
                 variant="destructive"
-                disabled={isPending}
-                aria-busy={isPending}
+                loading={isPending}
               >
-                {isPending ? (
-                  <>
-                    <Loader2 className="mr-2 size-4 animate-spin" />
-                    Excluindo…
-                  </>
-                ) : (
-                  <>
-                    <Trash2 className="size-4" />
-                    Excluir
-                  </>
-                )}
+                <Trash2 className="size-4" />
+                Excluir
               </Button>
             </AlertDialogFooter>
           </form>

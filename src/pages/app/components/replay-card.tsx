@@ -1,7 +1,6 @@
 import {
   Calendar,
   Download,
-  Loader2,
   MapPin,
   MoreVertical,
   Play,
@@ -149,20 +148,11 @@ export function ReplayCard({ replay }: ReplayCardProps) {
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={
-                isPending
-                  ? `Preparando download de ${title}…`
-                  : `Baixar replay de ${title}`
-              }
-              aria-busy={isPending}
-              disabled={isPending}
+              loading={isPending}
+              aria-label={`Baixar replay de ${title}`}
               onClick={() => download()}
             >
-              {isPending ? (
-                <Loader2 className="size-4 animate-spin md:size-5" />
-              ) : (
-                <Download className="size-4" />
-              )}
+              <Download className="size-4" />
             </Button>
             <Button
               variant="ghost"

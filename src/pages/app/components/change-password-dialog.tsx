@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
-import { KeyRound, Loader2 } from 'lucide-react'
+import { KeyRound } from 'lucide-react'
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
@@ -205,17 +205,9 @@ export function ChangePasswordDialog() {
               <Button
                 type="submit"
                 variant="brand"
-                disabled={isSubmitting}
-                aria-busy={isSubmitting}
+                loading={isSubmitting}
               >
-                {isSubmitting ? (
-                  <>
-                    <Loader2 className="mr-2 size-4 animate-spin md:size-5" />
-                    Salvando…
-                  </>
-                ) : (
-                  'Alterar senha'
-                )}
+                Alterar senha
               </Button>
             </DialogFooter>
           </form>

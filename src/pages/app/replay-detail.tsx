@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   Calendar,
   Download,
-  Loader2,
   MapPin,
   Share2,
   Trash2,
@@ -204,16 +203,12 @@ export function ReplayDetail() {
               <Button
                 variant="brand"
                 className="w-full"
-                disabled={isDownloadPending || !canDownload}
-                aria-busy={isDownloadPending}
+                loading={isDownloadPending}
+                disabled={!canDownload}
                 onClick={() => download()}
               >
-                {isDownloadPending ? (
-                  <Loader2 className="size-4 animate-spin md:size-5" />
-                ) : (
-                  <Download className="size-4" />
-                )}
-                {isDownloadPending ? 'Preparando…' : 'Baixar replay'}
+                <Download className="size-4" />
+                Baixar replay
               </Button>
               <Button
                 variant="outline"

@@ -1,4 +1,3 @@
-import { Loader2 } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -72,16 +71,12 @@ export function LoadMore({
             variant="brandOutline"
             // size="sm" would be 36px, under the 44px floor
             className="min-h-touch-min px-6"
-            aria-busy={isFetchingNextPage}
-            disabled={isFetchingNextPage}
+            loading={isFetchingNextPage}
             onClick={() => {
               cameFromButton.current = true
               onLoadMore()
             }}
           >
-            {isFetchingNextPage ? (
-              <Loader2 className="size-4 animate-spin md:size-5" aria-hidden />
-            ) : null}
             Carregar mais
           </Button>
           <p role="status" aria-live="polite" className="sr-only">

@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Save, Upload } from 'lucide-react'
+import { Save, Upload } from 'lucide-react'
 import type React from 'react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -25,7 +25,6 @@ import { hideForbidden } from '@/lib/auth/forbidden-signal'
 import { getMockSession, saveMockSession } from '@/lib/auth/session'
 import { getApiErrorMessage } from '@/lib/errors'
 import { type PerfilInput, perfilSchema } from '@/lib/schemas/perfil-schema'
-import { cn } from '@/lib/utils'
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024
 const ACCEPTED_TYPES = 'image/png,image/jpeg,image/webp'
@@ -240,17 +239,12 @@ export function ProfileEditCard({
               <Button
                 type="button"
                 variant="outline"
+                loading={isUploading}
                 disabled={isBusy}
                 onClick={() => fileInputRef.current?.click()}
-                className={cn(isUploading && 'pointer-events-none')}
-                aria-busy={isUploading}
               >
-                {isUploading ? (
-                  <Loader2 className="animate-spin" />
-                ) : (
-                  <Upload />
-                )}
-                {isUploading ? 'Enviando foto…' : 'Escolher foto'}
+                <Upload />
+                Escolher foto
               </Button>
               {photoUrl && !isUploading ? (
                 <Button
@@ -283,20 +277,11 @@ export function ProfileEditCard({
             <Button
               type="submit"
               variant="brand"
+              loading={mutation.isPending}
               disabled={isBusy}
-              aria-busy={isBusy}
             >
-              {mutation.isPending ? (
-                <>
-                  <Loader2 className="animate-spin" />
-                  Salvando…
-                </>
-              ) : (
-                <>
-                  <Save />
-                  Salvar
-                </>
-              )}
+              <Save />
+              Salvar
             </Button>
           </div>
         </form>
