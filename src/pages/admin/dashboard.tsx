@@ -1,14 +1,7 @@
-import {
-  Activity,
-  Clock,
-  LayoutGrid,
-  Megaphone,
-  RefreshCw,
-  Users,
-  Video,
-} from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 
+import { EditorialPageHeader } from '@/components/editorial-page-header'
 import { QueryErrorState } from '@/components/query-error-state'
 import { Button } from '@/components/ui/button'
 import type { AdminMetricsDto, ManagerMetricsDto } from '@/lib/api/metrics'
@@ -18,11 +11,11 @@ import {
   useManagerMetrics,
 } from '@/lib/api/queries'
 import { cn } from '@/lib/utils'
+import { DashboardMetricStrip } from '@/pages/admin/components/dashboard-metric-strip'
 import {
   RankingChart,
   RankingChartSkeleton,
 } from '@/pages/admin/components/ranking-chart'
-import { StatCard, StatCardSkeleton } from '@/pages/admin/components/stat-card'
 
 function formatAccesses(value: number) {
   return `${value} ${value === 1 ? 'acesso' : 'acessos'}`
@@ -38,13 +31,12 @@ function DashboardSkeleton({ isManager }: { isManager: boolean }) {
   return (
     <div role="status" aria-busy="true" className="flex flex-col gap-8">
       <span className="sr-only">Carregando as métricas…</span>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-        {Array.from({ length: 3 }, (_, index) => (
-          <StatCardSkeleton key={index} />
-        ))}
-      </div>
+      <DashboardMetricStrip
+        profile={isManager ? 'manager' : 'admin'}
+        metrics={undefined}
+      />
       {isManager ? (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
           <RankingChartSkeleton />
           <RankingChartSkeleton />
         </div>
@@ -58,28 +50,9 @@ function DashboardSkeleton({ isManager }: { isManager: boolean }) {
 function AdminOverview({ metrics }: { metrics: AdminMetricsDto }) {
   return (
     <>
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-        <StatCard
-          title="Usuários ativos"
-          value={metrics.activeUsers}
-          hint="com sessão válida agora"
-          icon={Users}
-        />
-        <StatCard
-          title="Quadras"
-          value={metrics.totalCourts}
-          icon={LayoutGrid}
-        />
-        <StatCard
-          title="Replays ativos"
-          value={metrics.totalReplays}
-          hint="ainda não expirados"
-          icon={Video}
-        />
-      </section>
+      <DashboardMetricStrip profile="admin" metrics={metrics} />
 
       <RankingChart
-        icon={Activity}
         title="Quadras mais acessadas"
         description="As 5 quadras com mais downloads de replays."
         emptyMessage={
@@ -101,28 +74,10 @@ function AdminOverview({ metrics }: { metrics: AdminMetricsDto }) {
 function ManagerOverview({ metrics }: { metrics: ManagerMetricsDto }) {
   return (
     <>
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-        <StatCard
-          title="Replays ativos"
-          value={metrics.totalReplays}
-          hint="ainda não expirados"
-          icon={Video}
-        />
-        <StatCard
-          title="Patrocinadores"
-          value={metrics.totalSponsors}
-          icon={Megaphone}
-        />
-        <StatCard
-          title="Quadras"
-          value={metrics.courts.length}
-          icon={LayoutGrid}
-        />
-      </section>
+      <DashboardMetricStrip profile="manager" metrics={metrics} />
 
-      <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <RankingChart
-          icon={Activity}
           title="Replays por quadra"
           description="Replays ativos em cada uma das suas quadras."
           emptyMessage="Você ainda não tem quadras cadastradas. Elas aparecem aqui assim que forem vinculadas à sua conta."
@@ -134,7 +89,6 @@ function ManagerOverview({ metrics }: { metrics: ManagerMetricsDto }) {
           formatValue={formatReplays}
         />
         <RankingChart
-          icon={Clock}
           title="Horários de pico"
           description="Os 5 horários com mais downloads nas suas quadras."
           emptyMessage="Nenhum replay das suas quadras foi baixado até agora. Os horários de pico aparecem depois dos primeiros downloads."
@@ -169,32 +123,37 @@ export function Dashboard() {
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-8">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-tg-brand-text text-2xl font-bold md:text-3xl">
-            {isAdmin ? 'Painel administrativo' : 'Painel do gestor'}
-          </h1>
-          <p className="text-tg-brand-text font-medium">
-            {isAdmin
-              ? 'Visão geral do sistema repeteco'
-              : 'Visão geral das suas quadras'}
-          </p>
-        </div>
-        <Button
-          variant="brandOutline"
-          disabled={metrics.isFetching}
-          aria-busy={metrics.isFetching}
-          onClick={() => void handleRefresh()}
-        >
-          <RefreshCw
-            className={cn(
-              'size-4 md:size-5',
-              metrics.isFetching && 'animate-spin',
-            )}
-          />
-          Atualizar
-        </Button>
-      </header>
+      <EditorialPageHeader
+        compact
+        kicker={isAdmin ? 'Operação · Sistema' : 'Operação · Suas quadras'}
+        sectionNumber={1}
+        title={
+          isAdmin
+            ? 'O sistema inteiro, num relance.'
+            : 'Suas quadras, num relance.'
+        }
+        description={
+          isAdmin
+            ? 'Quem entrou, quantas quadras há e quanto replay está no ar.'
+            : 'Replays, patrocinadores e movimento nas quadras sob a sua gestão.'
+        }
+        secondaryAction={
+          <Button
+            variant="outline"
+            disabled={metrics.isFetching}
+            aria-busy={metrics.isFetching}
+            onClick={() => void handleRefresh()}
+          >
+            <RefreshCw
+              className={cn(
+                'size-4 md:size-5',
+                metrics.isFetching && 'animate-spin',
+              )}
+            />
+            Atualizar
+          </Button>
+        }
+      />
 
       {metrics.isPending ? (
         <DashboardSkeleton isManager={currentUser?.role === 'CLI'} />
