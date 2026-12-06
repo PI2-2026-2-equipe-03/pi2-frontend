@@ -51,23 +51,21 @@ function ProfileSkeleton() {
 
 // same rows as the loaded "Outras seções": the role is only known after /me,
 // and the sign-out card sits below, so the list must not pop in and push it.
-// hidden on lg+ where SideNav already shows these items
+// the breakpoint lives on the caller's wrapper, not here
 function SecondarySkeleton() {
   return (
-    <div className="hidden lg:block">
-      <Card role="status" aria-busy="true" className="gap-1 p-2">
-        <span className="sr-only">Carregando outras seções…</span>
-        <div className="flex h-5 items-center px-3 pt-1">
-          <Skeleton className="h-3.5 w-28" />
+    <Card role="status" aria-busy="true" className="gap-1 p-2">
+      <span className="sr-only">Carregando outras seções…</span>
+      <div className="flex h-5 items-center px-3 pt-1">
+        <Skeleton className="h-3.5 w-28" />
+      </div>
+      {Array.from({ length: 2 }, (_, index) => (
+        <div key={index} className="h-touch-min flex items-center gap-3 px-3">
+          <Skeleton className="size-5 shrink-0" />
+          <Skeleton className="h-4 w-1/3" />
         </div>
-        {Array.from({ length: 2 }, (_, index) => (
-          <div key={index} className="h-touch-min flex items-center gap-3 px-3">
-            <Skeleton className="size-5 shrink-0" />
-            <Skeleton className="h-4 w-1/3" />
-          </div>
-        ))}
-      </Card>
-    </div>
+      ))}
+    </Card>
   )
 }
 
@@ -117,9 +115,9 @@ export function Perfil() {
 
       {/* d-01 moved Quadras, Solicitar gestão and Gestão out of the bottom
           tabs, so the profile is the way to them. the list is derived from the
-          shared nav items, not retyped. hidden on lg+ where SideNav already
-          shows these items */}
-      <div className="hidden lg:block">
+          shared nav items, not retyped. only below lg: from lg up the SideNav
+          already shows these items, and repeating them duplicates the aside */}
+      <div className="lg:hidden">
         {currentUser.isPending ? (
           <SecondarySkeleton />
         ) : secondaryItems.length > 0 ? (
