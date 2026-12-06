@@ -149,7 +149,7 @@ test.describe('admin arenas: agent token (ADM)', () => {
   })
 })
 
-test('the screen is ADM-only: a manager sees neither the menu nor the page', async ({
+test('a manager sees the Arenas link, accesses the page, but has no token actions', async ({
   page,
 }) => {
   await signIn(page, 'cli@tagravado.test')
@@ -157,8 +157,35 @@ test('the screen is ADM-only: a manager sees neither the menu nor the page', asy
   await expect(
     page.getByRole('link', { name: 'Quadras' }).first(),
   ).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Arenas' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Arenas' })).toBeVisible()
 
   await page.goto('/admin/arenas')
+  await expect(
+    page.getByRole('heading', { name: 'Arenas e agentes' }),
+  ).toBeVisible()
+
+  // manager sees only their own arenas (Reriutaba Vôlei has clienteId 101)
+  await expect(row(page, 'Reriutaba Vôlei')).toBeVisible()
+  // arenas owned by other managers are not shown
+  await expect(row(page, 'Vila Sport')).toHaveCount(0)
+  await expect(row(page, 'Arena Charito')).toHaveCount(0)
+  await expect(row(page, 'Campo Central')).toHaveCount(0)
+
+  // but no agent token buttons at all — those are ADM-only inside the screen
+  await expect(
+    page.getByRole('button', { name: /^gerar token/i }),
+  ).toHaveCount(0)
+  await expect(
+    page.getByRole('button', { name: /^gerar novo token/i }),
+  ).toHaveCount(0)
+  await expect(
+    page.getByRole('button', { name: /^excluir token/i }),
+  ).toHaveCount(0)
+})
+
+// ADM-only page still enforced by RequireRole on the route
+test('manager requests page is ADM-only', async ({ page }) => {
+  await signIn(page, 'cli@tagravado.test')
+  await page.goto('/admin/solicitacoes')
   await expect(page.getByText('Acesso não permitido')).toBeVisible()
 })
