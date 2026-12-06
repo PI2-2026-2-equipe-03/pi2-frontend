@@ -1,111 +1,79 @@
-import { Trash2 } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { Search, X } from 'lucide-react'
+import { useQueryState } from 'nuqs'
+import { useId, useMemo, useRef, useState } from 'react'
 
 import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog'
+import { EditorialPageHeader } from '@/components/editorial-page-header'
 import { EmptyState } from '@/components/empty-state'
 import { QueryErrorState } from '@/components/query-error-state'
-import { Badge } from '@/components/ui/badge'
+import { TechnicalLabel } from '@/components/technical-label'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { Input } from '@/components/ui/input'
 import {
   indexById,
   useDeletePatrocinador,
   usePatrocinadores,
   useQuadras,
 } from '@/lib/api/queries'
-import type { Id, PatrocinadorView, Quadra } from '@/lib/types'
+import type { PatrocinadorView } from '@/lib/types'
 import { useReturnFocus } from '@/lib/use-return-focus'
 
-import { AdminPageHeader } from './components/admin-page-header'
-import { SponsorLogo } from './components/sponsor-logo'
-import { TableSkeleton } from './components/table-skeleton'
+import {
+  SponsorInventory,
+  SponsorInventorySkeleton,
+} from './components/sponsor-inventory'
+import {
+  filterSponsors,
+  linkedCourts,
+  sponsorOverview,
+} from './components/sponsor-inventory-model'
+import { SponsorsOverviewStrip } from './components/sponsors-overview-strip'
 
-const currency = new Intl.NumberFormat('pt-BR', {
-  style: 'currency',
-  currency: 'BRL',
-})
-
-function LinkedQuadras({
-  quadraIds,
-  quadras,
-}: {
-  quadraIds: Id[]
-  quadras: Map<Id, Quadra>
-}) {
-  if (quadraIds.length === 0) {
-    return <span className="text-muted-foreground text-sm">Nenhuma</span>
-  }
-  // key pelo id: nomes de quadra se repetem entre arenas ("Quadra 01")
-  const known = quadraIds
-    .map((id) => quadras.get(id))
-    .filter((quadra): quadra is Quadra => Boolean(quadra))
-  // ids que a lista de quadras ainda não conhece contam, só que sem nome
-  if (known.length === 0) {
-    return (
-      <span className="text-sm">
-        {quadraIds.length} {quadraIds.length === 1 ? 'quadra' : 'quadras'}
-      </span>
-    )
-  }
-  return (
-    <div className="flex flex-wrap gap-1">
-      {known.map((quadra) => (
-        <Badge key={quadra.id} variant="outline">
-          {quadra.nome}
-        </Badge>
-      ))}
-    </div>
-  )
+function deleteDescription(
+  sponsor: PatrocinadorView | null,
+  courtNames: string[],
+): string {
+  if (!sponsor) return ''
+  const count = sponsor.quadraIds.length
+  const where =
+    courtNames.length > 0
+      ? `${count === 1 ? 'a quadra' : `as ${count} quadras`} ${courtNames.join(', ')}`
+      : `${count} ${count === 1 ? 'quadra' : 'quadras'}`
+  return `Excluir o patrocinador também remove o vínculo com ${where}: ele deixa de aparecer nos novos replays. Essa ação não pode ser desfeita.`
 }
 
-function DeleteButton({
-  patrocinador,
-  onClick,
-}: {
-  patrocinador: PatrocinadorView
-  onClick: () => void
-}) {
-  const label = `Excluir ${patrocinador.nome}`
-  return (
-    <Button
-      variant="ghost"
-      size="icon-sm"
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-      className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-    >
-      <Trash2 />
-    </Button>
-  )
-}
-
-// tela de gestão de patrocinadores: consulta + exclusão (F3-03, RF-07)
+// sponsors of the gestão area: an inventory of media, read as "what exists and
+// where it is linked". GET /sponsors is scoped by the server (a CLI sees only
+// its own) and has no search, so the search below runs on the loaded list
 export function AdminPatrocinadores() {
   const patrocinadoresQuery = usePatrocinadores()
-  // só usado nos rótulos: falha em /quadras não pode esconder os patrocinadores
+  // only labels: a failure on /courts must not hide the sponsors
   const quadrasQuery = useQuadras()
   const deletePatrocinador = useDeletePatrocinador()
 
-  // target sobrevive ao `open` para o texto não sumir na animação de fechar
+  const [q, setQ] = useQueryState('q', { defaultValue: '' })
+  const searchId = useId()
+
+  // target outlives `open` so the copy survives the close animation
   const [target, setTarget] = useState<PatrocinadorView | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
-  const titleRef = useRef<HTMLHeadingElement>(null)
-  const returnFocus = useReturnFocus(titleRef)
+  const inventoryRef = useRef<HTMLElement>(null)
+  const returnFocus = useReturnFocus(inventoryRef)
 
   const quadras = useMemo(
     () => indexById(quadrasQuery.data ?? []),
     [quadrasQuery.data],
   )
-  const patrocinadores = patrocinadoresQuery.data ?? []
+  const patrocinadores = useMemo(
+    () => patrocinadoresQuery.data ?? [],
+    [patrocinadoresQuery.data],
+  )
+  const visible = useMemo(
+    () => filterSponsors(patrocinadores, quadras, q),
+    [patrocinadores, quadras, q],
+  )
+  const overview = sponsorOverview(patrocinadores, quadrasQuery.data)
+  const searching = q.trim() !== ''
 
   function openDialog(patrocinador: PatrocinadorView) {
     returnFocus.capture()
@@ -115,7 +83,7 @@ export function AdminPatrocinadores() {
 
   function handleConfirm() {
     if (!target) return
-    // a linha sai na hora; falha, desfazer e 403 são tratados pelo hook
+    // the row leaves at once; failure, undo and 403 are handled by the hook
     void deletePatrocinador.schedule(target.id, {
       deletedMessage: 'Patrocinador excluído',
       failedMessage: 'Não foi possível excluir o patrocinador',
@@ -123,119 +91,133 @@ export function AdminPatrocinadores() {
     setDialogOpen(false)
   }
 
+  const showSearch =
+    !patrocinadoresQuery.isError &&
+    (patrocinadoresQuery.isPending || patrocinadores.length > 0)
+
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-8">
-      <AdminPageHeader
-        titleRef={titleRef}
+      <EditorialPageHeader
+        kicker="Mídia · Patrocinadores"
+        sectionNumber={4}
         title="Patrocinadores"
-        description="Visualize os patrocinadores exibidos nos replays das suas quadras"
+        description="Cada marca aparece como selo nos replays das quadras em que está vinculada. Aqui você vê o que existe e onde está."
       />
 
-      {patrocinadoresQuery.isPending ? (
-        <TableSkeleton
-          columns={5}
-          mobileFooter="chips"
-          rowClassName="h-[3.5625rem]"
-        />
-      ) : patrocinadoresQuery.isError ? (
-        <QueryErrorState
-          title="Não foi possível carregar os patrocinadores"
-          error={patrocinadoresQuery.error}
-          onRetry={() => void patrocinadoresQuery.refetch()}
-          isRetrying={patrocinadoresQuery.isFetching}
-        />
-      ) : patrocinadores.length === 0 ? (
-        <EmptyState
-          ilustracao="sem-patrocinadores"
-          title="Nenhum patrocinador cadastrado"
-          description="Os patrocinadores vinculados às suas quadras aparecem aqui."
-        />
-      ) : (
-        <>
-          <div className="bg-card hidden overflow-hidden rounded-2xl border lg:block">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="pl-4">Patrocinador</TableHead>
-                  <TableHead>Quadras vinculadas</TableHead>
-                  <TableHead>Duração</TableHead>
-                  <TableHead>Valor</TableHead>
-                  <TableHead className="pr-4 text-right">Ações</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {patrocinadores.map((patrocinador) => (
-                  <TableRow key={patrocinador.id}>
-                    <TableCell className="pl-4">
-                      <div className="flex items-center gap-3">
-                        <SponsorLogo
-                          nome={patrocinador.nome}
-                          fotoUrl={patrocinador.fotoUrl}
-                        />
-                        <span className="font-medium">{patrocinador.nome}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="whitespace-normal">
-                      <LinkedQuadras
-                        quadraIds={patrocinador.quadraIds}
-                        quadras={quadras}
-                      />
-                    </TableCell>
-                    <TableCell>{patrocinador.duracao}s</TableCell>
-                    <TableCell>{currency.format(patrocinador.valor)}</TableCell>
-                    <TableCell className="pr-4 text-right">
-                      <DeleteButton
-                        patrocinador={patrocinador}
-                        onClick={() => openDialog(patrocinador)}
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+      <SponsorsOverviewStrip
+        overview={overview}
+        loading={patrocinadoresQuery.isPending}
+      />
 
-          <ul className="flex flex-col gap-3 lg:hidden">
-            {patrocinadores.map((patrocinador) => (
-              <li key={patrocinador.id}>
-                <Card className="gap-3 p-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <SponsorLogo
-                        nome={patrocinador.nome}
-                        fotoUrl={patrocinador.fotoUrl}
-                      />
-                      <div className="min-w-0">
-                        <p className="truncate font-semibold">
-                          {patrocinador.nome}
-                        </p>
-                        <p className="text-muted-foreground text-sm">
-                          {patrocinador.duracao}s ·{' '}
-                          {currency.format(patrocinador.valor)}
-                        </p>
-                      </div>
-                    </div>
-                    <DeleteButton
-                      patrocinador={patrocinador}
-                      onClick={() => openDialog(patrocinador)}
-                    />
-                  </div>
-                  <LinkedQuadras
-                    quadraIds={patrocinador.quadraIds}
-                    quadras={quadras}
-                  />
-                </Card>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+      <section
+        ref={inventoryRef}
+        tabIndex={-1}
+        aria-labelledby="inventario-patrocinadores"
+        className="flex scroll-mt-20 flex-col gap-6 outline-none"
+      >
+        <h2 id="inventario-patrocinadores" className="sr-only">
+          Inventário de patrocinadores
+        </h2>
+
+        {showSearch ? (
+          <div role="search" className="flex flex-col gap-2">
+            <div className="relative">
+              <label htmlFor={searchId} className="sr-only">
+                Buscar patrocinador ou quadra
+              </label>
+              <Search
+                aria-hidden="true"
+                className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+              />
+              <Input
+                id={searchId}
+                type="search"
+                autoComplete="off"
+                placeholder="Buscar patrocinador ou quadra"
+                value={q}
+                onChange={(event) => void setQ(event.target.value || null)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape' && q) {
+                    event.preventDefault()
+                    void setQ(null)
+                  }
+                }}
+                className="pr-12 pl-9 [&::-webkit-search-cancel-button]:hidden"
+              />
+              {q ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label="Limpar busca"
+                  onClick={() => void setQ(null)}
+                  className="absolute top-1/2 right-1 -translate-y-1/2"
+                >
+                  <X />
+                </Button>
+              ) : null}
+            </div>
+            {!patrocinadoresQuery.isPending ? (
+              <TechnicalLabel aria-live="polite">
+                {searching
+                  ? `${visible.length} de ${patrocinadores.length} patrocinadores`
+                  : `${patrocinadores.length} ${patrocinadores.length === 1 ? 'patrocinador' : 'patrocinadores'}`}
+              </TechnicalLabel>
+            ) : null}
+          </div>
+        ) : null}
+
+        {patrocinadoresQuery.isPending ? (
+          <SponsorInventorySkeleton />
+        ) : patrocinadoresQuery.isError ? (
+          <QueryErrorState
+            title="Não foi possível carregar os patrocinadores"
+            error={patrocinadoresQuery.error}
+            onRetry={() => void patrocinadoresQuery.refetch()}
+            isRetrying={patrocinadoresQuery.isFetching}
+          />
+        ) : patrocinadores.length === 0 ? (
+          <EmptyState
+            ilustracao="sem-patrocinadores"
+            title="Nenhum patrocinador cadastrado"
+            description="Os patrocinadores vinculados às suas quadras aparecem aqui."
+          />
+        ) : visible.length === 0 ? (
+          <EmptyState
+            ilustracao="busca-vazia"
+            title="Nenhum patrocinador encontrado"
+            description="Confira o nome digitado ou limpe a busca."
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => void setQ(null)}
+              >
+                Limpar busca
+              </Button>
+            }
+          />
+        ) : (
+          <SponsorInventory
+            sponsors={visible}
+            courts={quadras}
+            onDelete={openDialog}
+          />
+        )}
+      </section>
 
       <ConfirmDeleteDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         title={`Excluir ${target?.nome ?? 'patrocinador'}?`}
-        description="O patrocinador deixa de aparecer nos replays de todas as quadras vinculadas. Essa ação não pode ser desfeita."
+        description={deleteDescription(
+          target,
+          target
+            ? linkedCourts(target.quadraIds, quadras).known.map(
+                (court) => court.nome,
+              )
+            : [],
+        )}
         onConfirm={handleConfirm}
         onCloseAutoFocus={returnFocus.restore}
       />
