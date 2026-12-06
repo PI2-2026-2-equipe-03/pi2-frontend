@@ -21,10 +21,10 @@ export function canManageAgentTokens(role: UserRole | undefined): boolean {
   return role === 'ADM'
 }
 
-// POST /arenas: a CLI is identified by the session, an ADM has to send the
-// clienteId of a manager and no route lists managers (pi2-backend#81)
+// POST /arenas: a CLI is identified by the session; an ADM must send the
+// clienteId of a manager (provided by GET /managers)
 export function canCreateArena(role: UserRole | undefined): boolean {
-  return role === 'CLI'
+  return role === 'CLI' || role === 'ADM'
 }
 
 export const ADMIN_ARENA_CREATE_BLOCKER_URL =

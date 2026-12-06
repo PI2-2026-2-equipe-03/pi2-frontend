@@ -1,8 +1,6 @@
 import {
   Check,
   Copy,
-  ExternalLink,
-  Info,
   KeyRound,
   MapPin,
   Pencil,
@@ -12,7 +10,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { useQueryState } from 'nuqs'
-import { useId, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { EmptyState } from '@/components/empty-state'
@@ -37,7 +35,6 @@ import {
   useMyArenas,
 } from '@/lib/api/queries'
 import {
-  ADMIN_ARENA_CREATE_BLOCKER_URL,
   type AgentTokenAction,
   agentTokenActions,
   canCreateArena,
@@ -263,48 +260,6 @@ function ArenaIdentity({ arena }: { arena: Arena }) {
   )
 }
 
-// POST /arenas needs a manager id from an ADM and there is no route to list
-// managers: the button stays on screen, off, with the reason next to it. a
-// missing button with no word would read as a bug
-function AdminCreateBlocked() {
-  const noteId = useId()
-  return (
-    <div className="flex flex-col items-start gap-2">
-      <Button
-        type="button"
-        // aria-disabled, not disabled: it stays focusable, so the note below is
-        // read together with the button
-        aria-disabled="true"
-        aria-describedby={noteId}
-        className="cursor-not-allowed opacity-50"
-        onClick={(event) => event.preventDefault()}
-      >
-        <Plus />
-        Cadastrar arena
-      </Button>
-      <p
-        id={noteId}
-        className="text-muted-foreground flex max-w-xl items-start gap-2 text-sm"
-      >
-        <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-        <span>
-          O cadastro de arena pelo administrador ainda não está disponível: ele
-          depende de uma rota de listagem de gestores no backend.{' '}
-          <a
-            href={ADMIN_ARENA_CREATE_BLOCKER_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="text-tg-brand-text inline-flex items-center gap-1 font-medium underline underline-offset-2"
-          >
-            Acompanhar no backend
-            <ExternalLink className="size-3" aria-hidden />
-          </a>
-        </span>
-      </p>
-    </div>
-  )
-}
-
 // arenas of the gestão area: list, register, edit, delete and, for the ADM, the
 // recording agent token. the token value is never listed: it only appears in
 // the modal right after it is generated
@@ -430,7 +385,6 @@ export function AdminArenas() {
             </Button>
           ) : null}
         </div>
-        {role === 'ADM' ? <AdminCreateBlocked /> : null}
       </div>
 
       {manageTokens && agentsQuery.isError ? (

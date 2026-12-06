@@ -72,6 +72,9 @@ export const arenaSchema = z.object({
       'Envie a foto de novo: o endereço da imagem não é válido',
     )
     .nullable(),
+  // clienteId is required for ADM creating an arena (POST /arenas requires it).
+  // CLI does not send it (backend uses their own id). Not used on edit.
+  clienteId: z.string().uuid().optional(),
 })
 
 export type ArenaInput = z.infer<typeof arenaSchema>
@@ -81,15 +84,18 @@ export const EMPTY_ARENA_FORM: ArenaInput = {
   cidade: '',
   endereco: '',
   fotoUrl: null,
+  clienteId: undefined,
 }
 
 // create: no photo means the key is left out, not sent as null
+// clienteId is only sent when an ADM is creating (CLI uses their own id)
 export function toCreateArenaBody(input: ArenaInput): CreateArenaBody {
   return {
     nome: input.nome,
     cidade: input.cidade,
     endereco: input.endereco,
     ...(input.fotoUrl ? { fotoUrl: input.fotoUrl } : {}),
+    ...(input.clienteId ? { clienteId: input.clienteId } : {}),
   }
 }
 
