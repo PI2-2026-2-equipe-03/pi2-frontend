@@ -52,6 +52,13 @@ export default [
       ],
     },
   },
+  // testes rodam no node (vitest/playwright), além do browser
+  {
+    files: ['test/**/*.ts'],
+    languageOptions: {
+      globals: { ...globals.node, ...globals.browser },
+    },
+  },
   {
     files: ['vite.config.ts', 'vitest.config.ts', 'playwright.config.ts', 'orval.config.ts'],
     languageOptions: {
