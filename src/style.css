@@ -518,6 +518,14 @@
   svg {
   margin: 0;
 }
+/* o RepetecoLoader é inline-flex: dentro do bloco do sonner ele ganha a
+   altura da linha (22px) e o "e" fica 3px acima do centro do círculo */
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true'][data-dismissible]
+  [data-icon]
+  .sonner-loader {
+  display: flex;
+}
 /* toast sem tipo: o sonner deixa o [data-icon] vazio */
 [data-sonner-toaster]
   [data-sonner-toast][data-styled='true'][data-dismissible]
