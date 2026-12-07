@@ -1,0 +1,30 @@
+{
+  "timestamp": "2026-12-07T00:23:25.269Z",
+  "requirements": "WCAG AA 4.5:1 for normal text",
+  "sloganTextStyle": "text-white/75 (rgba(255,255,255,0.75)) over photo bg-cover bg-center",
+  "themes": {
+    "light": {
+      "file": "docs/prints/f7-11/logo-slogan-light-desktop.png",
+      "minContrast": 7.98,
+      "averageContrast": 7.98,
+      "worstPixel": {
+        "x": 12,
+        "y": 393,
+        "ratio": 7.979954611927704
+      },
+      "passes": true
+    },
+    "dark": {
+      "file": "docs/prints/f7-11/logo-slogan-dark-desktop.png",
+      "minContrast": 7.98,
+      "averageContrast": 7.98,
+      "worstPixel": {
+        "x": 12,
+        "y": 393,
+        "ratio": 7.979954611927704
+      },
+      "passes": true
+    }
+  },
+  "allPass": true
+}
