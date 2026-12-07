@@ -619,11 +619,16 @@
 /* entrada com quique e saída com impulso, pelo mesmo lado. anima translate e
    scale, nunca transform, que o sonner usa para empilhar. a saída cabe nos
    200ms que ele espera antes de desmontar */
+/* o toast novo entra sempre na frente (deslocamento 0), mas o sonner monta
+   com --offset = -gap e corrige no quadro seguinte: sem fixar o 0, ele
+   "cai" 14px enquanto entra pela lateral */
 [data-sonner-toaster]
-  [data-sonner-toast][data-styled='true'][data-dismissible][data-mounted='false'],
+  [data-sonner-toast][data-styled='true'][data-dismissible][data-mounted='false'] {
+  --y: translateY(0) !important;
+}
+/* neutraliza o deslize de saída do sonner: fica na posição da pilha (expand) */
 [data-sonner-toaster]
   [data-sonner-toast][data-styled='true'][data-dismissible][data-removed='true'][data-swipe-out='false'] {
-  /* neutraliza o deslize do sonner: fica na posição da pilha (expand) */
   --y: translateY(calc(var(--lift) * var(--offset))) !important;
 }
 [data-sonner-toaster]
