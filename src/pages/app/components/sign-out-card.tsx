@@ -1,4 +1,4 @@
-import { Loader2, LogOut } from 'lucide-react'
+import { LogOut } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -28,12 +28,11 @@ export function SignOutCard() {
       <Button
         type="button"
         variant="destructive"
-        disabled={isSigningOut}
-        aria-busy={isSigningOut}
+        loading={isSigningOut}
         onClick={() => void handleClick()}
         className="w-full sm:w-fit"
       >
-        {isSigningOut ? <Loader2 className="animate-spin" /> : <LogOut />}
+        <LogOut />
         Sair
       </Button>
     </Card>

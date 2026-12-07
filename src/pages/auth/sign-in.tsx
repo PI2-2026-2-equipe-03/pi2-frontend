@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
-import { Loader2, Mail } from 'lucide-react'
+import { Mail } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import {
   Link,
@@ -22,9 +22,12 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { getRememberMe } from '@/lib/auth/session'
 import {
   INVALID_CREDENTIALS_MESSAGE,
   SESSION_EXPIRED_MESSAGE,
+  SESSION_LOGGED_OUT_MESSAGE,
+  SESSION_NOT_REMEMBERED_MESSAGE,
   toApiAuthError,
 } from '@/lib/errors'
 import { type SignInInput, signInSchema } from '@/lib/schemas/sign-in-schema'
@@ -37,7 +40,13 @@ import {
 export function SignIn() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const sessionExpired = searchParams.get('reason') === 'session-expired'
+  const reason = searchParams.get('reason')
+  const sessionExpired = reason === 'session-expired'
+  const sessionLoggedOut = reason === 'logout'
+  // third case: session expired but user didn't ask to be remembered.
+  // preference stored in localStorage at login time (cookie is HttpOnly).
+  const showNotRemembered = sessionExpired && !getRememberMe()
+
   // sign-up lands here with the e-mail when its automatic sign-in fails
   const location = useLocation()
   const stateEmail = (location.state as { email?: unknown } | null)?.email
@@ -84,19 +93,23 @@ export function SignIn() {
     <AuthCard>
       <div className="mb-6 space-y-1">
         <h1 className="text-tg-brand-text text-2xl font-bold">
-          Entrar na sua conta
+          Entrar
         </h1>
         <p className="text-muted-foreground text-sm">
-          Acesse para baixar seus replays da arena.
+          Acesse sua conta e baixe os replays da arena.
         </p>
       </div>
 
-      {sessionExpired ? (
+      {sessionExpired || sessionLoggedOut || showNotRemembered ? (
         <p
           role="status"
           className="bg-muted text-foreground border-border mb-5 rounded-md border p-3 text-sm"
         >
-          {SESSION_EXPIRED_MESSAGE}
+          {showNotRemembered
+            ? SESSION_NOT_REMEMBERED_MESSAGE
+            : sessionLoggedOut
+            ? SESSION_LOGGED_OUT_MESSAGE
+            : SESSION_EXPIRED_MESSAGE}
         </p>
       ) : null}
 
@@ -187,18 +200,10 @@ export function SignIn() {
           <Button
             type="submit"
             variant="brand"
-            disabled={isSubmitting}
-            aria-busy={isSubmitting}
+            loading={isSubmitting}
             className={authSubmitClasses}
           >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="mr-2 size-4 animate-spin md:size-5" />
-                Entrando…
-              </>
-            ) : (
-              'Entrar'
-            )}
+            {isSubmitting ? 'Entrando…' : 'Entrar'}
           </Button>
 
           <p className="text-muted-foreground text-center text-sm">

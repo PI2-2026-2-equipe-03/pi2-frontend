@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { CheckCircle2, Loader2 } from 'lucide-react'
+import { CheckCircle2 } from 'lucide-react'
 import {
   type HTMLAttributes,
   type HTMLInputTypeAttribute,
@@ -307,19 +307,11 @@ export function SolicitarGestor() {
         <Button
           type="submit"
           variant="brand"
-          disabled={isSubmitting}
-          aria-busy={isSubmitting}
+          loading={isSubmitting}
           form={formId}
           className="min-h-touch-comfortable w-full"
         >
-          {isSubmitting ? (
-            <>
-              <Loader2 className="mr-2 size-4 animate-spin md:size-5" />
-              Enviando…
-            </>
-          ) : (
-            'Enviar solicitação'
-          )}
+          Enviar solicitação
         </Button>
       </StickyActionBar>
     </div>

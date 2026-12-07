@@ -12,6 +12,37 @@ import type { UserRole } from '@/lib/types'
 // pelo useAuthSession abaixo.
 const SESSION_KEY = 'auth:v1'
 
+// preferência de "lembrar de mim" da última tentativa de login bem-sucedida.
+// não é credencial nem token — é preferência de UI (mesmo padrão do tema).
+// ausência = true (lembrar), para cobrir o caso comum sem escrita extra.
+const REMEMBER_ME_KEY = 'repeteco:remember-me'
+
+export function getRememberMe(): boolean {
+  try {
+    const raw = localStorage.getItem(REMEMBER_ME_KEY)
+    if (raw === null) return true
+    return raw === 'true'
+  } catch {
+    return true
+  }
+}
+
+export function setRememberMe(value: boolean): void {
+  try {
+    localStorage.setItem(REMEMBER_ME_KEY, String(value))
+  } catch {
+    // ignore
+  }
+}
+
+export function clearRememberMe(): void {
+  try {
+    localStorage.removeItem(REMEMBER_ME_KEY)
+  } catch {
+    // ignore
+  }
+}
+
 export type MockSession = {
   id: number | string
   name: string
@@ -248,7 +279,7 @@ export function useAuthSession(): AuthSessionState {
 }
 
 // logout unificado: limpa localStorage (mocks) ou dispara sign-out (real).
-// também limpa o cache do react-query.
+// também limpa o cache do react-query e a preferência de "lembrar de mim".
 export async function signOut(): Promise<void> {
   signingOut = true
   resetSessionProbe()
@@ -257,6 +288,7 @@ export async function signOut(): Promise<void> {
   } else {
     await authClient.signOut()
   }
+  clearRememberMe()
   queryClient.clear()
 }
 
@@ -266,11 +298,12 @@ export function useSignOut(): () => Promise<void> {
   const navigate = useNavigate()
   return useCallback(async () => {
     await signOut()
-    navigate('/sign-in', { replace: true })
+    navigate(SESSION_LOGGED_OUT_PATH, { replace: true })
   }, [navigate])
 }
 
 const SESSION_EXPIRED_PATH = '/sign-in?reason=session-expired'
+const SESSION_LOGGED_OUT_PATH = '/sign-in?reason=logout'
 
 // distingue o "sair" voluntário da sessão que sumiu sozinha
 let signingOut = false

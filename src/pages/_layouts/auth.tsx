@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom'
 
 import authBg from '@/assets/auth-bg.webp'
+import { Logo } from '@/components/logo'
 import {
   headerIconClasses,
   SiteHeader,
@@ -25,25 +26,38 @@ export function AuthLayout() {
           its own scroll: a scroller inside a container fights the virtual
           keyboard on a phone. */}
       <div className="flex flex-1 md:h-[calc(100svh-var(--tg-header-height))] md:flex-none">
-        {/* the logo lives in the header now: the panel keeps only the tagline */}
+        {/* logo + slogan stack per VEREDITO.md: slogan all white, Poppins 500,
+            no second yellow. the logo already carries the yellow "e". */}
         <aside
-          className="bg-tg-brand-blue-dark relative hidden flex-col justify-end gap-8 overflow-hidden bg-cover bg-center p-10 text-white md:flex md:flex-[0_0_40%]"
+          className="bg-tg-brand-blue-dark relative hidden flex-col justify-end gap-8 overflow-hidden p-10 text-white md:flex md:flex-[0_0_40%]"
           style={{
-            backgroundImage: `linear-gradient(135deg, color-mix(in oklab, var(--tg-brand-blue-dark) 85%, transparent) 0%, color-mix(in oklab, var(--tg-brand-blue) 60%, transparent) 60%, color-mix(in oklab, var(--tg-brand-blue) 35%, transparent) 100%), url('${authBg}')`,
+            backgroundImage: `url('${authBg}')`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
           }}
         >
+          <div
+            className="absolute inset-0"
+            style={{
+              background: `linear-gradient(to bottom, 
+                color-mix(in srgb, var(--tg-brand-blue-dark) 95%, transparent) 0%, 
+                var(--tg-brand-blue-dark) 50%)`,
+            }}
+            aria-hidden="true"
+          />
           {/* fill-mode-backwards: without it the text would show opaque during
               the 200ms delay, then blink out to animate in */}
-          <div className="animate-in fade-in-0 fill-mode-backwards motion-safe:slide-in-from-left-4 max-w-md space-y-1 delay-200 duration-[var(--motion-duration-slow)] ease-[var(--motion-ease-out)]">
-            <p className="text-3xl leading-tight font-semibold drop-shadow-md">
-              Seus melhores momentos,
+          <div className="animate-in fade-in-0 fill-mode-backwards motion-safe:slide-in-from-left-4 max-w-md space-y-3 delay-200 duration-[var(--motion-duration-slow)] ease-[var(--motion-ease-out)]">
+            <Logo className="text-4xl" aria-hidden />
+            <p className="font-medium text-lg leading-snug text-shadow-lg">
+              Esse lance merece repeteco.
             </p>
-            <p className="text-3xl leading-tight font-semibold drop-shadow-md">
-              sempre com você.
+            <p className="font-medium text-sm leading-relaxed text-shadow-md">
+              Apertou o botão na quadra, o replay é seu.
             </p>
           </div>
 
-          <p className="text-sm text-white/75">© 2026 repeteco</p>
+          <p className="text-sm text-shadow-sm">© 2026 repeteco</p>
         </aside>
 
         {/* the form column is the only scroller from md. centring with m-auto

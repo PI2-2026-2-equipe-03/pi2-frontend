@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -80,13 +79,13 @@ export function ResetPassword() {
             Link inválido
           </h1>
           <p className="text-muted-foreground text-sm">
-            O link de recuperação é inválido ou expirou. Solicite um novo.
+            O link de recuperação é inválido ou expirou. Peça outro.
           </p>
           <Link
             to="/forgot-password"
             className="text-primary min-h-touch-min dense:min-h-0 inline-flex items-center text-sm font-medium hover:underline"
           >
-            Solicitar novo link
+            Pedir novo link
           </Link>
         </div>
       </AuthCard>
@@ -97,10 +96,10 @@ export function ResetPassword() {
     <AuthCard>
       <div className="mb-6 space-y-1">
         <h1 className="text-tg-brand-text text-2xl font-bold">
-          Redefinir senha
+          Nova senha
         </h1>
         <p className="text-muted-foreground text-sm">
-          Crie uma nova senha para acessar sua conta.
+          Defina a nova senha para acessar sua conta.
         </p>
       </div>
 
@@ -161,18 +160,10 @@ export function ResetPassword() {
           <Button
             type="submit"
             variant="brand"
-            disabled={isSubmitting}
-            aria-busy={isSubmitting}
+            loading={isSubmitting}
             className={authSubmitClasses}
           >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="mr-2 size-4 animate-spin md:size-5" />
-                Salvando…
-              </>
-            ) : (
-              'Redefinir senha'
-            )}
+            {isSubmitting ? 'Salvando…' : 'Redefinir senha'}
           </Button>
 
           <p className="text-muted-foreground text-center text-sm">
