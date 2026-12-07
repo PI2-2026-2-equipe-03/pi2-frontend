@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Estudo: marca d'água do replay</title>
+<style>
+  @font-face{font-family:Poppins;font-weight:400;src:url(../../../../node_modules/@fontsource/poppins/files/poppins-latin-400-normal.woff2)}
+  @font-face{font-family:Poppins;font-weight:500;src:url(../../../../node_modules/@fontsource/poppins/files/poppins-latin-500-normal.woff2)}
+  @font-face{font-family:Poppins;font-weight:600;src:url(../../../../node_modules/@fontsource/poppins/files/poppins-latin-600-normal.woff2)}
+  :root{--blue:#103a9e;--blue-dark:#0b2a75;--yellow:#f2c111;--bg:#f2f5fa;--fg:#1b2233;--muted:#5b6475;--line:#d5dbe6;--card:#fff;--ok:#1f8a52;--bad:#c0392b}
+  *{box-sizing:border-box}
+  body{margin:0;padding:24px 16px 64px;font-family:Poppins,system-ui,sans-serif;background:var(--bg);color:var(--fg);line-height:1.5}
+  main{max-width:76rem;margin:0 auto}
+  h1{font-size:1.5rem;margin:0 0 4px} h2{font-size:1.125rem;margin:48px 0 4px} h3{font-size:.9375rem;margin:16px 0 4px}
+  p.lead{color:var(--muted);margin:0 0 16px;max-width:70ch}
+  code{font-family:ui-monospace,monospace;font-size:.8125rem;background:#e6ebf3;padding:1px 4px;border-radius:4px}
+  .tag{font:600 .6875rem/1 ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  table{border-collapse:collapse;font-size:.8125rem;margin-top:8px;width:100%;background:var(--card)} td,th{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+  .ok{color:var(--ok);font-weight:600} .bad{color:var(--bad);font-weight:600}
+
+  /* palco interativo */
+  .lab{display:grid;gap:24px;grid-template-columns:1fr}
+  @media (min-width:60rem){.lab{grid-template-columns:auto 1fr}}
+  .phone{position:relative;width:360px;max-width:100%;aspect-ratio:9/16;border-radius:28px;overflow:hidden;background:#000;box-shadow:0 0 0 10px #11151f,0 12px 40px rgb(0 0 0/.25);margin:10px}
+  .phone canvas,.phone video,.phone img.user{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .phone svg.mark{position:absolute;overflow:visible}
+  .zone{position:absolute;left:0;right:0;font:600 9px/1.2 ui-monospace,monospace;color:#fff;display:flex;align-items:center;justify-content:center;text-transform:uppercase;letter-spacing:.08em;
+        background:repeating-linear-gradient(45deg,rgb(255 60 60/.28) 0 6px,rgb(255 60 60/.12) 6px 12px);outline:1px dashed rgb(255 80 80/.9);pointer-events:none}
+  .zone.side{left:auto;right:0;width:16%}
+  .hide-zones .zone{display:none}
+  .box{position:absolute;outline:1px dashed rgb(0 220 255/.95);pointer-events:none}
+  .hide-box .box{display:none}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:14px;align-content:start}
+  .panel fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}
+  .panel legend{font-weight:600;font-size:.8125rem;margin-bottom:4px}
+  .ctl{display:grid;grid-template-columns:11rem 1fr 4.5rem;gap:8px;align-items:center;font-size:.8125rem}
+  .ctl output{font-family:ui-monospace,monospace;text-align:right}
+  .seg{display:flex;flex-wrap:wrap;gap:6px}
+  .seg label{font-size:.8125rem;border:1px solid var(--line);border-radius:999px;padding:4px 12px;cursor:pointer;user-select:none}
+  .seg input{position:absolute;opacity:0;pointer-events:none}
+  .seg label:has(input:checked){background:var(--blue);color:#fff;border-color:var(--blue)}
+  .seg label:has(input:focus-visible){outline:2px solid var(--blue);outline-offset:2px}
+  button{font:500 .8125rem Poppins,system-ui,sans-serif;border:0;border-radius:7px;padding:8px 14px;background:var(--blue);color:#fff;cursor:pointer;min-height:36px}
+  button.sec{background:#e6ebf3;color:var(--fg)}
+  .readout{font:.75rem/1.5 ui-monospace,monospace;background:#0f1422;color:#cfe0ff;border-radius:8px;padding:10px;white-space:pre-wrap;margin:0;max-height:18rem;overflow:auto}
+  .pill{display:inline-block;border-radius:999px;padding:1px 8px;font-size:.75rem;font-weight:600}
+
+  /* linha do tempo */
+  .timeline{position:relative;height:42px;border-radius:8px;overflow:hidden;display:flex;background:#e6ebf3;margin-top:8px;cursor:pointer}
+  .timeline div{font:600 10px/1.1 ui-monospace,monospace;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 4px;border-right:1px solid rgb(255 255 255/.4);overflow:hidden}
+  .timeline .head{position:absolute;top:0;bottom:0;width:2px;background:#ff3b3b;border:0;padding:0}
+
+  /* comparações */
+  .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+  .mini{position:relative;aspect-ratio:9/16;border-radius:14px;overflow:hidden;background:#000}
+  .mini canvas{position:absolute;inset:0;width:100%;height:100%}
+  .mini svg{position:absolute;overflow:visible}
+  figure{margin:0} figcaption{font-size:.75rem;color:var(--muted);margin-top:6px}
+  .verdict{font-weight:600}
+  .crops{display:grid;gap:10px;grid-template-columns:8rem repeat(4,1fr);align-items:center;font-size:.75rem}
+  .crop{position:relative;aspect-ratio:2/1;border-radius:8px;overflow:hidden;background:#000}
+  .crop canvas{position:absolute;inset:0;width:100%;height:100%}
+  .crop svg{position:absolute;overflow:visible}
+  .crop span{position:absolute;left:6px;bottom:4px;font:600 10px ui-monospace,monospace;color:#fff;background:rgb(0 0 0/.55);padding:1px 5px;border-radius:4px}
+</style>
+</head>
+<body>
+<main>
+  <span class="tag">Estudo · marca d'água do replay (9:16)</span>
+  <h1>Marca d'água da aplicação no replay</h1>
+  <p class="lead">Laboratório para decidir o <b>canto</b>, a <b>cor adaptativa</b> e a <b>animação de entrada</b> da marca repeteco sobre o vídeo vertical gerado pelo agente (pi2-replay-agent#10). As coordenadas e cores da logo são as de <code>src/components/logo.tsx</code>. Ajuste os controles; o bloco “Parâmetros” no fim do painel resume a configuração atual para copiar no briefing.</p>
+
+  <h2>1. Laboratório</h2>
+  <p class="lead">Tela 1080×1920 desenhada em escala. Em vermelho, as áreas reservadas (faixa de patrocinadores da #10 e controles do player); em ciano, a caixa máxima da marca. Clique na linha do tempo para ir a um instante.</p>
+  <div class="lab">
+    <div>
+      <div class="phone" id="phone">
+        <canvas id="scene" width="1080" height="1920"></canvas>
+        <video id="uvideo" muted loop playsinline hidden></video>
+        <div class="zone" style="top:0;height:5%">barra de status / topo do player</div>
+        <div class="zone" style="top:68%;height:14%">logos dos patrocinadores (#10)</div>
+        <div class="zone" style="top:90%;height:10%">controles do player / legenda</div>
+        <div class="zone side" style="top:52%;height:38%">ações (redes)</div>
+        <div class="box" id="box"></div>
+        <svg class="mark" id="mark" aria-label="repeteco"></svg>
+      </div>
+    </div>
+
+    <div class="panel">
+      <fieldset><legend>Cena de fundo</legend>
+        <div class="seg" id="scenes"></div>
+        <label class="ctl" style="grid-template-columns:11rem 1fr"><span>Ou use seu arquivo</span><input type="file" id="file" accept="image/*,video/*"></label>
+      </fieldset>
+
+      <fieldset><legend>Canto</legend><div class="seg" id="corners"></div></fieldset>
+
+      <fieldset><legend>Cor</legend>
+        <div class="seg" id="modes"></div>
+        <div id="lumaOut" style="font-size:.8125rem"></div>
+      </fieldset>
+
+      <fieldset><legend>Animação</legend>
+        <div class="seg" id="motions"></div>
+        <div class="ctl"><span>Aparecer (ms)</span><input type="range" id="tAppear" min="0" max="600" step="10"><output></output></div>
+        <div class="ctl"><span>Giro do “e” (ms)</span><input type="range" id="tSpin" min="200" max="1500" step="10"><output></output></div>
+        <div class="ctl"><span>Saída da palavra (ms)</span><input type="range" id="tSlide" min="200" max="1500" step="10"><output></output></div>
+        <div class="ctl"><span>Pausa em cor (ms)</span><input type="range" id="tHold" min="0" max="2000" step="50"><output></output></div>
+        <div class="ctl"><span>Cor → cinza (ms)</span><input type="range" id="tGray" min="100" max="1500" step="10"><output></output></div>
+        <div class="ctl"><span>Velocidade da prévia</span><input type="range" id="speed" min="0.1" max="1" step="0.05"><output></output></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="replay">▶ Repetir</button><button class="sec" id="pause">Pausar</button></div>
+        <div class="timeline" id="timeline"></div>
+      </fieldset>
+
+      <fieldset><legend>Tamanho e posição (teto)</legend>
+        <div class="ctl"><span>Largura máx. (% vídeo)</span><input type="range" id="maxW" min="15" max="50" step="1"><output></output></div>
+        <div class="ctl"><span>Altura máx. (% vídeo)</span><input type="range" id="maxH" min="2" max="8" step="0.25"><output></output></div>
+        <div class="ctl"><span>Margem lateral (%)</span><input type="range" id="mX" min="2" max="10" step="0.5"><output></output></div>
+        <div class="ctl"><span>Margem vertical (%)</span><input type="range" id="mY" min="2" max="12" step="0.5"><output></output></div>
+        <div class="ctl"><span>Opacidade final</span><input type="range" id="opacity" min="0.3" max="1" step="0.05"><output></output></div>
+        <div class="ctl"><span>Halo de contraste</span><input type="range" id="halo" min="0" max="0.8" step="0.05"><output></output></div>
+        <div class="seg"><label><input type="checkbox" id="zones" checked> áreas reservadas</label><label><input type="checkbox" id="showBox" checked> caixa máxima</label></div>
+      </fieldset>
+
+      <div><legend style="font-weight:600;font-size:.8125rem">Parâmetros</legend><pre class="readout" id="params"></pre>
+        <button class="sec" id="copy" style="margin-top:8px">Copiar parâmetros</button></div>
+    </div>
+  </div>
+
+  <h2>2. Qual canto?</h2>
+  <p class="lead">Mesma cena e mesma marca (estado final) nos quatro cantos, com as áreas reservadas visíveis.</p>
+  <div class="grid" id="cornerGrid"></div>
+
+  <h2>3. Qual cor?</h2>
+  <p class="lead">Recorte do topo direito de cada cena com as três estratégias no estado final. Contraste medido entre a cor da marca (já com a opacidade) e a média do fundo sob ela. A meta para elemento gráfico é <b>3:1</b> (WCAG 1.4.11).</p>
+  <div class="crops" id="colorGrid"></div>
+
+  <h2>4. Viabilidade no agente</h2>
+  <table>
+    <tr><th>Ponto</th><th>Conclusão</th></tr>
+    <tr><td>Custo</td><td><span class="ok">Viável.</span> O 9:16 já obriga a recodificar todo replay (#10), então a marca é só mais um <code>overlay</code> na mesma passada. Medido nesta máquina (8 núcleos, ffmpeg 9.0.2, 30 s, 1080×1920, <code>libx264 veryfast</code>): <b>8,5 s</b> sem a marca e <b>10,0 s</b> com a animação montada por filtros (giro, deslize e dessaturação), cerca de <b>+18%</b>. Com a animação pré-renderizada e os filtros restritos aos 3 s iniciais, o acréscimo tende a ser menor.</td></tr>
+    <tr><td>Giro do “e”</td><td>Filtro <code>rotate</code> com ângulo em função de <code>t</code> e fundo transparente (<code>c=none</code>).</td></tr>
+    <tr><td>Palavra saindo do “e”</td><td><code>overlay</code> com <code>x</code> em função de <code>t</code>, sobre uma tela transparente que recorta o que ainda está “dentro” do “e”.</td></tr>
+    <tr><td>Cor → cinza</td><td><code>hue=s='…t…'</code> (saturação em função do tempo) ou troca entre o clipe colorido e o PNG cinza.</td></tr>
+    <tr><td>Cor adaptativa</td><td>Seria viável: medir <b>uma vez por replay</b> a luminância média do canto (<code>crop</code> + <code>signalstats</code> em ~5 quadros) e escolher a variante. <b>Não adotada</b>: a decisão final foi o cinza claro fixo (seção 5), que dispensa a medição.</td></tr>
+    <tr><td>Recomendação</td><td>A arte entrega um <b>clipe curto com transparência</b> (a animação) e um <b>PNG final</b>. O agente sobrepõe o clipe nos primeiros 4,6 s e o PNG no resto. Assim, a curva de easing fica na arte, e o agente não precisa reproduzi-la por expressão.</td></tr>
+    <tr><td>Achado lateral</td><td>Na medição, <code>crop=ih*9/16:ih,scale=1080:1920</code> gerou SAR 1216:1215. Na #10, convém terminar o filtro com <code>setsar=1</code>.</td></tr>
+  </table>
+
+  <h2>5. Veredito</h2>
+  <table>
+    <tr><th>Decisão</th><th>Escolha</th><th>Por quê</th></tr>
+    <tr><td>Canto</td><td class="verdict">Superior direito</td><td>A metade de baixo já é dos patrocinadores (#10), dos controles do player e da legenda/ações quando o vídeo é compartilhado. No topo esquerdo, players e redes costumam pôr voltar e título. E a animação pedida (movimento para a esquerda) se ancora na borda direita: a marca cresce para dentro da tela, nunca para fora.</td></tr>
+    <tr><td>Cor final</td><td class="verdict">Cinza claro fixo (<code>#F2F5FA</code> a 60%), com halo escuro a 50%</td><td><b>Decisão após os testes no laboratório:</b> uma só variante, sem medir o vídeo. O halo mais forte (50%) compensa a falta da variante escura em fundo claro. Análise original, que levou ao cinza: as cores da marca com opacidade reduzida falham nos dois extremos: o azul some no vídeo noturno e o amarelo some na areia clara (ver seção 3). O cinza também não disputa atenção com as logos dos patrocinadores, que pagam pela exibição, e respeita a Regra do Instante do <code>DESIGN.md</code>: o amarelo aparece no instante (a entrada), não o vídeo inteiro. Os tons vêm dos tokens (<code>--background</code> e <code>--foreground</code>), sem cinza puro. Nas cenas de teste, só o fundo de tom médio (arena coberta) ficou abaixo de 3:1 (2,79:1, contra 1,90 das cores da marca); nesse caso, quem garante a leitura é o halo de contraste.</td></tr>
+    <tr><td>Animação</td><td class="verdict">Sim, 4,6 s no início do replay</td><td>Repete o gesto da marca (o “e” rebobina −360°, como no hover da <code>Logo</code>). Custo medido aceitável.</td></tr>
+    <tr><td>Saída da palavra</td><td class="verdict">“Desenrolar” (padrão deste estudo)</td><td>Ao pé da letra, a palavra saindo do “e” para a esquerda termina como <b>“repeteco ⟲”</b>, o lockup invertido, que não existe no kit. No “desenrolar”, o “e” gira no canto, anda para a esquerda e a palavra sai de dentro dele, atrás. O movimento continua para a esquerda e o resultado é o lockup oficial <b>“⟲ repeteco”</b>. As duas opções estão no laboratório (Animação).</td></tr>
+  </table>
+</main>
+
+<script>
+// ---------- logo (coordenadas de src/components/logo.tsx, viewBox 0 48 1672 304) ----------
+const WORDMARK = "M357.0 282.0V181.55V97.20000000000002H406.0V170.7H408.79999999999995Q410.9 141.3 417.025 124.32500000000002Q423.15 107.35000000000002 432.42499999999995 100.17500000000001Q441.7 93.0 453.25 93.0Q459.54999999999995 93.0 466.37499999999994 94.75Q473.19999999999993 96.5 479.84999999999997 100.35000000000002L477.04999999999995 163.35000000000002Q469.34999999999997 158.8 462.0 156.525Q454.65 154.25 448.0 154.25Q436.79999999999995 154.25 429.09999999999997 160.55Q421.4 166.85000000000002 417.375 179.10000000000002Q413.34999999999997 191.35000000000002 413.34999999999997 208.85000000000002V282.0ZM569.45 286.9Q543.2 286.9 525.5250000000001 279.375Q507.85 271.85 497.0 258.725Q486.15 245.6 481.42499999999995 228.8Q476.7 212.0 476.7 193.45Q476.7 173.5 481.775 155.3Q486.85 137.10000000000002 497.525 122.92500000000001Q508.2 108.75 525.175 100.525Q542.15 92.30000000000001 565.95 92.30000000000001Q589.75 92.30000000000001 606.725 100.525Q623.7 108.75 633.85 123.45Q644.0 138.15 646.975 157.4Q649.95 176.65 646.1 199.05L512.05 201.15V170.35000000000002L602.7 168.60000000000002L595.35 186.45Q597.45 170.35000000000002 594.825 159.32500000000002Q592.2 148.3 585.2 142.525Q578.2 136.75 565.95 136.75Q553.0 136.75 545.3 143.4Q537.6 150.05 534.45 162.125Q531.3 174.2 531.3 190.65Q531.3 219.0 540.75 231.95Q550.2 244.9 569.8 244.9Q578.2 244.9 583.8 242.8Q589.4 240.7 592.9 236.675Q596.4 232.65 597.8 226.875Q599.2 221.1 598.85 213.75L650.65 216.55Q651.7 228.1 648.375 240.35Q645.05 252.6 635.95 263.1Q626.85 273.6 610.575 280.25Q594.3 286.9 569.45 286.9ZM659.05 333.8V163.0V97.20000000000002H708.7499999999999V154.25H711.1999999999999Q715.05 133.60000000000002 722.75 119.77500000000002Q730.4499999999999 105.95000000000002 742.5249999999999 99.12500000000001Q754.5999999999999 92.30000000000001 771.7499999999999 92.30000000000001Q793.4499999999999 92.30000000000001 808.675 103.32500000000002Q823.8999999999999 114.35000000000002 831.7749999999999 135.875Q839.6499999999999 157.4 839.6499999999999 188.9Q839.6499999999999 222.85 830.7249999999999 244.55Q821.8 266.25 806.3999999999999 276.575Q790.9999999999999 286.9 771.3999999999999 286.9Q755.6499999999999 286.9 743.5749999999998 280.25Q731.4999999999999 273.6 723.6249999999999 259.775Q715.7499999999999 245.95 712.5999999999999 224.95H709.4499999999999Q711.1999999999999 235.1 712.5999999999999 246.125Q713.9999999999999 257.15 714.8749999999999 267.825Q715.7499999999999 278.5 715.7499999999999 288.3V333.8ZM750.05 240.35Q761.2499999999999 240.35 768.425 233.35Q775.5999999999999 226.35 778.925 214.97500000000002Q782.2499999999999 203.60000000000002 782.2499999999999 191.0Q782.2499999999999 177.0 778.5749999999998 165.625Q774.8999999999999 154.25 767.7249999999999 147.425Q760.55 140.60000000000002 750.05 140.60000000000002Q743.3999999999999 140.60000000000002 737.0999999999999 143.57500000000002Q730.8 146.55 725.8999999999999 152.675Q720.9999999999999 158.8 718.0249999999999 168.25Q715.05 177.7 715.05 191.0V193.10000000000002Q715.05 203.60000000000002 717.1499999999999 211.3Q719.2499999999999 219.0 722.7499999999999 224.6Q726.2499999999999 230.2 730.8 233.7Q735.3499999999999 237.2 740.2499999999999 238.77499999999998Q745.1499999999999 240.35 750.05 240.35ZM936.5999999999999 286.9Q910.3499999999999 286.9 892.675 279.375Q874.9999999999999 271.85 864.1499999999999 258.725Q853.2999999999998 245.6 848.5749999999998 228.8Q843.8499999999999 212.0 843.8499999999999 193.45Q843.8499999999999 173.5 848.925 155.3Q853.9999999999999 137.10000000000002 864.675 122.92500000000001Q875.3499999999999 108.75 892.3249999999998 100.525Q909.2999999999998 92.30000000000001 933.0999999999999 92.30000000000001Q956.8999999999999 92.30000000000001 973.8749999999999 100.525Q990.8499999999999 108.75 1000.9999999999999 123.45Q1011.1499999999999 138.15 1014.1249999999999 157.4Q1017.0999999999999 176.65 1013.2499999999999 199.05L879.1999999999998 201.15V170.35000000000002L969.8499999999999 168.60000000000002L962.4999999999999 186.45Q964.5999999999999 170.35000000000002 961.9749999999999 159.32500000000002Q959.3499999999999 148.3 952.3499999999999 142.525Q945.3499999999999 136.75 933.0999999999999 136.75Q920.1499999999999 136.75 912.4499999999998 143.4Q904.7499999999999 150.05 901.5999999999999 162.125Q898.4499999999998 174.2 898.4499999999998 190.65Q898.4499999999998 219.0 907.8999999999999 231.95Q917.3499999999999 244.9 936.9499999999998 244.9Q945.3499999999999 244.9 950.9499999999998 242.8Q956.5499999999998 240.7 960.0499999999998 236.675Q963.5499999999998 232.65 964.9499999999998 226.875Q966.3499999999999 221.1 965.9999999999999 213.75L1017.7999999999998 216.55Q1018.8499999999999 228.1 1015.5249999999999 240.35Q1012.1999999999998 252.6 1003.0999999999999 263.1Q993.9999999999999 273.6 977.7249999999999 280.25Q961.4499999999998 286.9 936.5999999999999 286.9ZM1099.35 286.2Q1066.8 286.2 1050.875 269.575Q1034.95 252.95 1034.95 217.95V141.3H1014.65V105.60000000000002H1015.6999999999999Q1037.4 102.80000000000001 1046.5 91.07500000000002Q1055.6 79.35000000000002 1057.7 55.55000000000001V54.85000000000002H1090.95V97.20000000000002H1133.3V142.70000000000002H1090.95V212.7Q1090.95 226.0 1097.4250000000002 231.6Q1103.9 237.2 1113.35 237.2Q1118.25 237.2 1123.5 235.8Q1128.75 234.4 1133.3 231.95V281.3Q1122.45 284.45 1114.0500000000002 285.325Q1105.65 286.2 1099.35 286.2ZM1225.0 286.9Q1198.75 286.9 1181.0749999999998 279.375Q1163.3999999999999 271.85 1152.55 258.725Q1141.7 245.6 1136.975 228.8Q1132.25 212.0 1132.25 193.45Q1132.25 173.5 1137.3249999999998 155.3Q1142.3999999999999 137.10000000000002 1153.0749999999998 122.92500000000001Q1163.75 108.75 1180.725 100.525Q1197.7 92.30000000000001 1221.5 92.30000000000001Q1245.3 92.30000000000001 1262.275 100.525Q1279.25 108.75 1289.4 123.45Q1299.55 138.15 1302.525 157.4Q1305.5 176.65 1301.6499999999999 199.05L1167.6 201.15V170.35000000000002L1258.25 168.60000000000002L1250.8999999999999 186.45Q1253.0 170.35000000000002 1250.375 159.32500000000002Q1247.75 148.3 1240.75 142.525Q1233.75 136.75 1221.5 136.75Q1208.55 136.75 1200.85 143.4Q1193.1499999999999 150.05 1190.0 162.125Q1186.85 174.2 1186.85 190.65Q1186.85 219.0 1196.3 231.95Q1205.75 244.9 1225.35 244.9Q1233.75 244.9 1239.35 242.8Q1244.95 240.7 1248.45 236.675Q1251.95 232.65 1253.35 226.875Q1254.75 221.1 1254.3999999999999 213.75L1306.1999999999998 216.55Q1307.25 228.1 1303.925 240.35Q1300.6 252.6 1291.5 263.1Q1282.3999999999999 273.6 1266.125 280.25Q1249.85 286.9 1225.0 286.9ZM1402.45 286.9Q1377.6 286.9 1359.75 279.375Q1341.8999999999999 271.85 1330.6999999999998 258.55Q1319.5 245.25 1314.25 228.1Q1309.0 210.95 1309.0 191.7Q1309.0 172.10000000000002 1314.25 154.425Q1319.5 136.75 1330.525 122.575Q1341.55 108.4 1359.225 100.35000000000001Q1376.8999999999999 92.30000000000001 1401.75 92.30000000000001Q1431.1499999999999 92.30000000000001 1449.1749999999997 103.32500000000002Q1467.1999999999998 114.35000000000002 1474.375 131.85000000000002Q1481.55 149.35 1478.3999999999999 169.65L1429.3999999999999 173.5Q1430.1 160.9 1426.775 152.675Q1423.45 144.45000000000002 1416.8 140.425Q1410.1499999999999 136.4 1400.7 136.4Q1392.3 136.4 1385.8249999999998 139.55Q1379.35 142.70000000000002 1374.975 149.175Q1370.6 155.65 1368.3249999999998 165.45Q1366.05 175.25 1366.05 188.9Q1366.05 206.4 1370.0749999999998 219.0Q1374.1 231.6 1382.3249999999998 238.25Q1390.55 244.9 1403.1499999999999 244.9Q1416.1 244.9 1422.75 238.60000000000002Q1429.3999999999999 232.3 1431.5 222.675Q1433.6 213.05 1432.2 203.60000000000002L1484.35 206.05Q1486.4499999999998 221.45 1482.9499999999998 235.975Q1479.4499999999998 250.5 1469.475 262.05Q1459.5 273.6 1442.875 280.25Q1426.25 286.9 1402.45 286.9ZM1577.45 286.9Q1550.85 286.9 1530.1999999999998 276.225Q1509.55 265.55 1498.0 244.025Q1486.45 222.5 1486.45 189.95Q1486.45 156.0 1498.525 134.47500000000002Q1510.6 112.95000000000002 1531.425 102.62500000000001Q1552.25 92.30000000000001 1578.5 92.30000000000001Q1605.8 92.30000000000001 1626.275 102.97500000000001Q1646.75 113.65 1658.125 135.175Q1669.5 156.7 1669.5 189.60000000000002Q1669.5 223.55 1657.425 245.07500000000002Q1645.35 266.6 1624.525 276.75Q1603.7 286.9 1577.45 286.9ZM1578.85 245.25Q1589.7 245.25 1597.0500000000002 239.125Q1604.4 233.0 1608.25 221.1Q1612.1 209.2 1612.1 192.75Q1612.1 174.55 1607.9 162.125Q1603.7 149.70000000000002 1595.825 143.05Q1587.95 136.4 1576.75 136.4Q1566.25 136.4 1558.9 142.525Q1551.55 148.65 1547.6999999999998 160.55Q1543.85 172.45 1543.85 189.25Q1543.85 215.85000000000002 1553.125 230.55Q1562.4 245.25 1578.85 245.25Z";
+const E_PATH = 'M-87.50,0 L87.50,0 A87.5,87.5 0 1 0 41.08,77.26';
+const E_POLY = '55.5,117.2 87.0,52.8 16.1,43.0';
+const VB = { x: 0, y: 48, w: 1672, h: 304 }; // caixa do lockup
+const E_CX = 132, E_CY = 190, E_R = 130;     // centro e raio visual do "e" (escala 1.25)
+const WM_X0 = 357, WM_X1 = 1669.5;           // início e fim da palavra
+
+const COLORS = {
+  yellow: '#F2C111', blue: '#103A9E', white: '#FFFFFF',
+  grayLight: '#F2F5FA', // ~ --background oklch(0.97 0.008 240)
+  grayDark: '#1B2233',  // ~ --foreground oklch(0.24 0.03 260)
+};
+
+// ---------- estado ----------
+// parâmetros aprovados (seção 5): são o padrão do laboratório e a fonte da arte em public/marca-dagua
+const APPROVED = {
+  corner: 'tr', mode: 'light', motion: 'unroll',
+  tAppear: 600, tSpin: 1000, tSlide: 1000, tHold: 1000, tGray: 1000,
+  maxW: 30, maxH: 3, mX: 9, mY: 5, opacity: 0.6, halo: 0.5,
+};
+const RENDER = new URLSearchParams(location.search).has('render');
+const S = { scene: 'dia', speed: 1, ...APPROVED };
+if (!RENDER) try { Object.assign(S, JSON.parse(localStorage.getItem('marca-dagua-estudo') || '{}')); } catch {}
+const save = () => { try { localStorage.setItem('marca-dagua-estudo', JSON.stringify(S)); } catch {} };
+
+// ---------- utilidades ----------
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+function bezier(x1, y1, x2, y2) {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+  const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  const sx = (t) => ((ax * t + bx) * t + cx) * t, sy = (t) => ((ay * t + by) * t + cy) * t;
+  return (x) => { let t = x; for (let i = 0; i < 8; i++) { const d = (3 * ax * t + 2 * bx) * t + cx; if (Math.abs(d) < 1e-6) break; t -= (sx(t) - x) / d; } return sy(clamp(t)); };
+}
+const easeSpin = bezier(0.65, 0, 0.35, 1); // o mesmo do hover da Logo
+const easeOut = bezier(0.16, 1, 0.3, 1);   // easing padrão do sistema
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, p) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * p)).join(',')})`; };
+const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+const relLum = ([r, g, b]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+const contrast = (a, b) => { const [x, y] = [relLum(a), relLum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+
+// ---------- cenas (desenhadas em 1080x1920) ----------
+function court(g, sandTop, sand, line, net) {
+  g.fillStyle = sand; g.fillRect(0, sandTop, 1080, 1920 - sandTop);
+  g.strokeStyle = line; g.lineWidth = 10;
+  g.beginPath(); g.moveTo(180, 1880); g.lineTo(380, sandTop + 120); g.lineTo(700, sandTop + 120); g.lineTo(900, 1880); g.stroke();
+  g.fillStyle = net; g.fillRect(120, sandTop - 40, 840, 14);
+  g.strokeStyle = net; g.lineWidth = 3;
+  for (let x = 130; x < 960; x += 28) { g.beginPath(); g.moveTo(x, sandTop - 26); g.lineTo(x, sandTop + 120); g.stroke(); }
+  g.fillStyle = '#333'; g.fillRect(110, sandTop - 60, 14, 400); g.fillRect(956, sandTop - 60, 14, 400);
+}
+function player(g, x, y, s, c) { g.fillStyle = c; g.beginPath(); g.arc(x, y, 26 * s, 0, 7); g.fill(); g.fillRect(x - 22 * s, y + 26 * s, 44 * s, 120 * s); g.fillRect(x - 20 * s, y + 140 * s, 14 * s, 90 * s); g.fillRect(x + 6 * s, y + 140 * s, 14 * s, 90 * s); }
+const SCENES = {
+  dia: { label: 'Dia · areia clara', draw(g) {
+    const sky = g.createLinearGradient(0, 0, 0, 760); sky.addColorStop(0, '#9fd3ff'); sky.addColorStop(1, '#e9f6ff');
+    g.fillStyle = sky; g.fillRect(0, 0, 1080, 760);
+    g.fillStyle = '#fffbe6'; g.beginPath(); g.arc(860, 220, 120, 0, 7); g.fill();
+    court(g, 760, '#ead7a6', '#2f6fd6', '#f5f5f5');
+    player(g, 400, 1100, 1.3, '#9a4b2b'); player(g, 700, 900, 1, '#2b3a6b');
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(560, 520, 30, 0, 7); g.fill();
+  } },
+  noite: { label: 'Noite · refletores', draw(g) {
+    g.fillStyle = '#070a14'; g.fillRect(0, 0, 1080, 1920);
+    for (const [x, y] of [[160, 120], [920, 140]]) { const r = g.createRadialGradient(x, y, 4, x, y, 360); r.addColorStop(0, 'rgba(255,250,220,.95)'); r.addColorStop(.08, 'rgba(255,240,190,.5)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 1080, 900); }
+    court(g, 800, '#4b4230', '#a8b4c8', '#9aa3b5');
+    player(g, 380, 1120, 1.3, '#1d1d1d'); player(g, 720, 940, 1, '#2c2c40');
+  } },
+  contraluz: { label: 'Contraluz · fim de tarde', draw(g) {
+    const sky = g.createLinearGradient(0, 0, 0, 820); sky.addColorStop(0, '#fff3c4'); sky.addColorStop(.6, '#ffc36b'); sky.addColorStop(1, '#d9824a');
+    g.fillStyle = sky; g.fillRect(0, 0, 1080, 820);
+    court(g, 820, '#5a4128', '#d9c7a8', '#2a2a2a');
+    player(g, 420, 1080, 1.3, '#1a120c'); player(g, 690, 900, 1, '#1a120c');
+  } },
+  coberta: { label: 'Arena coberta · média', draw(g) {
+    g.fillStyle = '#6f7784'; g.fillRect(0, 0, 1080, 780);
+    g.fillStyle = '#8c94a1'; for (let x = 0; x < 1080; x += 140) g.fillRect(x, 0, 60, 780);
+    court(g, 780, '#b59c6c', '#ffffff', '#e0e0e0');
+    player(g, 400, 1100, 1.3, '#b02a2a'); player(g, 700, 920, 1, '#1f4f99');
+  } },
+};
+const sceneCache = {};
+function sceneCanvas(id) {
+  if (sceneCache[id]) return sceneCache[id];
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
+  SCENES[id].draw(c.getContext('2d')); return (sceneCache[id] = c);
+}
+
+// ---------- geometria da marca ----------
+function layout(st = S, W = 1080, H = 1920) {
+  // escala para caber na caixa máxima mantendo a proporção do lockup
+  const boxW = W * st.maxW / 100, boxH = H * st.maxH / 100;
+  const k = Math.min(boxW / VB.w, boxH / VB.h);
+  const w = VB.w * k, h = VB.h * k;
+  const mx = W * st.mX / 100, my = H * st.mY / 100;
+  const right = st.corner.endsWith('r'), bottom = st.corner.startsWith('b');
+  const x = right ? W - mx - w : mx, y = bottom ? H - my - h : my;
+  const bx = right ? W - mx - boxW : mx, by = bottom ? H - my - boxH : my;
+  return { x, y, w, h, k, box: { x: bx, y: by, w: boxW, h: boxH } };
+}
+
+// luminância média (sRGB 0..255) do fundo sob a caixa da marca
+function sampleLuma(src, st = S) {
+  const L = layout(st);
+  const c = document.createElement('canvas'); c.width = 64; c.height = 16;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  try { g.drawImage(src, L.box.x, L.box.y, L.box.w, L.box.h, 0, 0, 64, 16); } catch { return null; }
+  const d = g.getImageData(0, 0, 64, 16).data; let r = 0, gg = 0, b = 0;
+  for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; }
+  const n = d.length / 4; const avg = [r / n, gg / n, b / n];
+  return { avg, y: 0.299 * avg[0] + 0.587 * avg[1] + 0.114 * avg[2] };
+}
+
+// paleta de um modo, dada a claridade do fundo
+function palette(mode, bright) {
+  const intro = { e: COLORS.yellow, text: bright ? COLORS.blue : COLORS.white };
+  if (mode === 'brand') return { intro, final: { e: COLORS.yellow, text: bright ? COLORS.blue : COLORS.white }, halo: bright ? '#000000' : '#000000' };
+  if (mode === 'white') return { intro, final: { e: COLORS.white, text: COLORS.white }, halo: '#000000' };
+  const tone = bright ? COLORS.grayDark : COLORS.grayLight;
+  return { intro, final: { e: tone, text: tone }, halo: bright ? '#FFFFFF' : '#000000' };
+}
+const isBright = (luma, mode) => mode === 'light' ? false : mode === 'dark' ? true : luma >= 140;
+
+// ---------- desenho da marca num instante t (ms) ----------
+function phases(st = S) {
+  const a = st.tAppear, s = a + st.tSpin, sl = s + st.tSlide, h = sl + st.tHold, g = h + st.tGray;
+  return { a, s, sl, h, g, total: g };
+}
+let uid = 0;
+function markSVG(t, st, bright, mode = st.mode === 'light' || st.mode === 'dark' ? 'gray' : st.mode) {
+  const P = phases(st), pal = palette(mode === 'auto' ? 'gray' : mode, bright), id = 'm' + (++uid);
+  const pAppear = P.a ? clamp(t / P.a) : 1;
+  const pSpin = easeSpin(clamp((t - P.a) / Math.max(1, st.tSpin)));
+  const pSlide = easeOut(clamp((t - P.s) / Math.max(1, st.tSlide)));
+  const pGray = clamp((t - P.h) / Math.max(1, st.tGray));
+  const eCol = mix(pal.intro.e, pal.final.e, pGray), tCol = mix(pal.intro.text, pal.final.text, pGray);
+  const op = 1 + (st.opacity - 1) * pGray;
+  const rightAnchor = st.corner.endsWith('r');
+  const unroll = st.motion === 'unroll';
+  let eX, wmTx = 0, clip;
+  if (unroll) {
+    // lockup oficial "e repeteco". O "e" nasce na ponta (direita, ou esquerda no canto esquerdo)
+    // e anda até o lugar dele; a palavra é revelada atrás dele.
+    const eStart = rightAnchor ? VB.w - E_R : E_CX, eEnd = E_CX;
+    eX = eStart + (eEnd - eStart) * pSlide;
+    clip = rightAnchor ? { x: eX + E_R, w: VB.w } : { x: E_CX + E_R, w: (VB.w - E_CX) * pSlide };
+  } else {
+    // literal: "e" fixo na ponta direita; a palavra sai de dentro dele para a esquerda (lockup invertido)
+    eX = VB.w - E_R;
+    const wmFinal = -WM_X0 + 10;            // palavra começa na borda esquerda
+    const wmStart = (VB.w - E_R) - WM_X0;    // palavra escondida atrás do "e"
+    wmTx = wmStart + (wmFinal - wmStart) * pSlide;
+    clip = { x: -10, w: VB.w - 2 * E_R * 0.9 };
+  }
+  const haloF = st.halo > 0 ? `<filter id="${id}h" x="-20%" y="-60%" width="140%" height="220%"><feDropShadow dx="0" dy="0" stdDeviation="14" flood-color="${pal.halo}" flood-opacity="${st.halo}"/></filter>` : '';
+  return `<defs>${haloF}<clipPath id="${id}c"><rect x="${clip.x}" y="0" width="${Math.max(0, clip.w)}" height="400"/></clipPath></defs>
+  <g opacity="${(op * pAppear).toFixed(3)}" ${st.halo > 0 ? `filter="url(#${id}h)"` : ''}>
+    <g clip-path="url(#${id}c)"><path transform="translate(${wmTx} 0)" d="${WORDMARK}" fill="${tCol}"/></g>
+    <g transform="translate(${eX} ${E_CY}) rotate(${-360 * pSpin}) scale(${1.25 * (0.7 + 0.3 * pAppear)})">
+      <path d="${E_PATH}" fill="none" stroke="${eCol}" stroke-width="33" stroke-linejoin="miter"/>
+      <polygon points="${E_POLY}" fill="${eCol}" stroke="${eCol}" stroke-width="7" stroke-linejoin="round"/>
+    </g>
+  </g>`;
+}
+function placeSVG(svg, L, scale) {
+  svg.setAttribute('viewBox', `${VB.x} ${VB.y} ${VB.w} ${VB.h}`);
+  Object.assign(svg.style, { left: L.x * scale + 'px', top: L.y * scale + 'px', width: L.w * scale + 'px', height: L.h * scale + 'px' });
+}
+
+// ---------- laboratório ----------
+const $ = (id) => document.getElementById(id);
+const sceneCv = $('scene'), sg = sceneCv.getContext('2d'), uvideo = $('uvideo');
+let userSrc = null, luma = null, t0 = performance.now(), paused = false, tFixed = 0;
+
+function radios(el, name, opts, key) {
+  el.innerHTML = opts.map(([v, l]) => `<label><input type="radio" name="${name}" value="${v}" ${S[key] === v ? 'checked' : ''}>${l}</label>`).join('');
+  el.addEventListener('change', (e) => { S[key] = e.target.value; if (key === 'scene') userSrc = null; changed(); });
+}
+radios($('scenes'), 'scene', Object.entries(SCENES).map(([k, v]) => [k, v.label]), 'scene');
+radios($('corners'), 'corner', [['tl', '↖ sup. esq.'], ['tr', '↗ sup. dir.'], ['bl', '↙ inf. esq.'], ['br', '↘ inf. dir.']], 'corner');
+radios($('modes'), 'mode', [['auto', 'Cinza adaptativo'], ['light', 'Cinza claro fixo'], ['dark', 'Cinza escuro fixo'], ['brand', 'Cores da marca'], ['white', 'Branco fixo']], 'mode');
+radios($('motions'), 'motion', [['unroll', 'Desenrolar (lockup oficial)'], ['literal', 'Literal (palavra à esquerda)']], 'motion');
+
+for (const id of ['tAppear', 'tSpin', 'tSlide', 'tHold', 'tGray', 'speed', 'maxW', 'maxH', 'mX', 'mY', 'opacity', 'halo']) {
+  const inp = $(id), out = inp.nextElementSibling; inp.value = S[id]; out.textContent = S[id];
+  inp.addEventListener('input', () => { S[id] = Number(inp.value); out.textContent = inp.value; changed(); });
+}
+$('zones').addEventListener('change', (e) => $('phone').classList.toggle('hide-zones', !e.target.checked));
+$('showBox').addEventListener('change', (e) => $('phone').classList.toggle('hide-box', !e.target.checked));
+$('replay').onclick = () => { paused = false; $('pause').textContent = 'Pausar'; t0 = performance.now(); };
+$('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? 'Continuar' : 'Pausar'; if (!paused) t0 = performance.now() - tFixed / S.speed; };
+$('copy').onclick = () => navigator.clipboard?.writeText($('params').textContent);
+$('timeline').addEventListener('click', (e) => {
+  const r = e.currentTarget.getBoundingClientRect(), P = phases();
+  tFixed = (e.clientX - r.left) / r.width * (P.total + 1000); paused = true; $('pause').textContent = 'Continuar';
+});
+$('file').addEventListener('change', (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const url = URL.createObjectURL(f);
+  if (f.type.startsWith('video/')) { uvideo.src = url; uvideo.play(); userSrc = uvideo; }
+  else { const im = new Image(); im.onload = () => { userSrc = im; changed(); }; im.src = url; }
+  document.querySelectorAll('#scenes input').forEach((i) => (i.checked = false));
+});
+
+function drawScene() {
+  if (!userSrc) { sg.drawImage(sceneCanvas(S.scene), 0, 0); return; }
+  const w = userSrc.videoWidth || userSrc.naturalWidth, h = userSrc.videoHeight || userSrc.naturalHeight;
+  if (!w) return;
+  const k = Math.max(1080 / w, 1920 / h); // recorte central, como o crop do agente
+  sg.drawImage(userSrc, (1080 - w * k) / 2, (1920 - h * k) / 2, w * k, h * k);
+}
+
+function renderTimeline() {
+  const P = phases(), tot = P.total + 1000;
+  const segs = [['aparece', S.tAppear, '#7a8bb5'], ['giro −360°', S.tSpin, '#c79a00'], ['palavra sai', S.tSlide, '#103a9e'], ['pausa em cor', S.tHold, '#3b5fbf'], ['cor → cinza', S.tGray, '#6b7280'], ['estático (resto do replay)', 1000, '#9aa1ad']];
+  $('timeline').innerHTML = segs.map(([l, d, c]) => `<div style="flex:${d};background:${c}">${l}<br>${d}ms</div>`).join('') + '<i class="head" id="head"></i>';
+  return tot;
+}
+let tlTotal = renderTimeline();
+
+function changed() {
+  save(); tlTotal = renderTimeline();
+  if (!paused) t0 = performance.now();
+  drawScene(); luma = sampleLuma(sceneCv); renderParams(); renderCorners(); renderColors();
+}
+
+function renderParams() {
+  const L = layout(), P = phases(), bright = luma ? isBright(luma.y, S.mode) : false;
+  const pal = palette(S.mode === 'auto' || S.mode === 'light' || S.mode === 'dark' ? 'gray' : S.mode, bright);
+  const blended = luma ? hex(pal.final.text).map((v, i) => v * S.opacity + luma.avg[i] * (1 - S.opacity)) : null;
+  const cr = luma ? contrast(blended, luma.avg) : 0;
+  $('lumaOut').innerHTML = luma ? `Fundo sob a marca: Y médio <b>${luma.y.toFixed(0)}</b>/255 → variante <b>${bright ? 'escura' : 'clara'}</b> · contraste final <span class="pill" style="background:${cr >= 3 ? '#d7f3e3' : '#fbdcd8'}">${cr.toFixed(2)}:1</span>` : '';
+  $('params').textContent = JSON.stringify({
+    canto: { tl: 'superior esquerdo', tr: 'superior direito', bl: 'inferior esquerdo', br: 'inferior direito' }[S.corner],
+    cor: S.mode, limiar_luma_Y: 140, animacao: S.motion,
+    tempos_ms: { aparecer: S.tAppear, giro: S.tSpin, saida_palavra: S.tSlide, pausa_cor: S.tHold, cor_para_cinza: S.tGray, total: P.total },
+    easing: { giro: 'cubic-bezier(0.65,0,0.35,1)', saida: 'cubic-bezier(0.16,1,0.3,1)' },
+    teto_pct: { largura: S.maxW, altura: S.maxH }, margem_pct: { lateral: S.mX, vertical: S.mY },
+    em_1080x1920_px: { x: Math.round(L.x), y: Math.round(L.y), largura: Math.round(L.w), altura: Math.round(L.h) },
+    opacidade_final: S.opacity, halo: S.halo,
+    cores: { e_intro: COLORS.yellow, palavra_intro: 'branco (fundo escuro) | #103A9E (fundo claro)', cinza_claro: COLORS.grayLight, cinza_escuro: COLORS.grayDark },
+  }, null, 2);
+}
+
+function frame(now) {
+  const P = phases();
+  if (userSrc === uvideo && !uvideo.paused) { drawScene(); if (Math.random() < 0.05) { luma = sampleLuma(sceneCv); renderParams(); } }
+  let t = paused ? tFixed : (now - t0) * S.speed;
+  if (!paused && t > P.total + 2500) { t0 = now; t = 0; } // repete sozinho
+  if (!paused) tFixed = t;
+  const scale = $('phone').clientWidth / 1080, L = layout(), bright = luma ? isBright(luma.y, S.mode) : false;
+  const svg = $('mark'); placeSVG(svg, L, scale); svg.innerHTML = markSVG(t, S, bright);
+  Object.assign($('box').style, { left: L.box.x * scale + 'px', top: L.box.y * scale + 'px', width: L.box.w * scale + 'px', height: L.box.h * scale + 'px' });
+  const head = $('head'); if (head) head.style.left = clamp(t / tlTotal) * 100 + '%';
+  requestAnimationFrame(frame);
+}
+
+// ---------- comparação de cantos ----------
+const CORNER_NOTES = {
+  tl: ['Superior esquerdo', 'Disputa com voltar/título do player e o perfil nas redes. A animação para a esquerda sairia da tela.'],
+  tr: ['Superior direito ✔', 'Fora das áreas reservadas. A animação ancora na borda direita e cresce para dentro.'],
+  bl: ['Inferior esquerdo', 'Cai sobre a legenda e os controles, e encosta nos patrocinadores.'],
+  br: ['Inferior direito', 'Cai sobre as ações das redes e os controles, e encosta nos patrocinadores.'],
+};
+function miniFrame(st, bright, withZones) {
+  const fig = document.createElement('figure'), box = document.createElement('div'); box.className = 'mini';
+  const c = document.createElement('canvas'); c.width = 270; c.height = 480; c.getContext('2d').drawImage(sceneCv, 0, 0, 270, 480);
+  box.append(c);
+  if (withZones) box.insertAdjacentHTML('beforeend', '<div class="zone" style="top:68%;height:14%"></div><div class="zone" style="top:90%;height:10%"></div><div class="zone side" style="top:52%;height:38%"></div><div class="zone" style="top:0;height:5%"></div>');
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); box.append(svg);
+  fig.append(box); return { fig, box, svg };
+}
+function renderCorners() {
+  const grid = $('cornerGrid'); grid.innerHTML = '';
+  for (const corner of ['tl', 'tr', 'bl', 'br']) {
+    const st = { ...S, corner }, l = sampleLuma(sceneCv, st), bright = l ? isBright(l.y, S.mode) : false;
+    const { fig, box, svg } = miniFrame(st, bright, true);
+    grid.append(fig);
+    requestAnimationFrame(() => { placeSVG(svg, layout(st), box.clientWidth / 1080); svg.innerHTML = markSVG(1e9, st, bright); });
+    fig.insertAdjacentHTML('beforeend', `<figcaption><b>${CORNER_NOTES[corner][0]}</b> · ${CORNER_NOTES[corner][1]}</figcaption>`);
+  }
+}
+
+// ---------- comparação de cores (recorte do canto superior direito) ----------
+function renderColors() {
+  const grid = $('colorGrid'); const ids = Object.keys(SCENES);
+  grid.innerHTML = '<div></div>' + ids.map((id) => `<div class="tag">${SCENES[id].label}</div>`).join('');
+  const strategies = [['auto', 'Cinza adaptativo'], ['brand', 'Cores da marca (opacidade reduzida)'], ['white', 'Branco fixo']];
+  for (const [mode, label] of strategies) {
+    grid.insertAdjacentHTML('beforeend', `<div><b>${label}</b></div>`);
+    for (const id of ids) {
+      const st = { ...S, corner: 'tr', mode }, src = sceneCanvas(id), l = sampleLuma(src, st);
+      const bright = isBright(l.y, 'auto');
+      const L = layout(st), cw = 540, ch = 270, ox = 1080 - cw, oy = 0;
+      const cell = document.createElement('div'); cell.className = 'crop';
+      const c = document.createElement('canvas'); c.width = cw; c.height = ch; c.getContext('2d').drawImage(src, ox, oy, cw, ch, 0, 0, cw, ch);
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      cell.append(c, svg); grid.append(cell);
+      const pal = palette(mode === 'auto' ? 'gray' : mode, bright);
+      // a marca da marca é "e" amarelo + palavra: mede a parte de menor contraste
+      const worst = Math.min(...[pal.final.e, pal.final.text].map((col) => contrast(hex(col).map((v, i) => v * st.opacity + l.avg[i] * (1 - st.opacity)), l.avg)));
+      cell.insertAdjacentHTML('beforeend', `<span>${worst.toFixed(2)}:1 ${worst >= 3 ? '✔' : '✘'}</span>`);
+      requestAnimationFrame(() => {
+        const sc = cell.clientWidth / cw;
+        placeSVG(svg, { ...L, x: L.x - ox, y: L.y - oy }, sc);
+        svg.innerHTML = markSVG(1e9, { ...st, mode: mode === 'auto' ? 'auto' : mode }, bright, mode === 'auto' ? 'gray' : mode);
+      });
+    }
+  }
+}
+
+// ---------- modo de renderização (?render): só a marca, fundo transparente ----------
+// Usado por scripts/gerar-marca-dagua.mjs. A logo ocupa RENDER_SIZE (2x o tamanho de uso em
+// 1080x1920) e o arquivo tem RENDER_PAD px de folga em volta, para o halo não ser cortado.
+const RENDER_SIZE = { w: 634, h: 116 }, RENDER_PAD = 24;
+function setupRender() {
+  document.body.innerHTML = '';
+  document.documentElement.style.background = document.body.style.background = 'transparent';
+  Object.assign(document.body.style, { margin: '0', padding: '0' });
+  const k = RENDER_SIZE.w / VB.w, pad = RENDER_PAD / k; // folga em unidades do viewBox
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.id = 'render';
+  svg.setAttribute('width', RENDER_SIZE.w + 2 * RENDER_PAD);
+  svg.setAttribute('height', RENDER_SIZE.h + 2 * RENDER_PAD);
+  svg.setAttribute('viewBox', `${VB.x - pad} ${VB.y - pad} ${VB.w + 2 * pad} ${VB.h + 2 * pad}`);
+  svg.style.display = 'block';
+  document.body.append(svg);
+  window.renderInfo = { ...RENDER_SIZE, pad: RENDER_PAD, totalMs: phases(APPROVED).total };
+  window.renderAt = (t) => { svg.innerHTML = markSVG(t, APPROVED, false); };
+  window.renderAt(0);
+}
+
+if (RENDER) setupRender();
+else {
+  addEventListener('resize', () => { renderCorners(); renderColors(); });
+  changed();
+  requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
