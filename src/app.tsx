@@ -36,7 +36,6 @@ export function App() {
           position={isDesktop ? 'top-right' : 'bottom-center'}
           offset={TOAST_OFFSET}
           mobileOffset={TOAST_MOBILE_OFFSET}
-          richColors
           closeButton
           expand
         />

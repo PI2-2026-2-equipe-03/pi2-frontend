@@ -7,6 +7,7 @@ import { useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 
 import { getApiErrorMessage, isForbiddenError } from '@/lib/errors'
+import { externalToastLifetime, toastLifetime } from '@/lib/toast-lifetime'
 import type { Id } from '@/lib/types'
 
 // how long "Desfazer" stays available before the DELETE is really sent
@@ -145,10 +146,10 @@ export function useDeferredDelete(config: DeferredDeleteConfig) {
       return
     }
 
-    const toastId = toast(options.deletedMessage, {
+    const toastId = toast.success(options.deletedMessage, {
       // closed by us (undo, send or flush), never by sonner's own timer:
       // hover pauses that one and "Desfazer" would outlive the window
-      duration: Infinity,
+      ...externalToastLifetime(UNDO_WINDOW_MS),
       action: { label: 'Desfazer', onClick: undo },
     })
 
@@ -168,7 +169,7 @@ export function useDeferredDelete(config: DeferredDeleteConfig) {
       clearTimeout(entry.timer)
       pending.delete(key)
       restoreToLists(queryClient, removed)
-      toast('Exclusão desfeita', { duration: 2000 })
+      toast('Exclusão desfeita', toastLifetime(2000))
     }
 
     async function run() {
