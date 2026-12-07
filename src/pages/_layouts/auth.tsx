@@ -41,7 +41,7 @@ export function AuthLayout() {
             <p className="font-medium text-lg leading-snug drop-shadow-md">
               Esse lance merece repeteco.
             </p>
-            <p className="text-sm text-white/75 font-normal leading-relaxed">
+            <p className="text-sm text-white/90 font-normal leading-relaxed">
               Apertou o botão na quadra, o replay é seu.
             </p>
           </div>

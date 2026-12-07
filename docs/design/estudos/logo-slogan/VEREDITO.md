@@ -23,7 +23,7 @@ quadra, o replay é seu."_
    estudo, reprovada).
 2. Slogan em **Poppins 500**, sem Geologica (A Regra do Número de Placar: Geologica é número e
    display, não frase).
-3. A frase de apoio ("Apertou o botão…") é opcional e fica em `white/75`, 14px.
+3. A frase de apoio ("Apertou o botão…") é opcional e fica em `white/75`, 14px. **Exceção:** sobre a fotografia do `AuthLayout` (gradiente diagonal translúcido sobre `auth-bg.webp`) o contraste medido no pior pixel com `white/75` é 3,94:1; sobe-se para `white/90` (4,85:1 no mesmo fundo medido `rgb(83,105,144)`).
 4. Sobre fundo claro usa a logo `logo-horizontal.svg` do kit e o slogan em `text-muted-foreground`
    (5,07:1).
 5. Área de proteção do guia de marca: meia altura do símbolo em volta.
