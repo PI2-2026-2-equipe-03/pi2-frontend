@@ -1,0 +1,325 @@
+{
+  "usr": {
+    "role": "USR",
+    "routes": {
+      "/app": {
+        "final": "/app",
+        "outcome": "acessa",
+        "notFoundText": false
+      },
+      "/app/replays": {
+        "final": "/app/replays",
+        "outcome": "acessa",
+        "notFoundText": false
+      },
+      "/app/replays/5178feb2-3d4f-205a-239d-ac6da209e629": {
+        "final": "/app/replays/5178feb2-3d4f-205a-239d-ac6da209e629",
+        "outcome": "acessa",
+        "notFoundText": false
+      },
+      "/app/arenas": {
+        "final": "/app/arenas",
+        "outcome": "acessa",
+        "notFoundText": false
+      },
+      "/app/quadras": {
+        "final": "/app/quadras",
+        "outcome": "acessa",
+        "notFoundText": false
+      },
+      "/app/perfil": {
+        "final": "/app/perfil",
+        "outcome": "acessa",
+        "notFoundText": false
+      },
+      "/app/solicitar-gestor": {
+        "final": "/app/solicitar-gestor",
+        "outcome": "acessa",
+        "notFoundText": false
+      },
+      "/admin": {
+        "final": "/admin",
+        "outcome": "negado",
+        "notFoundText": false
+      },
+      "/admin/quadras": {
+        "final": "/admin/quadras",
+        "outcome": "negado",
+        "notFoundText": false
+      },
+      "/admin/patrocinadores": {
+        "final": "/admin/patrocinadores",
+        "outcome": "negado",
+        "notFoundText": false
+      },
+      "/admin/arenas": {
+        "final": "/admin/arenas",
+        "outcome": "negado",
+        "notFoundText": false
+      },
+      "/admin/solicitacoes": {
+        "final": "/admin/solicitacoes",
+        "outcome": "negado",
+        "notFoundText": false
+      }
+    },
+    "nav": {
+      "app": [
+        "Início",
+        "Replays",
+        "Arenas",
+        "Quadras",
+        "Solicitar gestão"
+      ],
+      "appMobile": [
+        "Quadras",
+        "Solicitar gestão",
+        "Início",
+        "Replays",
+        "Arenas",
+        "Perfil"
+      ],
+      "perfilSecoes": [
+        "Quadras",
+        "Solicitar gestão"
+      ]
+    },
+    "actions": {
+      "replayMenu": 0,
+      "deleteReplay": 0,
+      "createCourt": 0,
+      "createSponsor": 0,
+      "createArena": 0,
+      "tokenActions": 0,
+      "agentColumn": 0
+    },
+    "landing": "/app"
+  },
+  "cli": {
+    "role": "CLI",
+    "routes": {
+      "/app": {
+        "final": "/app",
+        "outcome": "acessa",
+        "notFoundText": false
+      },
+      "/app/replays": {
+        "final": "/app/replays",
+        "outcome": "acessa",
+        "notFoundText": false
+      },
+      "/app/replays/5178feb2-3d4f-205a-239d-ac6da209e629": {
+        "final": "/app/replays/5178feb2-3d4f-205a-239d-ac6da209e629",
+        "outcome": "acessa",
+        "notFoundText": false
+      },
+      "/app/arenas": {
+        "final": "/app/arenas",
+        "outcome": "acessa",
+        "notFoundText": false
+      },
+      "/app/quadras": {
+        "final": "/app/quadras",
+        "outcome": "acessa",
+        "notFoundText": false
+      },
+      "/app/perfil": {
+        "final": "/app/perfil",
+        "outcome": "acessa",
+        "notFoundText": false
+      },
+      "/app/solicitar-gestor": {
+        "final": "/app/solicitar-gestor",
+        "outcome": "negado",
+        "notFoundText": false
+      },
+      "/admin": {
+        "final": "/admin",
+        "outcome": "acessa",
+        "notFoundText": false
+      },
+      "/admin/quadras": {
+        "final": "/admin/quadras",
+        "outcome": "acessa",
+        "notFoundText": false
+      },
+      "/admin/patrocinadores": {
+        "final": "/admin/patrocinadores",
+        "outcome": "acessa",
+        "notFoundText": false
+      },
+      "/admin/arenas": {
+        "final": "/admin/arenas",
+        "outcome": "acessa",
+        "notFoundText": false
+      },
+      "/admin/solicitacoes": {
+        "final": "/admin/solicitacoes",
+        "outcome": "negado",
+        "notFoundText": false
+      }
+    },
+    "nav": {
+      "app": [
+        "Início",
+        "Replays",
+        "Arenas",
+        "Quadras",
+        "Gestão"
+      ],
+      "admin": [
+        "Dashboard",
+        "Quadras",
+        "Patrocinadores",
+        "Arenas"
+      ],
+      "appMobile": [
+        "Quadras",
+        "Gestão",
+        "Início",
+        "Replays",
+        "Arenas",
+        "Perfil"
+      ],
+      "perfilSecoes": [
+        "Quadras",
+        "Gestão"
+      ],
+      "adminMobile": [
+        "Dashboard",
+        "Quadras",
+        "Mais",
+        "App"
+      ],
+      "adminMais": [
+        "Patrocinadores",
+        "Arenas"
+      ]
+    },
+    "actions": {
+      "replayMenu": 12,
+      "deleteReplay": 1,
+      "createCourt": 0,
+      "createSponsor": 1,
+      "createArena": 1,
+      "tokenActions": 0,
+      "agentColumn": 0
+    },
+    "landing": "/app"
+  },
+  "adm": {
+    "role": "ADM",
+    "routes": {
+      "/app": {
+        "final": "/app",
+        "outcome": "acessa",
+        "notFoundText": false
+      },
+      "/app/replays": {
+        "final": "/app/replays",
+        "outcome": "acessa",
+        "notFoundText": false
+      },
+      "/app/replays/5178feb2-3d4f-205a-239d-ac6da209e629": {
+        "final": "/app/replays/5178feb2-3d4f-205a-239d-ac6da209e629",
+        "outcome": "acessa",
+        "notFoundText": false
+      },
+      "/app/arenas": {
+        "final": "/app/arenas",
+        "outcome": "acessa",
+        "notFoundText": false
+      },
+      "/app/quadras": {
+        "final": "/app/quadras",
+        "outcome": "acessa",
+        "notFoundText": false
+      },
+      "/app/perfil": {
+        "final": "/app/perfil",
+        "outcome": "acessa",
+        "notFoundText": false
+      },
+      "/app/solicitar-gestor": {
+        "final": "/app/solicitar-gestor",
+        "outcome": "negado",
+        "notFoundText": false
+      },
+      "/admin": {
+        "final": "/admin",
+        "outcome": "acessa",
+        "notFoundText": false
+      },
+      "/admin/quadras": {
+        "final": "/admin/quadras",
+        "outcome": "acessa",
+        "notFoundText": false
+      },
+      "/admin/patrocinadores": {
+        "final": "/admin/patrocinadores",
+        "outcome": "acessa",
+        "notFoundText": false
+      },
+      "/admin/arenas": {
+        "final": "/admin/arenas",
+        "outcome": "acessa",
+        "notFoundText": false
+      },
+      "/admin/solicitacoes": {
+        "final": "/admin/solicitacoes",
+        "outcome": "acessa",
+        "notFoundText": false
+      }
+    },
+    "nav": {
+      "app": [
+        "Início",
+        "Replays",
+        "Arenas",
+        "Quadras",
+        "Gestão"
+      ],
+      "admin": [
+        "Dashboard",
+        "Quadras",
+        "Patrocinadores",
+        "Arenas",
+        "Solicitações"
+      ],
+      "appMobile": [
+        "Quadras",
+        "Gestão",
+        "Início",
+        "Replays",
+        "Arenas",
+        "Perfil"
+      ],
+      "perfilSecoes": [
+        "Quadras",
+        "Gestão"
+      ],
+      "adminMobile": [
+        "Dashboard",
+        "Quadras",
+        "Mais",
+        "App"
+      ],
+      "adminMais": [
+        "Patrocinadores",
+        "Arenas",
+        "Solicitações"
+      ]
+    },
+    "actions": {
+      "replayMenu": 12,
+      "deleteReplay": 1,
+      "createCourt": 0,
+      "createSponsor": 1,
+      "createArena": 1,
+      "tokenActions": 10,
+      "agentColumn": 21
+    },
+    "landing": "/admin"
+  },
+  "throttled": []
+}
