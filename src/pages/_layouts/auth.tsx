@@ -31,7 +31,7 @@ export function AuthLayout() {
         <aside
           className="bg-tg-brand-blue-dark relative hidden flex-col justify-end gap-8 overflow-hidden bg-cover bg-center p-10 text-white md:flex md:flex-[0_0_40%]"
           style={{
-            backgroundImage: `linear-gradient(135deg, color-mix(in oklab, var(--tg-brand-blue-dark) 85%, transparent) 0%, color-mix(in oklab, var(--tg-brand-blue) 75%, transparent) 60%, color-mix(in oklab, var(--tg-brand-blue) 85%, transparent) 100%), url('${authBg}')`,
+            backgroundImage: `linear-gradient(135deg, color-mix(in oklab, var(--tg-brand-blue-dark) 85%, transparent) 0%, color-mix(in oklab, var(--tg-brand-blue-dark) 70%, transparent) 60%, color-mix(in oklab, var(--tg-brand-blue-dark) 70%, transparent) 100%), url('${authBg}')`,
           }}
         >
           {/* fill-mode-backwards: without it the text would show opaque during
