@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Estudo: toasts (F7-15)</title>
+<style>
+  @font-face{font-family:Poppins;font-weight:400;src:url(../../../../node_modules/@fontsource/poppins/files/poppins-latin-400-normal.woff2)}
+  @font-face{font-family:Poppins;font-weight:500;src:url(../../../../node_modules/@fontsource/poppins/files/poppins-latin-500-normal.woff2)}
+  @font-face{font-family:Poppins;font-weight:600;src:url(../../../../node_modules/@fontsource/poppins/files/poppins-latin-600-normal.woff2)}
+
+  /* tokens copiados de src/style.css (:root e .dark): o estudo usa só o que já existe */
+  :root{
+    --background:oklch(0.97 0.008 240);--foreground:oklch(0.24 0.03 260);
+    --popover:oklch(1 0 0);--popover-foreground:oklch(0.24 0.03 260);
+    --muted-foreground:oklch(0.52 0.02 260);--border:oklch(0.92 0.006 260);
+    --destructive:oklch(0.57 0.21 25);--success:oklch(0.53 0.15 155);
+    --warning:oklch(0.65 0.14 62);--info:oklch(0.54 0.19 250);
+    --tg-brand-blue:#103a9e;--radius:0.625rem;
+  }
+  .dark{
+    --background:oklch(0.18 0.04 265);--foreground:oklch(0.87 0.009 258);
+    --popover:oklch(0.28 0.037 260);--popover-foreground:oklch(0.87 0.009 258);
+    --muted-foreground:oklch(0.7 0.02 260);--border:oklch(0.38 0.025 260);
+    --destructive:oklch(0.66 0.21 25);--success:oklch(0.75 0.15 155);
+    --warning:oklch(0.78 0.16 68);--info:oklch(0.72 0.17 245);
+    --tg-brand-blue:#1e4bb8;
+  }
+
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Poppins,system-ui,sans-serif;background:var(--background);color:var(--foreground)}
+  main{max-width:72rem;margin:0 auto;padding:24px 16px 64px}
+  h1{font-size:1.5rem;margin:0 0 4px} h2{font-size:1.125rem;margin:40px 0 4px}
+  p.lead{color:var(--muted-foreground);margin:0 0 16px;max-width:64ch;font-size:.9375rem}
+  code{font-family:ui-monospace,monospace;font-size:.8125rem}
+  .tag{font:600 .6875rem/1 ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted-foreground)}
+  .panel{padding:20px;border-radius:12px;background:var(--background)}
+  .grid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+  .grid>.toast{width:min(356px,100%)}
+  @media (min-width:64rem){.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  table{border-collapse:collapse;font-size:.8125rem;margin-top:8px}
+  td,th{border:1px solid var(--border);padding:6px 10px;text-align:left;vertical-align:top}
+
+  /* ===== o toast proposto ===== */
+  .toast{
+    --tone:var(--info);--icon-size:2rem;--close-size:24px;
+    position:relative;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;
+    width:356px;max-width:100%;padding:14px 14px 16px 19px;
+    background:var(--popover);color:var(--popover-foreground);
+    border:0;border-radius:var(--radius);
+    box-shadow:0 0 0 1px var(--border),0 10px 24px -12px oklch(0.24 0.03 260 / .35),0 2px 6px -2px oklch(0.24 0.03 260 / .12);
+  }
+  .dark .toast{box-shadow:0 0 0 1px var(--border),0 10px 24px -12px oklch(0 0 0 / .6)}
+  .toast[data-type=success]{--tone:var(--success)}
+  .toast[data-type=error]{--tone:var(--destructive)}
+  .toast[data-type=warning]{--tone:var(--warning)}
+  .toast[data-type=info]{--tone:var(--info)}
+  .toast[data-type=loading]{--tone:var(--tg-brand-blue)}
+  .dark .toast[data-type=loading]{--tone:var(--info)}
+  /* as duas barras são cópias do card (inset:0, mesmo raio) que desenham uma
+     borda só: a lateral é a borda esquerda, a vida útil é a borda de baixo.
+     borda de caixa arredondada faz a curva do canto, e no canto inferior
+     esquerdo as duas se encontram como numa borda comum, sem desencontro */
+  .toast::before,.toast::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none}
+  .toast::before{border-left:5px solid var(--tone)}
+  /* vida útil: o clip-path corta a borda de baixo da direita para a esquerda,
+     sem desfazer a curva do canto */
+  .toast::after{border-bottom:3px solid var(--tone);animation:tg-life var(--life,4000ms) linear forwards}
+  .toast[data-type=loading]::after{display:none}
+  .icon{display:grid;place-items:center;width:var(--icon-size);height:var(--icon-size);border-radius:999px;
+    color:var(--tone);background:color-mix(in oklch,var(--tone) 14%,transparent)}
+  .icon svg{width:18px;height:18px}
+  .title{margin:0;font-weight:500;font-size:.875rem;line-height:1.35;padding-top:calc((var(--icon-size) - 1.35em) / 2)}
+  .desc{margin:2px 0 0;font-size:.8125rem;line-height:1.4;color:var(--muted-foreground)}
+  .close{border:0;background:transparent;color:var(--muted-foreground);width:var(--close-size);height:var(--close-size);
+    border-radius:6px;display:grid;place-items:center;cursor:pointer;margin:calc((var(--icon-size) - var(--close-size)) / 2) -4px 0 0;padding:0}
+  .close:hover{background:color-mix(in oklch,var(--foreground) 8%,transparent);color:var(--foreground)}
+  .action{margin-top:8px;font:500 .8125rem Poppins,system-ui;border:1px solid var(--border);background:transparent;
+    color:var(--foreground);border-radius:6px;padding:4px 10px}
+
+  @keyframes tg-life{from{clip-path:inset(0 0 0 0)}to{clip-path:inset(0 100% 0 0)}}
+
+  /* entrada: o caminho inverso da saída. entra pelo mesmo lado por onde sai,
+     passa do ponto e quica duas vezes até assentar (~650ms). usa a propriedade
+     translate/scale, não transform: o sonner já usa transform para empilhar,
+     e as duas se somam sem conflito */
+  @keyframes tg-in-right{
+    0%  {translate:120% 0;scale:.98;opacity:0}
+    25% {opacity:1}
+    40% {translate:-10px 0;scale:1}
+    60% {translate:4px 0}
+    78% {translate:-1.5px 0}
+    90% {translate:.5px 0}
+    100%{translate:0 0;scale:1;opacity:1}
+  }
+  @keyframes tg-in-up{
+    0%  {translate:0 140%;scale:.98;opacity:0}
+    25% {opacity:1}
+    40% {translate:0 -8px;scale:1}
+    60% {translate:0 3px}
+    78% {translate:0 -1.5px}
+    90% {translate:0 .5px}
+    100%{translate:0 0;scale:1;opacity:1}
+  }
+  /* saída: recua um pouco (impulso) e dispara para fora; cabe nos 200ms
+     que o sonner espera antes de desmontar o toast */
+  @keyframes tg-out-right{
+    0%  {translate:0 0;opacity:1}
+    30% {translate:-10px 0;scale:.98;opacity:1}
+    100%{translate:120% 0;scale:.98;opacity:0}
+  }
+  @keyframes tg-out-down{
+    0%  {translate:0 0;opacity:1}
+    30% {translate:0 -8px;scale:.98;opacity:1}
+    100%{translate:0 140%;scale:.98;opacity:0}
+  }
+  .enter-right{animation:tg-in-right 650ms cubic-bezier(.22,.9,.32,1) both}
+  .enter-up{animation:tg-in-up 650ms cubic-bezier(.22,.9,.32,1) both}
+  .exit-right{animation:tg-out-right 200ms cubic-bezier(.5,0,.75,0) forwards}
+  .exit-down{animation:tg-out-down 200ms cubic-bezier(.5,0,.75,0) forwards}
+
+  /* pausa: o sonner pausa o timer quando o ponteiro está sobre a pilha */
+  .stack:hover .toast::after{animation-play-state:paused}
+
+  @media (prefers-reduced-motion:reduce){
+    .enter-right,.enter-up{animation:tg-fade-in 150ms ease-out both}
+    .exit-right,.exit-down{animation:tg-fade-out 150ms ease-in forwards}
+  }
+  @keyframes tg-fade-in{from{opacity:0}to{opacity:1}}
+  @keyframes tg-fade-out{to{opacity:0}}
+
+  /* quadro a quadro: animação congelada em instantes fixos */
+  .frames{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}
+  .frame{width:170px}
+  .frame .clip{height:120px;border:1px dashed var(--border);border-radius:8px;padding:28px 8px 0;overflow:hidden}
+  .frame .toast{width:154px;padding:10px 8px 12px 14px;gap:8px;animation-play-state:paused}
+  .frame .toast{--icon-size:24px} .frame .toast .icon{width:24px;height:24px} .frame .toast .icon svg{width:14px;height:14px}
+  .frame .toast .title{font-size:.6875rem} .frame .close{display:none}
+  .frame .toast::after{animation:none}
+  .frozen::after{animation:none;clip-path:inset(0 40% 0 0)}
+  .frame figcaption{font-size:.6875rem;color:var(--muted-foreground);margin-top:4px;text-align:center}
+
+  /* demonstração viva */
+  .demo{position:relative;min-height:340px;border:1px dashed var(--border);border-radius:12px;overflow:hidden}
+  .stack{position:absolute;top:16px;right:16px;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+  .demo.mobile{width:390px;max-width:100%}
+  .demo.mobile .stack{top:auto;bottom:16px;left:16px;right:16px;align-items:stretch}
+  .demo.mobile .toast{width:auto}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+  .controls button{font:500 .8125rem Poppins,system-ui;padding:6px 12px;border-radius:8px;border:1px solid var(--border);
+    background:var(--popover);color:var(--foreground);cursor:pointer}
+  .spin{width:18px;height:18px}
+</style>
+</head>
+<body>
+<main id="top">
+  <h1>Estudo: toasts no padrão da aplicação</h1>
+  <p class="lead">Proposta da F7-15. Mesma lógica de cor por estado (verde = sucesso, amarelo = aviso, vermelho = erro, azul = informação), agora como <b>barra lateral</b> e ícone sobre fundo neutro (<code>--popover</code>), no lugar do fundo inteiro colorido do <code>richColors</code>. O carregamento mantém o <code>RepetecoLoader</code>. Tudo aqui é HTML/CSS puro com os tokens de <code>src/style.css</code>.</p>
+
+  <section id="galeria-light" class="panel">
+    <span class="tag">Tema claro</span>
+    <h2 style="margin-top:6px">1. Estados</h2>
+    <div class="grid two" data-gallery></div>
+  </section>
+
+  <section id="galeria-dark" class="panel dark" style="margin-top:16px">
+    <span class="tag">Tema escuro</span>
+    <h2 style="margin-top:6px">1. Estados</h2>
+    <div class="grid two" data-gallery></div>
+  </section>
+
+  <section id="quadros" class="panel">
+    <h2>2. Entrada e saída, quadro a quadro</h2>
+    <p class="lead">Entrada e saída fazem o mesmo caminho em sentidos opostos: no desktop o toast entra e sai pela direita; no mobile, por baixo. Entrada em 650ms: chega, passa ~10px do ponto e quica duas vezes até assentar. Saída em 200ms (o limite do <code>sonner</code> antes de desmontar): recua ~10px e dispara para fora.</p>
+    <div class="tag" style="margin:12px 0 6px">Entrada (desktop, pela direita)</div>
+    <div class="frames" data-frames="tg-in-right:650"></div>
+    <div class="tag" style="margin:16px 0 6px">Entrada (mobile, por baixo)</div>
+    <div class="frames" data-frames="tg-in-up:650"></div>
+    <div class="tag" style="margin:16px 0 6px">Saída (desktop, pela direita)</div>
+    <div class="frames" data-frames="tg-out-right:200"></div>
+    <div class="tag" style="margin:16px 0 6px">Saída (mobile, por baixo)</div>
+    <div class="frames" data-frames="tg-out-down:200"></div>
+  </section>
+
+  <section id="demo" class="panel">
+    <h2>3. Demonstração</h2>
+    <p class="lead">Passe o mouse sobre a pilha: a barra de vida útil para, e o tempo restante é preservado (comportamento nativo do <code>sonner</code>, que pausa a pilha inteira). Com <code>prefers-reduced-motion</code>, entrada e saída viram um fade de 150ms.</p>
+    <div class="controls">
+      <button data-fire="success">Sucesso</button><button data-fire="error">Erro</button>
+      <button data-fire="warning">Aviso</button><button data-fire="info">Informação</button>
+      <button data-fire="promise">Carregando → sucesso</button>
+      <button data-toggle-dark>Alternar tema</button><button data-toggle-mobile>Desktop / mobile (390px)</button>
+    </div>
+    <div class="demo" id="stage"><div class="stack" id="stack"></div></div>
+  </section>
+
+  <section class="panel">
+    <h2>4. Medidas</h2>
+    <table>
+      <tr><th>Parte</th><th>Valor</th><th>Token</th></tr>
+      <tr><td>Barra lateral</td><td><code>::before</code> do tamanho do card, só com <code>border-left</code> de 5px (curva com o <code>--radius</code>)</td><td><code>--success</code> · <code>--warning</code> · <code>--destructive</code> · <code>--info</code> · carregando: <code>--tg-brand-blue</code> (claro) / <code>--info</code> (escuro)</td></tr>
+      <tr><td>Vida útil</td><td><code>::after</code> do tamanho do card, só com <code>border-bottom</code> de 3px; encolhe por <code>clip-path</code> em <code>duration</code></td><td>mesma cor da barra lateral</td></tr>
+      <tr><td>Ícone</td><td>18px em círculo de 32px</td><td>cor do estado; fundo a 14%</td></tr>
+      <tr><td>Fechar</td><td>"X" de 12px em botão de 24×24px</td><td>mínimo WCAG 2.2 (2.5.8, AA); centrado no eixo do ícone</td></tr>
+      <tr><td>Fundo, borda, raio</td><td>—</td><td><code>--popover</code> · <code>--border</code> · <code>--radius</code></td></tr>
+      <tr><td>Mensagem / descrição</td><td>Poppins 500 14px / 400 13px</td><td><code>--popover-foreground</code> / <code>--muted-foreground</code></td></tr>
+      <tr><td>Largura</td><td>356px (padrão do sonner); mobile: largura útil</td><td>—</td></tr>
+    </table>
+  </section>
+</main>
+
+<script>
+const ICONS = {
+  success:'<circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.7 2.7L16.2 9.4"/>',
+  error:'<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
+  warning:'<path d="M10.3 4.2a2 2 0 0 1 3.4 0l7.4 12.9a2 2 0 0 1-1.7 3H4.6a2 2 0 0 1-1.7-3z"/><path d="M12 9.5v4"/><circle cx="12" cy="16.8" r=".6" fill="currentColor"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/>',
+}
+const LOADER = `<svg class="spin" viewBox="0 0 172 172" style="overflow:visible"><style>.rp-g{transform-box:view-box;transform-origin:86px 86px;animation:rp-rew 1.8s infinite}.rp-d{stroke-dasharray:630.1 640.1;animation:rp-draw 1.8s infinite}.rp-a{transform-box:view-box;transform-origin:120.4px 150.6px;animation:rp-pop 1.8s infinite}@keyframes rp-draw{0%{stroke-dashoffset:630.1;animation-timing-function:cubic-bezier(.65,0,.35,1)}40%,86%{stroke-dashoffset:0;animation-timing-function:cubic-bezier(.65,0,.35,1)}100%{stroke-dashoffset:-630.1}}@keyframes rp-pop{0%,36%{transform:scale(0);animation-timing-function:cubic-bezier(.34,1.8,.64,1)}48%,86%{transform:scale(1);animation-timing-function:cubic-bezier(.65,0,.35,1)}100%{transform:scale(0)}}@keyframes rp-rew{0%,48%{transform:rotate(0);animation-timing-function:cubic-bezier(.65,0,.35,1)}86%,100%{transform:rotate(-360deg)}}</style><g class="rp-g"><path class="rp-d" transform="translate(86 86) scale(0.836)" d="M-87.50,0 L87.50,0 A87.5,87.5 0 1 0 41.08,77.26" fill="none" stroke="currentColor" stroke-width="26"/><polygon class="rp-a" points="132.40,183.95 158.72,130.18 99.43,121.94" fill="currentColor" stroke="currentColor" stroke-width="5.85" stroke-linejoin="round"/></g></svg>`
+const CLOSE = '<button class="close" aria-label="Fechar"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'
+
+// mensagens reais do app (toast.success/error/info/promise e o desfazer)
+const SAMPLES = [
+  {type:'success', title:'Patrocinador cadastrado com sucesso'},
+  {type:'error', title:'Não foi possível excluir a quadra', desc:'A quadra tem replays vinculados.'},
+  {type:'warning', title:'Sessão expirando', desc:'Salve o que está editando.'},
+  {type:'info', title:'Código ARENA-A1B2 copiado'},
+  {type:'loading', title:'Enviando imagem…'},
+  {type:'success', title:'Quadra excluída', action:'Desfazer', life:'5000ms'},
+]
+
+function toastHtml({type,title,desc,action}){
+  const icon = type==='loading' ? LOADER
+    : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[type]}</svg>`
+  return `<span class="icon">${icon}</span><div><p class="title">${title}</p>${desc?`<p class="desc">${desc}</p>`:''}${action?`<button class="action">${action}</button>`:''}</div>${CLOSE}`
+}
+function makeToast(s){
+  const el=document.createElement('div')
+  el.className='toast'; el.dataset.type=s.type; el.setAttribute('role','status')
+  if (s.life) el.style.setProperty('--life', s.life)
+  el.innerHTML=toastHtml(s); return el
+}
+
+// galeria estática: barra de vida congelada em 60%
+document.querySelectorAll('[data-gallery]').forEach(g=>SAMPLES.forEach(s=>{
+  const t=makeToast(s); t.classList.add('frozen'); g.appendChild(t)
+}))
+
+// quadro a quadro
+document.querySelectorAll('[data-frames]').forEach(row=>{
+  const [name,total]=row.dataset.frames.split(':'); const ms=+total
+  const stops = ms===650 ? [0,90,190,250,330,420,500,650] : [0,30,60,90,120,150,180,200]
+  stops.forEach(t=>{
+    const fig=document.createElement('figure'); fig.className='frame'
+    const clip=document.createElement('div'); clip.className='clip'
+    const toast=makeToast({type:'success',title:'Patrocinador cadastrado'})
+    toast.style.animation=`${name} ${ms}ms ${name.startsWith('tg-in')?'cubic-bezier(.22,.9,.32,1)':'cubic-bezier(.5,0,.75,0)'} both`
+    toast.style.animationDelay=`-${t}ms`; toast.style.animationPlayState='paused'
+    clip.appendChild(toast); fig.appendChild(clip)
+    const cap=document.createElement('figcaption'); cap.textContent=`${t}ms`; fig.appendChild(cap)
+    row.appendChild(fig)
+  })
+})
+
+// demonstração viva
+const stack=document.getElementById('stack'), stage=document.getElementById('stage')
+let mobile=false
+function fire(s){
+  const t=makeToast(s); t.classList.add(mobile?'enter-up':'enter-right')
+  mobile ? stack.appendChild(t) : stack.prepend(t)
+  const dismiss=()=>{ t.classList.remove('enter-right','enter-up'); t.classList.add(mobile?'exit-down':'exit-right'); setTimeout(()=>t.remove(),200) }
+  t.querySelector('.close').onclick=dismiss
+  if (s.type!=='loading') t.addEventListener('animationend',e=>{ if(e.pseudoElement==='::after') dismiss() })
+  return t
+}
+document.querySelectorAll('[data-fire]').forEach(b=>b.onclick=()=>{
+  const k=b.dataset.fire
+  if (k==='promise'){
+    const t=fire({type:'loading',title:'Enviando imagem…'})
+    setTimeout(()=>{ t.dataset.type='success'; t.innerHTML=toastHtml({type:'success',title:'Imagem enviada'}); t.querySelector('.close').onclick=()=>t.remove()
+      t.addEventListener('animationend',e=>{ if(e.pseudoElement==='::after'){ t.classList.add(mobile?'exit-down':'exit-right'); setTimeout(()=>t.remove(),200) } }) },1600)
+    return
+  }
+  fire(SAMPLES.find(s=>s.type===k))
+})
+document.querySelector('[data-toggle-dark]').onclick=()=>document.getElementById('demo').classList.toggle('dark')
+document.querySelector('[data-toggle-mobile]').onclick=()=>{ mobile=!mobile; stage.classList.toggle('mobile',mobile); stack.innerHTML='' }
+</script>
+</body>
+</html>

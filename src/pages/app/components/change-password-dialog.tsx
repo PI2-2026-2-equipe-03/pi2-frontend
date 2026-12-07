@@ -32,6 +32,7 @@ import {
   type ChangePasswordInput,
   changePasswordSchema,
 } from '@/lib/schemas/change-password-schema'
+import { toastLifetime } from '@/lib/toast-lifetime'
 import { PasswordRequirements } from '@/pages/auth/components/password-requirements'
 
 const EMPTY_FORM: ChangePasswordInput = {
@@ -89,7 +90,7 @@ export function ChangePasswordDialog() {
       toast.success('Senha alterada com sucesso', {
         description:
           'Todas as sessões foram encerradas. Entre novamente com a nova senha.',
-        duration: 10000,
+        ...toastLifetime(10000),
       })
       handleOpenChange(false)
       await signOut()

@@ -397,3 +397,373 @@
     animation: reduced-spin-pulse 1.6s ease-in-out infinite;
   }
 }
+
+/* toasts (F7-15, estudo em docs/design/estudos/toast/).
+   o sonner injeta o CSS dele depois deste arquivo, então todo seletor aqui
+   precisa de especificidade maior que a dele, e não pode depender da ordem.
+   cor do estado só na barra lateral, no ícone e na barra de vida útil; o texto
+   fica em --popover-foreground */
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true'][data-dismissible] {
+  --tg-toast-tone: var(--tg-brand-blue);
+  --tg-toast-icon: 2rem;
+  --tg-toast-close: 24px;
+  --tg-toast-pad-top: 14px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 10px;
+  align-items: start;
+  padding: var(--tg-toast-pad-top) 46px 16px 19px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  /* contorno por sombra: sem border nem overflow, as barras seguem o raio */
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 10px 24px -12px oklch(0.24 0.03 260 / 0.35),
+    0 2px 6px -2px oklch(0.24 0.03 260 / 0.12);
+}
+.dark
+  [data-sonner-toaster]
+  [data-sonner-toast][data-styled='true'][data-dismissible] {
+  --tg-toast-tone: var(--info);
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 10px 24px -12px oklch(0 0 0 / 0.6);
+}
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true'][data-dismissible]:focus-visible {
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 0 0 3px var(--ring);
+}
+
+/* tom por estado; loading e sem tipo (sem data-type) ficam no azul da marca (escuro: --info) */
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true'][data-dismissible][data-type='success'] {
+  --tg-toast-tone: var(--success);
+}
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true'][data-dismissible][data-type='error'] {
+  --tg-toast-tone: var(--destructive);
+}
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true'][data-dismissible][data-type='warning'] {
+  --tg-toast-tone: var(--warning);
+}
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true'][data-dismissible][data-type='info'] {
+  --tg-toast-tone: var(--info);
+}
+
+/* as duas barras são cópias do card (inset 0 + raio herdado), cada uma com
+   uma borda: seguem a mesma curva e não se desencontram no canto. sobrescreve
+   as áreas de toque que o sonner põe nesses pseudo-elementos (swipe e gap) */
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true'][data-dismissible]::before,
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true'][data-dismissible]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  z-index: auto;
+  transform: none;
+  border-radius: inherit;
+  pointer-events: none;
+}
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true'][data-dismissible]::before {
+  border-left: 5px solid var(--tg-toast-tone);
+}
+/* vida útil: --tg-toast-life acompanha o duration (ver lib/toast-lifetime) */
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true'][data-dismissible]::after {
+  border-bottom: 3px solid var(--tg-toast-tone);
+  animation: tg-toast-life var(--tg-toast-life, 4000ms) linear forwards;
+}
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true'][data-dismissible][data-type='loading']::after {
+  display: none;
+}
+/* pausa junto com o timer do sonner: ponteiro na pilha, toque ou aba oculta.
+   o prazo externo (desfazer) não pausa, então a barra dele também não */
+[data-sonner-toaster]:is(:hover, :active, .tg-toaster-paused)
+  [data-sonner-toast][data-styled='true'][data-dismissible]:not(
+    .tg-toast-external
+  )::after {
+  animation-play-state: paused;
+}
+
+/* ícone, primeira linha do título e "X" no mesmo eixo */
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true'][data-dismissible]
+  [data-icon] {
+  width: var(--tg-toast-icon);
+  height: var(--tg-toast-icon);
+  margin: 0;
+  justify-content: center;
+  border-radius: 9999px;
+  color: var(--tg-toast-tone);
+  background: color-mix(in oklch, var(--tg-toast-tone) 14%, transparent);
+}
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true'][data-dismissible]
+  [data-icon]
+  svg {
+  margin: 0;
+}
+/* toast sem tipo: o sonner deixa o [data-icon] vazio */
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true'][data-dismissible]
+  [data-icon]:empty {
+  display: none;
+}
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true'][data-dismissible]
+  [data-content] {
+  grid-column: -2;
+  gap: 2px;
+}
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true'][data-dismissible]
+  [data-title] {
+  font-weight: 500;
+  line-height: 1.35;
+  padding-top: calc((var(--tg-toast-icon) - 1.35em) / 2);
+}
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true'][data-dismissible]
+  [data-description] {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+/* 24×24: mínimo da WCAG 2.2 (2.5.8, AA) */
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true'][data-dismissible]
+  [data-close-button] {
+  top: calc(
+    var(--tg-toast-pad-top) + (var(--tg-toast-icon) - var(--tg-toast-close)) / 2
+  );
+  right: 10px;
+  left: auto;
+  width: var(--tg-toast-close);
+  height: var(--tg-toast-close);
+  transform: none;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted-foreground);
+}
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true'][data-dismissible]
+  [data-close-button]:hover {
+  background: color-mix(in oklch, var(--foreground) 8%, transparent);
+  color: var(--foreground);
+}
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true'][data-dismissible]:not(
+    :has([data-icon]:not(:empty))
+  ) {
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true'][data-dismissible]:not(
+    :has([data-icon]:not(:empty))
+  )
+  [data-title] {
+  padding-top: 0;
+}
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true'][data-dismissible]:not(
+    :has([data-icon]:not(:empty))
+  )
+  [data-close-button] {
+  top: calc(
+    var(--tg-toast-pad-top) + (1.35 * 0.875rem - var(--tg-toast-close)) / 2
+  );
+}
+/* ação (ex.: "Desfazer") abaixo do texto, com o contorno dos botões do app */
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true'][data-dismissible]
+  [data-button] {
+  grid-column: -2;
+  justify-self: start;
+  height: 28px;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) - 4px);
+  background: transparent;
+  color: var(--popover-foreground);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true'][data-dismissible]
+  [data-button]:hover {
+  background: var(--accent);
+}
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true'][data-dismissible]
+  [data-button]:focus-visible {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
+/* entrada com quique e saída com impulso, pelo mesmo lado. anima translate e
+   scale, nunca transform, que o sonner usa para empilhar. a saída cabe nos
+   200ms que ele espera antes de desmontar */
+/* o toast novo entra sempre na frente (deslocamento 0), mas o sonner monta
+   com --offset = -gap e corrige no quadro seguinte: sem fixar o 0, ele
+   "cai" 14px enquanto entra pela lateral */
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true'][data-dismissible][data-mounted='false'] {
+  --y: translateY(0) !important;
+}
+/* neutraliza o deslize de saída do sonner: fica na posição da pilha (expand) */
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true'][data-dismissible][data-removed='true'][data-swipe-out='false'] {
+  --y: translateY(calc(var(--lift) * var(--offset))) !important;
+}
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true'][data-dismissible][data-mounted='true'][data-removed='false'][data-x-position='right'] {
+  animation: tg-toast-in-right 650ms cubic-bezier(0.22, 0.9, 0.32, 1) backwards;
+}
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true'][data-dismissible][data-mounted='true'][data-removed='false'][data-x-position='center'][data-y-position='bottom'] {
+  animation: tg-toast-in-up 650ms cubic-bezier(0.22, 0.9, 0.32, 1) backwards;
+}
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true'][data-dismissible][data-removed='true'][data-swipe-out='false'][data-x-position='right'] {
+  animation: tg-toast-out-right 200ms cubic-bezier(0.5, 0, 0.75, 0) forwards;
+}
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true'][data-dismissible][data-removed='true'][data-swipe-out='false'][data-x-position='center'][data-y-position='bottom'] {
+  animation: tg-toast-out-down 200ms cubic-bezier(0.5, 0, 0.75, 0) forwards;
+}
+
+@keyframes tg-toast-life {
+  from {
+    clip-path: inset(0 0 0 0);
+  }
+  to {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+@keyframes tg-toast-in-right {
+  0% {
+    translate: 120% 0;
+    scale: 0.98;
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  40% {
+    translate: -10px 0;
+    scale: 1;
+  }
+  60% {
+    translate: 4px 0;
+  }
+  78% {
+    translate: -1.5px 0;
+  }
+  90% {
+    translate: 0.5px 0;
+  }
+  100% {
+    translate: 0 0;
+    scale: 1;
+    opacity: 1;
+  }
+}
+@keyframes tg-toast-in-up {
+  0% {
+    translate: 0 140%;
+    scale: 0.98;
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  40% {
+    translate: 0 -8px;
+    scale: 1;
+  }
+  60% {
+    translate: 0 3px;
+  }
+  78% {
+    translate: 0 -1.5px;
+  }
+  90% {
+    translate: 0 0.5px;
+  }
+  100% {
+    translate: 0 0;
+    scale: 1;
+    opacity: 1;
+  }
+}
+@keyframes tg-toast-out-right {
+  0% {
+    translate: 0 0;
+    opacity: 1;
+  }
+  30% {
+    translate: -10px 0;
+    scale: 0.98;
+    opacity: 1;
+  }
+  100% {
+    translate: 120% 0;
+    scale: 0.98;
+    opacity: 0;
+  }
+}
+@keyframes tg-toast-out-down {
+  0% {
+    translate: 0 0;
+    opacity: 1;
+  }
+  30% {
+    translate: 0 -8px;
+    scale: 0.98;
+    opacity: 1;
+  }
+  100% {
+    translate: 0 140%;
+    scale: 0.98;
+    opacity: 0;
+  }
+}
+@keyframes tg-toast-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes tg-toast-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* o sonner zera animação com !important no reduce; entrada e saída viram
+   fade curto. a barra de vida útil continua: é informação, não enfeite */
+@media (prefers-reduced-motion: reduce) {
+  [data-sonner-toaster]
+    [data-sonner-toast][data-styled='true'][data-dismissible][data-mounted='true'][data-removed='false'] {
+    animation: tg-toast-fade-in 150ms ease-out backwards !important;
+  }
+  [data-sonner-toaster]
+    [data-sonner-toast][data-styled='true'][data-dismissible][data-removed='true'][data-swipe-out='false'] {
+    animation: tg-toast-fade-out 150ms ease-in forwards !important;
+  }
+}
