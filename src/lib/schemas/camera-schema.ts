@@ -31,12 +31,14 @@ export const CAMERA_STATUS_OPTIONS: ReadonlyArray<{
 // to the backend-specific bodies
 export const cameraSchema = z.object({
   quadraId: z.string().min(1, 'Selecione a quadra da câmera'),
-  identificador: requiredText({
-    empty: 'Informe o identificador da câmera',
-    tooShort: 'O identificador precisa ter pelo menos 2 caracteres',
-    max: 100,
-    tooLong: 'O identificador pode ter no máximo 100 caracteres',
-  }),
+  identificador: z
+  .number(
+    {
+      error: (issue) => issue.input === undefined ? "Digite um número válido" : "Esse campo é obrigatório",
+    })
+    .int("O número deve ser inteiro")
+    .min(1, "O valor deve ser maior que zero")
+    .max(16, "O valor máximo permitido é 16"),
   // required in the form (defaultValues supplies 'ativa'): a .default() here
   // would make the resolver's input/output types diverge and break useForm
   status: z.enum(['ativa', 'inativa', 'manutencao']),
@@ -46,7 +48,7 @@ export type CameraInput = z.infer<typeof cameraSchema>
 
 export const EMPTY_CAMERA_FORM: CameraInput = {
   quadraId: '',
-  identificador: '',
+  identificador: 1,
   status: 'ativa',
 }
 

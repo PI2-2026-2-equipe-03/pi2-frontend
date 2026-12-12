@@ -166,7 +166,7 @@ function CameraForm({
                 <Input
                   autoComplete="off"
                   disabled={isPending}
-                  placeholder="Ex.: CAM-01"
+                  placeholder="Ex.: 1"
                   {...field}
                 />
               </FormControl>
