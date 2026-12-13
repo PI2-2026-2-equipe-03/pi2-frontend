@@ -153,6 +153,7 @@ function CourtRecentReplays({ courtId }: { courtId: Quadra['id'] }) {
             <div className="relative h-24 w-full overflow-hidden rounded-md sm:h-[6.25rem]">
               <ReplayThumb
                 src={resolveMediaUrl(replay.arquivoUrl)}
+                poster={resolveMediaUrl(replay.thumbnailUrl)}
                 className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
               />
               <span className="bg-background/90 text-foreground absolute right-1.5 bottom-1.5 rounded-md px-1.5 py-0.5 text-[10px] tabular-nums backdrop-blur">

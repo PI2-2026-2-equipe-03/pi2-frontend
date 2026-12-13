@@ -4,12 +4,18 @@ import { Ilustracao } from '@/components/ilustracao'
 
 type ReplayPlayerProps = {
   src: string
+  poster?: string
   label: string
   className?: string
 }
 
 // controls nativos de propósito: o browser já entrega fullscreen, PiP e atalhos
-export function ReplayPlayer({ src, label, className }: ReplayPlayerProps) {
+export function ReplayPlayer({
+  src,
+  poster,
+  label,
+  className,
+}: ReplayPlayerProps) {
   const [failed, setFailed] = useState(false)
 
   if (!src || failed) {
@@ -24,6 +30,7 @@ export function ReplayPlayer({ src, label, className }: ReplayPlayerProps) {
   return (
     <video
       src={src}
+      poster={poster || undefined}
       title={label}
       controls
       playsInline

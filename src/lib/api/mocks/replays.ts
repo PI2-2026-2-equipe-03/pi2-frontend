@@ -38,6 +38,7 @@ function toReplayDto(view: (typeof REPLAY_VIEWS)[number]): ReplayDto {
     id: view.id,
     courtId: view.court.id,
     downloadUrl: view.arquivoUrl,
+    thumbnailUrl: view.thumbnailUrl || null,
     recordingDate: date,
     recordingTime: time,
     createdAt: view.recordedAt,
@@ -133,6 +134,7 @@ export async function getReplay(
       recordedAt: view.recordedAt,
       duration: view.duration,
       videoUrl: view.arquivoUrl,
+      thumbnailUrl: view.thumbnailUrl || null,
       expiresAt: view.expiresAt,
     },
   }

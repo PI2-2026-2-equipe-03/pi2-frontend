@@ -319,6 +319,7 @@ export function toReplayView(replay: Replay): ReplayView | undefined {
     expiresAt: replay.expiraEm,
     status: replay.status,
     arquivoUrl: replay.arquivoUrl,
+    thumbnailUrl: '',
     sponsor: sponsor
       ? { id: sponsor.id, nome: sponsor.nome, fotoUrl: sponsor.fotoUrl }
       : undefined,

@@ -91,6 +91,7 @@ export function ReplayCard({ replay }: ReplayCardProps) {
       <div className="relative aspect-video overflow-hidden">
         <ReplayThumb
           src={watchUrl}
+          poster={resolveMediaUrl(replay.thumbnailUrl)}
           className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />

@@ -93,8 +93,8 @@ export const REPLAY_DURATION_SECONDS = 30 as const
 export type ReplayView = {
   id: Id
   court: { id: Id; nome: string }
-  // sem fotoUrl: a capa de um replay é um frame do próprio vídeo (arquivoUrl),
-  // não a foto da arena.
+  // sem fotoUrl: a capa de um replay é a miniatura (thumbnailUrl) ou, na falta
+  // dela, um frame do vídeo, nunca a foto da arena.
   // no id: GET /replays never returns the arena id (B-16) and no screen needs
   // it. keeping the field invited filling it with the court id by mistake.
   arena: { nome: string }
@@ -106,6 +106,8 @@ export type ReplayView = {
   expiresAt: string | null
   status: ReplayStatus
   arquivoUrl: string
+  // '' quando não há miniatura
+  thumbnailUrl: string
   sponsor?: { id: Id; nome: string; fotoUrl: string }
 }
 
@@ -119,6 +121,7 @@ export type ReplayDetailView = {
   duration: number
   expiresAt: string | null
   arquivoUrl: string
+  thumbnailUrl: string
 }
 
 export type RecordingLog = {

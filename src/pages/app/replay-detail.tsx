@@ -164,6 +164,7 @@ export function ReplayDetail() {
           <div className="relative aspect-video min-h-0 overflow-hidden bg-black lg:aspect-auto">
             <ReplayPlayer
               src={resolveMediaUrl(view.arquivoUrl)}
+              poster={resolveMediaUrl(view.thumbnailUrl)}
               label={`Replay de ${view.court.nome}`}
               className="size-full object-contain"
             />
