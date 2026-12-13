@@ -98,7 +98,11 @@ export function SignUp() {
     // of sending the user to retype what they just typed
     // signup não tem checkbox "Lembrar de mim" → assume que o usuário quer sessão persistente
     try {
-      await performSignIn({ email: data.email, password: data.password, rememberMe: true })
+      await performSignIn({
+        email: data.email,
+        password: data.password,
+        rememberMe: true,
+      })
       const requestedPath = getRequestedPath(location.state)
 
       navigate(requestedPath ?? (await homePathAfterSignIn()), {
@@ -124,9 +128,7 @@ export function SignUp() {
   return (
     <AuthCard className="max-w-xl">
       <div className="mb-6 space-y-1">
-        <h1 className="text-tg-brand-text text-2xl font-bold">
-          Criar conta
-        </h1>
+        <h1 className="text-tg-brand-text text-2xl font-bold">Criar conta</h1>
         <p className="text-muted-foreground text-sm">
           Cadastre-se para baixar os replays da arena.
         </p>

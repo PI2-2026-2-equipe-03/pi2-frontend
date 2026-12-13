@@ -64,7 +64,9 @@ export function InspectorPanel({
     if (open && !wasOpen.current) {
       const active = document.activeElement
       opener.current =
-        active instanceof HTMLElement && active !== document.body ? active : null
+        active instanceof HTMLElement && active !== document.body
+          ? active
+          : null
     }
     wasOpen.current = open
   }, [open])

@@ -1,7 +1,10 @@
 import { z } from 'zod'
 
 import { env } from '@/env'
-import type { CreatePatrocinadorBody, UpdatePatrocinadorBody } from '@/lib/api/patrocinadores'
+import type {
+  CreatePatrocinadorBody,
+  UpdatePatrocinadorBody,
+} from '@/lib/api/patrocinadores'
 
 // limits mirror the backend (sponsors controller), so what passes here never
 // comes back as 400
@@ -51,32 +54,35 @@ export const patrocinadorCreateSchema = z.object({
   }),
   imageUrl: z
     .string()
-    .max(
-      500,
-      `O endereço da imagem pode ter no máximo 500 caracteres`,
-    )
+    .max(500, `O endereço da imagem pode ter no máximo 500 caracteres`)
     .refine(
       isValidSponsorPhotoUrl,
       'Envie a foto de novo: o endereço da imagem não é válido',
     ),
-  duration: z
-    .coerce.number()
+  duration: z.coerce
+    .number()
     .int()
     .positive('A duração deve ser positiva')
-    .max(PATROCINADOR_DURATION_MAX, `A duração pode ter no máximo ${PATROCINADOR_DURATION_MAX} segundos`),
-  value: z
-    .coerce.number()
+    .max(
+      PATROCINADOR_DURATION_MAX,
+      `A duração pode ter no máximo ${PATROCINADOR_DURATION_MAX} segundos`,
+    ),
+  value: z.coerce
+    .number()
     .nonnegative('O valor não pode ser negativo')
     .multipleOf(0.01, 'Use no máximo 2 casas decimais')
-    .max(PATROCINADOR_VALUE_MAX, `O valor pode ter no máximo ${PATROCINADOR_VALUE_MAX}`),
+    .max(
+      PATROCINADOR_VALUE_MAX,
+      `O valor pode ter no máximo ${PATROCINADOR_VALUE_MAX}`,
+    ),
   courtIds: z
     .array(z.string().uuid())
     .min(1, 'Selecione ao menos uma quadra')
-    .max(PATROCINADOR_COURTS_MAX, `No máximo ${PATROCINADOR_COURTS_MAX} quadras`)
-    .refine(
-      (arr) => new Set(arr).size === arr.length,
-      'Não repita quadras',
-    ),
+    .max(
+      PATROCINADOR_COURTS_MAX,
+      `No máximo ${PATROCINADOR_COURTS_MAX} quadras`,
+    )
+    .refine((arr) => new Set(arr).size === arr.length, 'Não repita quadras'),
 })
 
 // EDIT schema (PATCH): all fields optional, backend accepts partial
@@ -89,35 +95,38 @@ export const patrocinadorEditSchema = z.object({
   }).optional(),
   imageUrl: z
     .string()
-    .max(
-      500,
-      `O endereço da imagem pode ter no máximo 500 caracteres`,
-    )
+    .max(500, `O endereço da imagem pode ter no máximo 500 caracteres`)
     .refine(
       isValidSponsorPhotoUrl,
       'Envie a foto de novo: o endereço da imagem não é válido',
     )
     .nullable()
     .optional(),
-  duration: z
-    .coerce.number()
+  duration: z.coerce
+    .number()
     .int()
     .positive('A duração deve ser positiva')
-    .max(PATROCINADOR_DURATION_MAX, `A duração pode ter no máximo ${PATROCINADOR_DURATION_MAX} segundos`)
+    .max(
+      PATROCINADOR_DURATION_MAX,
+      `A duração pode ter no máximo ${PATROCINADOR_DURATION_MAX} segundos`,
+    )
     .optional(),
-  value: z
-    .coerce.number()
+  value: z.coerce
+    .number()
     .nonnegative('O valor não pode ser negativo')
     .multipleOf(0.01, 'Use no máximo 2 casas decimais')
-    .max(PATROCINADOR_VALUE_MAX, `O valor pode ter no máximo ${PATROCINADOR_VALUE_MAX}`)
+    .max(
+      PATROCINADOR_VALUE_MAX,
+      `O valor pode ter no máximo ${PATROCINADOR_VALUE_MAX}`,
+    )
     .optional(),
   courtIds: z
     .array(z.string().uuid())
-    .max(PATROCINADOR_COURTS_MAX, `No máximo ${PATROCINADOR_COURTS_MAX} quadras`)
-    .refine(
-      (arr) => new Set(arr).size === arr.length,
-      'Não repita quadras',
+    .max(
+      PATROCINADOR_COURTS_MAX,
+      `No máximo ${PATROCINADOR_COURTS_MAX} quadras`,
     )
+    .refine((arr) => new Set(arr).size === arr.length, 'Não repita quadras')
     .optional(),
 })
 
@@ -154,10 +163,15 @@ export function toUpdatePatrocinadorBody(
   initial: PatrocinadorCreateInput,
 ): UpdatePatrocinadorBody {
   const body: UpdatePatrocinadorBody = {}
-  if (input.name !== undefined && input.name !== initial.name) body.name = input.name
-  if (input.imageUrl !== undefined && input.imageUrl !== initial.imageUrl) body.imageUrl = input.imageUrl
-  if (input.duration !== undefined && input.duration !== initial.duration) body.duration = input.duration
-  if (input.value !== undefined && input.value !== initial.value) body.value = input.value
-  if (input.courtIds !== undefined && input.courtIds !== initial.courtIds) body.courtIds = input.courtIds
+  if (input.name !== undefined && input.name !== initial.name)
+    body.name = input.name
+  if (input.imageUrl !== undefined && input.imageUrl !== initial.imageUrl)
+    body.imageUrl = input.imageUrl
+  if (input.duration !== undefined && input.duration !== initial.duration)
+    body.duration = input.duration
+  if (input.value !== undefined && input.value !== initial.value)
+    body.value = input.value
+  if (input.courtIds !== undefined && input.courtIds !== initial.courtIds)
+    body.courtIds = input.courtIds
   return body
 }

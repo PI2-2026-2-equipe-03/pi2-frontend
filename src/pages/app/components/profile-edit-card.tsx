@@ -175,7 +175,9 @@ export function ProfileEditCard({
         })
       }
     } catch (error) {
-      setFormError(getApiErrorMessage(error, 'Não foi possível salvar o perfil.'))
+      setFormError(
+        getApiErrorMessage(error, 'Não foi possível salvar o perfil.'),
+      )
     }
   }
 

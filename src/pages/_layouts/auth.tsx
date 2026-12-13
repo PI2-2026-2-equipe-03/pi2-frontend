@@ -38,10 +38,10 @@ export function AuthLayout() {
               the 200ms delay, then blink out to animate in */}
           <div className="animate-in fade-in-0 fill-mode-backwards motion-safe:slide-in-from-left-4 max-w-md space-y-3 delay-200 duration-[var(--motion-duration-slow)] ease-[var(--motion-ease-out)]">
             <Logo className="text-4xl" aria-hidden />
-            <p className="font-medium text-lg leading-snug drop-shadow-md">
+            <p className="text-lg leading-snug font-medium drop-shadow-md">
               Esse lance merece repeteco.
             </p>
-            <p className="text-sm text-white/90 font-normal leading-relaxed">
+            <p className="text-sm leading-relaxed font-normal text-white/90">
               Apertou o botão na quadra, o replay é seu.
             </p>
           </div>

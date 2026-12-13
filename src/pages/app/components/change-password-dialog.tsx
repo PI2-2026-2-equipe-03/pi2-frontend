@@ -203,11 +203,7 @@ export function ChangePasswordDialog() {
                   Cancelar
                 </Button>
               </DialogClose>
-              <Button
-                type="submit"
-                variant="brand"
-                loading={isSubmitting}
-              >
+              <Button type="submit" variant="brand" loading={isSubmitting}>
                 Alterar senha
               </Button>
             </DialogFooter>

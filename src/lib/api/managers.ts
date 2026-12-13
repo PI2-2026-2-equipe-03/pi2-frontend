@@ -1,7 +1,11 @@
 import { env } from '@/env'
 import * as mocks from '@/lib/api/mocks/managers'
 import { customInstance } from '@/lib/api/mutator/axios-instance'
-import { compactParams, type PageParams, type PaginatedResponse } from '@/lib/api/pagination'
+import {
+  compactParams,
+  type PageParams,
+  type PaginatedResponse,
+} from '@/lib/api/pagination'
 
 export type ManagerDto = {
   id: string

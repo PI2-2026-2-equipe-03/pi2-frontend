@@ -14,8 +14,6 @@ export const replayDeleteSchema = z.object({
 
 export type ReplayDeleteInput = z.infer<typeof replayDeleteSchema>
 
-export function toDeleteReplayBody(
-  input: ReplayDeleteInput,
-): DeleteReplayBody {
+export function toDeleteReplayBody(input: ReplayDeleteInput): DeleteReplayBody {
   return { reason: input.reason }
 }

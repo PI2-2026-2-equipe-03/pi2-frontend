@@ -44,11 +44,14 @@ export function SponsorLogo({ nome, fotoUrl, className }: SponsorLogoProps) {
   return (
     <span
       className={cn(
-        'bg-tg-brand-yellow/20 text-tg-brand-text dark:text-foreground inline-flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-semibold relative',
+        'bg-tg-brand-yellow/20 text-tg-brand-text dark:text-foreground relative inline-flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-semibold',
         className,
       )}
     >
-      <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
+      <span
+        aria-hidden="true"
+        className="absolute inset-0 flex items-center justify-center"
+      >
         {initials(nome)}
       </span>
       <img

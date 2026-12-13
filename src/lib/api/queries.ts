@@ -35,10 +35,7 @@ import {
   reviewManagerRequest,
   type ReviewManagerRequestBody,
 } from '@/lib/api/manager-requests'
-import {
-  listManagers,
-  type ListManagersParams,
-} from '@/lib/api/managers'
+import { listManagers, type ListManagersParams } from '@/lib/api/managers'
 import {
   toArena,
   toArenaAgentStatus,
@@ -116,22 +113,27 @@ export const queryKeys = {
   replays: ['replays'] as const,
   replayList: (params: ListReplaysParams) =>
     ['replays', 'list', params] as const,
-  replaysByCourt: (courtId: string | undefined, params: Omit<ListReplaysParams, 'courtId'>) =>
-    ['replays', 'by-court', courtId, params] as const,
+  replaysByCourt: (
+    courtId: string | undefined,
+    params: Omit<ListReplaysParams, 'courtId'>,
+  ) => ['replays', 'by-court', courtId, params] as const,
   replaysInfinite: (params: ReplayFilters) =>
     ['replays', 'infinite', params] as const,
   replayFeatured: ['replays', 'featured'] as const,
   replay: (id: string | undefined) => ['replays', 'detail', id] as const,
   recordingLogs: ['recording-logs'] as const,
-  recordingLogsByCourt: (courtId: string | undefined, params: ListRecordingLogsParams) =>
-    ['recording-logs', 'by-court', courtId, params] as const,
+  recordingLogsByCourt: (
+    courtId: string | undefined,
+    params: ListRecordingLogsParams,
+  ) => ['recording-logs', 'by-court', courtId, params] as const,
   adminMetrics: ['metrics', 'admin'] as const,
   managerMetrics: ['metrics', 'manager'] as const,
   managerRequests: ['manager-requests'] as const,
   managerRequestList: (params: ListManagerRequestsParams) =>
     ['manager-requests', 'list', params] as const,
   managers: ['managers'] as const,
-  managerList: (params: ListManagersParams) => ['managers', 'list', params] as const,
+  managerList: (params: ListManagersParams) =>
+    ['managers', 'list', params] as const,
 }
 
 export function useCurrentUser(enabled = true) {
@@ -578,7 +580,10 @@ export function useReplaysByCourt(
 }
 
 // sponsors filtered by court (for the admin court detail / management screens)
-export function usePatrocinadoresByCourt(courtId: string | undefined, enabled = true) {
+export function usePatrocinadoresByCourt(
+  courtId: string | undefined,
+  enabled = true,
+) {
   return useQuery({
     // shares the full-collection cache entry with usePatrocinadores: the fetch is
     // the same request, and select() runs per observer. keying by court instead

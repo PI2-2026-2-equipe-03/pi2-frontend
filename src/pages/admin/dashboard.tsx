@@ -3,7 +3,10 @@ import { useLocation } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { EditorialPageHeader } from '@/components/editorial-page-header'
-import { ADMIN_NAV_ITEMS,sectionNumberFor } from '@/components/navigation/nav-items'
+import {
+  ADMIN_NAV_ITEMS,
+  sectionNumberFor,
+} from '@/components/navigation/nav-items'
 import { QueryErrorState } from '@/components/query-error-state'
 import { Button } from '@/components/ui/button'
 import type { AdminMetricsDto, ManagerMetricsDto } from '@/lib/api/metrics'

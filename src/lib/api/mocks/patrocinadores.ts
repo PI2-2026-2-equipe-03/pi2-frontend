@@ -1,4 +1,8 @@
-import type { CreatePatrocinadorBody, PatrocinadorDto, UpdatePatrocinadorBody } from '@/lib/api/patrocinadores'
+import type {
+  CreatePatrocinadorBody,
+  PatrocinadorDto,
+  UpdatePatrocinadorBody,
+} from '@/lib/api/patrocinadores'
 import { UserFacingError } from '@/lib/errors'
 import { PATROCINADORES, QUADRA_PATROCINADORES } from '@/lib/mocks'
 
@@ -29,7 +33,9 @@ export async function listPatrocinadores(): Promise<{
   return { data: rows.map((p) => ({ ...p, courtIds: [...p.courtIds] })) }
 }
 
-export async function createPatrocinador(body: CreatePatrocinadorBody): Promise<{
+export async function createPatrocinador(
+  body: CreatePatrocinadorBody,
+): Promise<{
   data: PatrocinadorDto
 }> {
   await delay()

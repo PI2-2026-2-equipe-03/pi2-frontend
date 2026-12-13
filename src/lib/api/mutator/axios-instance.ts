@@ -1,4 +1,8 @@
-import type { AxiosError, AxiosRequestConfig, InternalAxiosRequestConfig } from 'axios'
+import type {
+  AxiosError,
+  AxiosRequestConfig,
+  InternalAxiosRequestConfig,
+} from 'axios'
 import Axios from 'axios'
 
 import { showForbidden } from '@/lib/auth/forbidden-signal'

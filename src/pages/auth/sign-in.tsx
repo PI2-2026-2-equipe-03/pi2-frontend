@@ -92,9 +92,7 @@ export function SignIn() {
   return (
     <AuthCard>
       <div className="mb-6 space-y-1">
-        <h1 className="text-tg-brand-text text-2xl font-bold">
-          Entrar
-        </h1>
+        <h1 className="text-tg-brand-text text-2xl font-bold">Entrar</h1>
         <p className="text-muted-foreground text-sm">
           Acesse sua conta e baixe os replays da arena.
         </p>
@@ -108,8 +106,8 @@ export function SignIn() {
           {showNotRemembered
             ? SESSION_NOT_REMEMBERED_MESSAGE
             : sessionLoggedOut
-            ? SESSION_LOGGED_OUT_MESSAGE
-            : SESSION_EXPIRED_MESSAGE}
+              ? SESSION_LOGGED_OUT_MESSAGE
+              : SESSION_EXPIRED_MESSAGE}
         </p>
       ) : null}
 

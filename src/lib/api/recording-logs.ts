@@ -1,7 +1,11 @@
 import { env } from '@/env'
 import * as mocks from '@/lib/api/mocks/recording-logs'
 import { customInstance } from '@/lib/api/mutator/axios-instance'
-import { compactParams, type PageParams, type PaginatedResponse } from '@/lib/api/pagination'
+import {
+  compactParams,
+  type PageParams,
+  type PaginatedResponse,
+} from '@/lib/api/pagination'
 
 export type RecordingLogDto = {
   id: string
@@ -19,7 +23,10 @@ export type ListRecordingLogsParams = PageParams & {
 
 export type ListRecordingLogsResponse = PaginatedResponse<RecordingLogDto>
 
-export function listRecordingLogs(courtId: string, params: ListRecordingLogsParams) {
+export function listRecordingLogs(
+  courtId: string,
+  params: ListRecordingLogsParams,
+) {
   if (env.VITE_USE_MOCKS) return mocks.listRecordingLogs(courtId, params)
   return customInstance<ListRecordingLogsResponse>({
     url: `/courts/${courtId}/recording-logs`,

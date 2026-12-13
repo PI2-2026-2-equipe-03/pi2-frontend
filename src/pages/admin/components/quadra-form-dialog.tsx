@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 
 import { ImageUpload } from '@/components/image-upload'
-import { ArenaPhoto } from './arena-photo'
+import { SelectOptionMedia } from '@/components/select-option-media'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -39,7 +39,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
-import { SelectOptionMedia } from '@/components/select-option-media'
 import {
   useAllMyArenas,
   useCreateQuadra,
@@ -57,6 +56,8 @@ import {
 import type { Arena, Quadra } from '@/lib/types'
 import { DESKTOP_QUERY, useMediaQuery } from '@/lib/use-media-query'
 import { cn } from '@/lib/utils'
+
+import { ArenaPhoto } from './arena-photo'
 
 type QuadraFormDialogProps = {
   quadra: Quadra | null

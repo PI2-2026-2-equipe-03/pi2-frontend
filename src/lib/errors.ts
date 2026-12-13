@@ -28,7 +28,8 @@ export class UserFacingError extends Error {
 
 export const FORBIDDEN_MESSAGE =
   'Você não possui permissão para acessar este recurso'
-export const SESSION_EXPIRED_MESSAGE = 'Sua sessão expirou. Entre novamente para continuar.'
+export const SESSION_EXPIRED_MESSAGE =
+  'Sua sessão expirou. Entre novamente para continuar.'
 export const SESSION_LOGGED_OUT_MESSAGE =
   'Você saiu da sua conta. Entre para acessar seus replays.'
 export const SESSION_NOT_REMEMBERED_MESSAGE =

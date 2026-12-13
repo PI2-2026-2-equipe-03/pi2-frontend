@@ -81,7 +81,10 @@ export function AvatarCropDialog({
     const img = new Image()
     img.onload = () => {
       imageRef.current = img
-      imageBoxRef.current = { width: img.naturalWidth, height: img.naturalHeight }
+      imageBoxRef.current = {
+        width: img.naturalWidth,
+        height: img.naturalHeight,
+      }
     }
     img.src = url
   }, [imageFile])
@@ -162,21 +165,27 @@ export function AvatarCropDialog({
     [panBy, zoom, zoomTo],
   )
 
-  const handlePointerDown = useCallback((event: React.PointerEvent) => {
-    if (event.button !== 0) return
-    pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
-    if (pointersRef.current.size === 2) {
-      const [a, b] = [...pointersRef.current.values()]
-      pinchRef.current = {
-        distance: Math.hypot(a.x - b.x, a.y - b.y),
-        zoom,
+  const handlePointerDown = useCallback(
+    (event: React.PointerEvent) => {
+      if (event.button !== 0) return
+      pointersRef.current.set(event.pointerId, {
+        x: event.clientX,
+        y: event.clientY,
+      })
+      if (pointersRef.current.size === 2) {
+        const [a, b] = [...pointersRef.current.values()]
+        pinchRef.current = {
+          distance: Math.hypot(a.x - b.x, a.y - b.y),
+          zoom,
+        }
+        pinchMovedRef.current = false
+      } else {
+        setIsDragging(true)
       }
-      pinchMovedRef.current = false
-    } else {
-      setIsDragging(true)
-    }
-    event.currentTarget.setPointerCapture(event.pointerId)
-  }, [zoom])
+      event.currentTarget.setPointerCapture(event.pointerId)
+    },
+    [zoom],
+  )
 
   const handlePointerMove = useCallback(
     (event: React.PointerEvent) => {
@@ -250,12 +259,26 @@ export function AvatarCropDialog({
 
     canvas.width = OUTPUT_SIZE
     canvas.height = OUTPUT_SIZE
-    ctx.drawImage(img, cropX, cropY, cropSize, cropSize, 0, 0, OUTPUT_SIZE, OUTPUT_SIZE)
+    ctx.drawImage(
+      img,
+      cropX,
+      cropY,
+      cropSize,
+      cropSize,
+      0,
+      0,
+      OUTPUT_SIZE,
+      OUTPUT_SIZE,
+    )
 
-    canvas.toBlob((blob) => {
-      if (!blob) return
-      onCrop(new File([blob], 'avatar.webp', { type: 'image/webp' }))
-    }, 'image/webp', 0.9)
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) return
+        onCrop(new File([blob], 'avatar.webp', { type: 'image/webp' }))
+      },
+      'image/webp',
+      0.9,
+    )
   }, [offset, zoom, onCrop])
 
   if (!imageFile || !imageUrl) return null
@@ -288,7 +311,7 @@ export function AvatarCropDialog({
             src={imageUrl}
             alt=""
             draggable={false}
-            className="absolute inset-0 h-full w-full select-none object-cover"
+            className="absolute inset-0 h-full w-full object-cover select-none"
             style={{
               transform: `translate(${offset.x}px, ${offset.y}px) scale(${zoom})`,
               transformOrigin: 'center',
@@ -312,8 +335,9 @@ export function AvatarCropDialog({
           id="crop-instructions"
           className="text-muted-foreground text-center text-xs"
         >
-          Arraste para mover. Setas movem, <kbd className="rounded bg-muted px-1">+</kbd>{' '}
-          e <kbd className="rounded bg-muted px-1">-</kbd> aproximam.
+          Arraste para mover. Setas movem,{' '}
+          <kbd className="bg-muted rounded px-1">+</kbd> e{' '}
+          <kbd className="bg-muted rounded px-1">-</kbd> aproximam.
         </p>
 
         <div className="flex items-center justify-center gap-2">

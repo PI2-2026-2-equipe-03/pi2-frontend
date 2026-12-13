@@ -38,8 +38,8 @@ import {
 } from '@/components/ui/popover'
 import { useCreateCamera, useUpdateCamera } from '@/lib/api/queries'
 import { hideForbidden } from '@/lib/auth/forbidden-signal'
-import { getApiErrorMessage, isForbiddenError } from '@/lib/errors'
 import { cameraStatusMeta } from '@/lib/camera-status'
+import { getApiErrorMessage, isForbiddenError } from '@/lib/errors'
 import {
   CAMERA_STATUS_OPTIONS,
   type CameraInput,
@@ -249,11 +249,14 @@ function CameraStatusSelect({
             )}
           >
             <span className="truncate">
-              {selected
-                ? (
-                  <CameraStatusLabel status={selected.value} className="text-sm" />
-                )
-                : 'Selecione o status'}
+              {selected ? (
+                <CameraStatusLabel
+                  status={selected.value}
+                  className="text-sm"
+                />
+              ) : (
+                'Selecione o status'
+              )}
             </span>
             <ChevronsUpDown
               className="size-4 shrink-0 opacity-50"

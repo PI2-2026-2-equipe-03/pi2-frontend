@@ -1,5 +1,9 @@
 import { paginateInMemory } from '@/lib/api/pagination'
-import type { ListRecordingLogsParams, ListRecordingLogsResponse, RecordingLogDto } from '@/lib/api/recording-logs'
+import type {
+  ListRecordingLogsParams,
+  ListRecordingLogsResponse,
+  RecordingLogDto,
+} from '@/lib/api/recording-logs'
 import { getMockSession } from '@/lib/auth/session'
 import { UserFacingError } from '@/lib/errors'
 
@@ -48,11 +52,17 @@ const RECORDING_LOGS: RecordingLogDto[] = [
   },
 ]
 
-export async function listRecordingLogs(_courtId: string, params: ListRecordingLogsParams): Promise<ListRecordingLogsResponse> {
+export async function listRecordingLogs(
+  _courtId: string,
+  params: ListRecordingLogsParams,
+): Promise<ListRecordingLogsResponse> {
   await delay()
   const session = getMockSession()
   if (!session) throw new UserFacingError('Não autenticado')
-  if (session.role === 'USR') throw new UserFacingError('Seu perfil não tem permissão para acessar este recurso')
+  if (session.role === 'USR')
+    throw new UserFacingError(
+      'Seu perfil não tem permissão para acessar este recurso',
+    )
 
   // simplified: mock mode does not model arena ownership, ADM and CLI see all
 

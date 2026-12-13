@@ -79,7 +79,12 @@ export const ADMIN_NAV_ITEMS: readonly NavItem[] = [
   // waits on B6-30 (pi2-backend#81) for a managers list
   { label: 'Arenas', to: '/admin/arenas', icon: MapPin },
   // ADM-only: manager request moderation (F6-10)
-  { label: 'Solicitações', to: '/admin/solicitacoes', icon: Briefcase, roles: ['ADM'] },
+  {
+    label: 'Solicitações',
+    to: '/admin/solicitacoes',
+    icon: Briefcase,
+    roles: ['ADM'],
+  },
 ]
 
 // the overflow tab owns no route: it is a container. a distinct, unreachable

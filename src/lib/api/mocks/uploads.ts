@@ -62,10 +62,7 @@ export async function uploadImage(
 
   // simulate 503: storage unavailable
   if (isErrorTriggerFile(file, 503)) {
-    throw createMockAxiosError(
-      503,
-      'Armazenamento de imagens não configurado.',
-    )
+    throw createMockAxiosError(503, 'Armazenamento de imagens não configurado.')
   }
 
   // safety net for direct api calls; the component's validateFile answers first

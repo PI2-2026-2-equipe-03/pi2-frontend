@@ -1,4 +1,8 @@
-import type { ListManagersParams, ListManagersResponse, ManagerDto } from '@/lib/api/managers'
+import type {
+  ListManagersParams,
+  ListManagersResponse,
+  ManagerDto,
+} from '@/lib/api/managers'
 import { paginateInMemory } from '@/lib/api/pagination'
 import { getMockSession } from '@/lib/auth/session'
 import { UserFacingError } from '@/lib/errors'
@@ -16,17 +20,23 @@ const MANAGERS: ManagerDto[] = [
   { id: '103', name: 'Gestor Três', email: 'g3@tagravado.test' },
 ]
 
-export async function listManagers(params: ListManagersParams): Promise<ListManagersResponse> {
+export async function listManagers(
+  params: ListManagersParams,
+): Promise<ListManagersResponse> {
   await delay()
   const session = getMockSession()
   if (!session) throw new UserFacingError('Não autenticado')
-  if (session.role !== 'ADM') throw new UserFacingError('Apenas administradores podem listar gestores')
+  if (session.role !== 'ADM')
+    throw new UserFacingError('Apenas administradores podem listar gestores')
   const { page, limit } = params
 
   let rows = [...MANAGERS]
   if (params.q?.trim()) {
     const q = params.q.trim().toLowerCase()
-    rows = rows.filter((m) => m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q))
+    rows = rows.filter(
+      (m) =>
+        m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q),
+    )
   }
   return paginateInMemory(rows, { page, limit })
 }
