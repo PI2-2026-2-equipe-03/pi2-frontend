@@ -56,8 +56,11 @@
   --success: oklch(0.53 0.15 155);
   --success-foreground: oklch(1 0 0);
   /* warning: âmbar da marca (hue 85) — 60° do destructive (hue 25).
-     warning-strong: borda e ícone; no claro L=0.58, no escuro igual ao warning.
-     medidos: warning-strong×card ≥3:1, fg×bg-warning/15 ≥4.5:1 (claro e escuro). */
+      warning-strong: borda e ícone; no claro L=0.58, no escuro igual ao warning.
+      medidos (claro): warning-strong×card 4.37:1, warning-strong×background 4.01:1,
+      fg×bg-warning/15 (on card) 15.00:1, hue distance 60°.
+      medidos (escuro): warning-strong×card 8.82:1, warning-strong×background 10.70:1,
+      fg×bg-warning/15 (on card) 7.63:1, hue distance 60°. */
   --warning: oklch(0.8 0.15 85);
   --warning-foreground: oklch(0.24 0.03 260);
   --warning-strong: oklch(0.58 0.12 75);
@@ -147,8 +150,9 @@
   --success: oklch(0.75 0.15 155);
   --success-foreground: oklch(0.18 0.04 155);
   /* warning: âmbar da marca (hue 85) — 60° do destructive (hue 25).
-     warning-strong = warning no escuro (L=0.82).
-     medidos: warning-strong×card 8.82:1, fg×bg-warning/15 7.63:1. */
+      warning-strong = warning no escuro (L=0.82).
+      medidos: warning-strong×card 8.82:1, warning-strong×background 10.70:1,
+      fg×bg-warning/15 (on card) 7.63:1, hue distance 60°. */
   --warning: oklch(0.82 0.15 85);
   --warning-foreground: oklch(0.18 0.04 85);
   --warning-strong: oklch(0.82 0.15 85);
