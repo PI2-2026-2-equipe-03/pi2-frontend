@@ -60,7 +60,7 @@ export function ArenaAgentState({ info }: { info: AgentInfo }) {
           className={
             agent.lastContactAt
               ? 'bg-success size-2 rounded-full'
-              : 'bg-warning size-2 rounded-full'
+              : 'bg-warning-strong size-2 rounded-full'
           }
         />
         {agent.lastContactAt ? 'Ativo' : 'Aguardando conexão'}

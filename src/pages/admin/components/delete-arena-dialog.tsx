@@ -1,7 +1,8 @@
 import Axios from 'axios'
-import { LayoutGrid, Loader2, Trash2 } from 'lucide-react'
+import { LayoutGrid, Loader2, Trash2, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
+import { Notice } from '@/components/notice'
 import { TechnicalLabel } from '@/components/technical-label'
 import {
   AlertDialog,
@@ -95,18 +96,25 @@ export function DeleteArenaDialog({
         </AlertDialogHeader>
 
         {hasCourts ? (
-          <div
-            role="alert"
-            className="border-warning bg-warning/10 grid gap-1 rounded-sm border-l-4 p-3 text-sm"
+          <Notice
+            tone="warning"
+            icon={
+              <TriangleAlert
+                aria-hidden="true"
+                className="mt-0.5 size-4 shrink-0"
+              />
+            }
           >
-            <p className="font-medium">
-              A {arena?.nome} ainda tem quadras e não pode ser excluída.
-            </p>
-            <p>
-              Exclua as quadras dela em Quadras e depois volte aqui para excluir
-              a arena.
-            </p>
-          </div>
+            <div className="grid gap-1">
+              <p className="font-medium">
+                A {arena?.nome} ainda tem quadras e não pode ser excluída.
+              </p>
+              <p>
+                Exclua as quadras dela em Quadras e depois volte aqui para
+                excluir a arena.
+              </p>
+            </div>
+          </Notice>
         ) : null}
         {errorMessage ? (
           <p role="alert" className="text-destructive text-sm font-medium">

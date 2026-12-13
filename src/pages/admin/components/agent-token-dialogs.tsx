@@ -3,12 +3,13 @@ import {
   Copy,
   KeyRound,
   Loader2,
-  ShieldAlert,
   Trash2,
+  TriangleAlert,
 } from 'lucide-react'
 import { type FormEvent, useId, useState } from 'react'
 import { toast } from 'sonner'
 
+import { Notice } from '@/components/notice'
 import { TechnicalLabel } from '@/components/technical-label'
 import {
   AlertDialog,
@@ -142,16 +143,17 @@ export function IssueAgentTokenDialog({
                 Configure este token no agente da arena {issued.arenaCode}.
               </DialogDescription>
             </DialogHeader>
-            <p
-              role="alert"
-              className="border-warning bg-warning/10 flex items-start gap-2 rounded-sm border-l-4 p-3 text-sm font-medium"
+            <Notice
+              tone="warning"
+              icon={
+                <TriangleAlert
+                  aria-hidden="true"
+                  className="mt-0.5 size-4 shrink-0"
+                />
+              }
             >
-              <ShieldAlert
-                aria-hidden="true"
-                className="mt-0.5 size-4 shrink-0"
-              />
               Copie e guarde o token agora: ele não será exibido novamente.
-            </p>
+            </Notice>
             <CopyTokenField token={issued.token} />
             {issued.revokedAgents > 0 && (
               <p className="text-muted-foreground text-sm">
