@@ -1,4 +1,4 @@
-import { AlertTriangle, Upload, X } from 'lucide-react'
+import { AlertTriangle, RefreshCw, Upload, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import * as React from 'react'
 
@@ -40,10 +40,12 @@ export function ImageUpload({
   const [isUploading, setIsUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [isDragActive, setIsDragActive] = useState(false)
+  const [lastFile, setLastFile] = useState<File | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const objectUrlRef = useRef<string | null>(null)
+  const uploadIdRef = useRef(0)
 
-  // cleanup object URL on unmount or when preview changes
+  // cleanup object URL on unmount
   useEffect(() => {
     return () => {
       if (objectUrlRef.current) {
@@ -59,6 +61,7 @@ export function ImageUpload({
       objectUrlRef.current = null
     }
     setPreviewUrl(null)
+    setLastFile(null)
     onChange(null)
     setError(null)
   }, [onChange])
@@ -88,11 +91,18 @@ export function ImageUpload({
       }
       objectUrlRef.current = localUrl
       setPreviewUrl(localUrl)
+      setLastFile(file)
       setError(null)
       setIsUploading(true)
 
+      // increment upload id to cancel any stale in-flight requests
+      const currentUploadId = ++uploadIdRef.current
+
       try {
         const response = await uploadImage(file, context)
+        // ignore response if a newer upload started
+        if (currentUploadId !== uploadIdRef.current) return
+
         const serverUrl = response.data.url
 
         // replace local preview with server URL
@@ -101,8 +111,12 @@ export function ImageUpload({
           objectUrlRef.current = null
         }
         setPreviewUrl(serverUrl)
+        setLastFile(null)
         onChange(serverUrl)
       } catch (err) {
+        // ignore error if a newer upload started
+        if (currentUploadId !== uploadIdRef.current) return
+
         // hide global 403 modal if it was triggered
         hideForbidden()
 
@@ -111,18 +125,22 @@ export function ImageUpload({
           'Erro ao enviar imagem. Tente novamente.',
         )
         setError(message)
-        // revert to previous value on error
-        setPreviewUrl(value)
-        if (objectUrlRef.current) {
-          URL.revokeObjectURL(objectUrlRef.current)
-          objectUrlRef.current = null
-        }
+        // keep local preview on error so user can retry
+        // previewUrl stays as the local object URL
       } finally {
-        setIsUploading(false)
+        if (currentUploadId === uploadIdRef.current) {
+          setIsUploading(false)
+        }
       }
     },
-    [context, value, onChange],
+    [context, onChange],
   )
+
+  const handleRetry = useCallback(() => {
+    if (lastFile) {
+      handleFileSelect(lastFile)
+    }
+  }, [lastFile, handleFileSelect])
 
   const handleDragOver = useCallback(
     (e: React.DragEvent) => {
@@ -223,6 +241,7 @@ export function ImageUpload({
         tabIndex={disabled ? -1 : 0}
         aria-label={disabled ? undefined : `Selecionar ${label.toLowerCase()}`}
         aria-disabled={disabled}
+        aria-describedby={error ? `${context}-error` : undefined}
       >
         {hasImage ? (
           <>
@@ -265,13 +284,36 @@ export function ImageUpload({
 
         {isUploading && (
           <div
-            className="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-black/50"
+            className="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-black/60 backdrop-blur-sm"
             role="status"
             aria-live="polite"
-            aria-label="Enviando imagem"
+            aria-label="Enviando imagem para o servidor"
           >
-            <RepetecoLoader label="" className="size-8 text-white" />
-            <span className="mt-2 text-sm text-white">Enviando...</span>
+            <RepetecoLoader label="Enviando" className="size-8 text-white" />
+            <span className="mt-2 text-sm font-medium text-white">
+              Enviando imagem…
+            </span>
+          </div>
+        )}
+
+        {error && !isUploading && (
+          <div
+            className="bg-destructive/90 absolute inset-0 flex flex-col items-center justify-center rounded-lg p-4 text-white backdrop-blur-sm"
+            role="alert"
+            aria-live="assertive"
+          >
+            <AlertTriangle className="mb-2 size-8" aria-hidden="true" />
+            <p className="mb-3 text-center text-sm">{error}</p>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="border-white/30 text-white hover:bg-white/20"
+              onClick={handleRetry}
+              disabled={!lastFile}
+            >
+              <RefreshCw className="mr-1.5 size-4" aria-hidden="true" />
+              Tentar novamente
+            </Button>
           </div>
         )}
       </div>
@@ -284,14 +326,26 @@ export function ImageUpload({
         {label}
       </label>
 
-      {error && (
+      {error && !isUploading && (
         <div
+          id={`${context}-error`}
           className="text-destructive mt-2 flex items-center gap-2 text-sm"
           role="alert"
           aria-live="polite"
         >
           <AlertTriangle className="size-4 flex-shrink-0" aria-hidden="true" />
           <span>{error}</span>
+          {lastFile && (
+            <Button
+              variant="link"
+              size="sm"
+              className="h-auto p-0 text-xs"
+              onClick={handleRetry}
+            >
+              <RefreshCw className="mr-1 size-3.5" aria-hidden="true" />
+              Tentar novamente
+            </Button>
+          )}
         </div>
       )}
     </div>
