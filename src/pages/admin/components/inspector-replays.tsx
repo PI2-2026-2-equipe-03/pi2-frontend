@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { ReplayExpiry } from '@/components/replay-expiry'
 import { TechnicalLabel } from '@/components/technical-label'
 import { useReplaysByCourt } from '@/lib/api/queries'
+import { formatDuration } from '@/lib/dates'
 import type { ReplayStatus } from '@/lib/types'
 
 import { formatInstant } from './inspector-format'
@@ -79,7 +80,7 @@ export function InspectorReplays({ courtId }: { courtId: string }) {
               </div>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span className="text-muted-foreground text-sm tabular-nums">
-                  {replay.duration}s
+                  {formatDuration(replay.duration)}
                 </span>
                 <ReplayExpiry expiresAt={replay.expiresAt} />
               </div>

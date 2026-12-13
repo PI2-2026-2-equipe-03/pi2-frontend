@@ -34,6 +34,7 @@ import {
   useQuadras,
   useReplays,
 } from '@/lib/api/queries'
+import { formatDuration } from '@/lib/dates'
 import { getApiErrorMessage } from '@/lib/errors'
 import { motionTokens } from '@/lib/motion'
 import { usePagination } from '@/lib/pagination'
@@ -157,7 +158,7 @@ function CourtRecentReplays({ courtId }: { courtId: Quadra['id'] }) {
                 className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
               />
               <span className="bg-background/90 text-foreground absolute right-1.5 bottom-1.5 rounded-md px-1.5 py-0.5 text-[10px] tabular-nums backdrop-blur">
-                {replay.duration}s
+                {formatDuration(replay.duration)}
               </span>
               <div className="absolute top-1.5 left-1.5">
                 <ReplayExpiry expiresAt={replay.expiresAt} withIcon={false} />

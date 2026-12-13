@@ -100,8 +100,9 @@ export type ReplayView = {
   arena: { nome: string }
   city: string
   recordedAt: string
-  // comes from the api; REPLAY_DURATION_SECONDS is only the RF-05 fallback
-  duration: number
+  // comes from the api; null when the backend has no duration metadata.
+  // REPLAY_DURATION_SECONDS is only the RF-05 fallback for legacy data.
+  duration: number | null
   // null means the api sent no deadline, which is not the same as expired
   expiresAt: string | null
   status: ReplayStatus
@@ -118,7 +119,7 @@ export type ReplayDetailView = {
   court: { id: Id; nome: string }
   city: string
   recordedAt: string
-  duration: number
+  duration: number | null
   expiresAt: string | null
   arquivoUrl: string
   thumbnailUrl: string

@@ -209,3 +209,22 @@ export function monthGrid(month: Date): Date[] {
     addDays(start, index),
   )
 }
+
+/**
+ * Formats a duration in seconds to a human-readable string.
+ * Examples: 30 -> "30s", 90 -> "1min 30s", 3661 -> "1h 1min 1s"
+ */
+export function formatDuration(seconds: number | null | undefined): string {
+  if (seconds == null || seconds <= 0) return '—'
+
+  const hours = Math.floor(seconds / 3600)
+  const minutes = Math.floor((seconds % 3600) / 60)
+  const secs = seconds % 60
+
+  const parts: string[] = []
+  if (hours > 0) parts.push(`${hours}h`)
+  if (minutes > 0) parts.push(`${minutes}min`)
+  if (secs > 0 || parts.length === 0) parts.push(`${secs}s`)
+
+  return parts.join(' ')
+}

@@ -18,7 +18,6 @@ import {
   type PatrocinadorView,
   type Quadra,
   type RecordingLog,
-  REPLAY_DURATION_SECONDS,
   type ReplayDetailView,
   type ReplayStatus,
   type ReplayView,
@@ -128,7 +127,7 @@ export function toReplayView(dto: ReplayDto): ReplayView {
     arena: { nome: dto.arenaName ?? 'Arena' },
     city: dto.city ?? '',
     recordedAt: toIsoDateTime(dto),
-    duration: dto.duration ?? REPLAY_DURATION_SECONDS,
+    duration: dto.duration ?? null,
     // keeping the old `new Date()` default made every replay without a deadline
     // show up as expired
     expiresAt: dto.expiresAt ?? null,
@@ -147,7 +146,7 @@ export function toReplayDetailView(dto: ReplayDetailDto): ReplayDetailView {
     court: { id: dto.court.id, nome: dto.court.name },
     city: dto.city,
     recordedAt: toIsoDateTime(dto),
-    duration: dto.duration,
+    duration: dto.duration ?? null,
     expiresAt: dto.expiresAt,
     arquivoUrl: dto.videoUrl,
     thumbnailUrl: dto.thumbnailUrl ?? '',
@@ -176,7 +175,9 @@ export function toRecordingLog(dto: RecordingLogDto): RecordingLog {
   }
 }
 
-export function toPatrocinadorByCourt(dto: PatrocinadorDto): PatrocinadorByCourt {
+export function toPatrocinadorByCourt(
+  dto: PatrocinadorDto,
+): PatrocinadorByCourt {
   return {
     id: dto.id,
     nome: dto.name,

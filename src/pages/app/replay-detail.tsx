@@ -19,12 +19,9 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { resolveMediaUrl } from '@/lib/api/mappers'
-import {
-  useCurrentUser,
-  useDeleteReplay,
-  useReplay,
-} from '@/lib/api/queries'
+import { useCurrentUser, useDeleteReplay, useReplay } from '@/lib/api/queries'
 import type { DeleteReplayBody } from '@/lib/api/replays'
+import { formatDuration } from '@/lib/dates'
 import { shareReplay } from '@/lib/share-replay'
 import type { UserRole } from '@/lib/types'
 import { useReplayDownload } from '@/lib/use-replay-download'
@@ -66,7 +63,11 @@ export function ReplayDetail() {
   const replayQuery = useReplay(id)
   const view = replayQuery.data
 
-  const { download, isPending: isDownloadPending, canDownload } = useReplayDownload(id)
+  const {
+    download,
+    isPending: isDownloadPending,
+    canDownload,
+  } = useReplayDownload(id)
 
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const deleteMutation = useDeleteReplay()
@@ -174,7 +175,7 @@ export function ReplayDetail() {
               className="pointer-events-none absolute top-3 left-3"
             />
             <span className="bg-background/90 text-foreground pointer-events-none absolute top-3 right-3 rounded-md px-2 py-0.5 text-xs tabular-nums backdrop-blur">
-              {view.duration}s
+              {formatDuration(view.duration)}
             </span>
           </div>
 
@@ -224,7 +225,7 @@ export function ReplayDetail() {
               {canDelete ? (
                 <Button
                   variant="ghost"
-                  className="w-full text-danger hover:text-danger"
+                  className="text-danger hover:text-danger w-full"
                   onClick={openDeleteDialog}
                 >
                   <Trash2 className="size-4" />
