@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 
+import { CameraStatusLabel } from '@/components/camera-status-label'
 import { Button } from '@/components/ui/button'
 import {
   Command,
@@ -38,6 +39,7 @@ import {
 import { useCreateCamera, useUpdateCamera } from '@/lib/api/queries'
 import { hideForbidden } from '@/lib/auth/forbidden-signal'
 import { getApiErrorMessage, isForbiddenError } from '@/lib/errors'
+import { cameraStatusMeta } from '@/lib/camera-status'
 import {
   CAMERA_STATUS_OPTIONS,
   type CameraInput,
@@ -247,7 +249,11 @@ function CameraStatusSelect({
             )}
           >
             <span className="truncate">
-              {selected?.label ?? 'Selecione o status'}
+              {selected
+                ? (
+                  <CameraStatusLabel status={selected.value} className="text-sm" />
+                )
+                : 'Selecione o status'}
             </span>
             <ChevronsUpDown
               className="size-4 shrink-0 opacity-50"
@@ -280,7 +286,10 @@ function CameraStatusSelect({
                       )}
                       aria-hidden
                     />
-                    {opt.label}
+                    <CameraStatusLabel status={opt.value} className="text-sm" />
+                    <span className="text-muted-foreground text-2xs ml-2">
+                      {cameraStatusMeta(opt.value).description}
+                    </span>
                   </CommandItem>
                 ))}
               </CommandGroup>

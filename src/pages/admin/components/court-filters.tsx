@@ -1,6 +1,7 @@
-import { LayoutGrid, List, Search, X } from 'lucide-react'
+import { LayoutGrid, List, Search, VideoOff, X } from 'lucide-react'
 import { type ReactNode, type RefObject, useId } from 'react'
 
+import { CameraStatusLabel } from '@/components/camera-status-label'
 import { TechnicalLabel } from '@/components/technical-label'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -9,7 +10,6 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
 } from '@/components/ui/select'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
@@ -21,6 +21,7 @@ import {
   EMPTY_FILTERS,
   hasActiveFilters,
 } from './court-inventory-model'
+import { CourtAvailability } from './status-badges'
 
 const AVAILABILITY_OPTIONS: { value: AvailabilityFilter; label: string }[] = [
   { value: 'todas', label: 'Todas as quadras' },
@@ -139,12 +140,37 @@ export function CourtFilterBar({
               aria-label="Filtrar pela disponibilidade da quadra"
               className="lg:w-52"
             >
-              <SelectValue />
+              {(() => {
+                const opt = AVAILABILITY_OPTIONS.find(
+                  (o) => o.value === filters.availability,
+                )
+                if (!opt || opt.value === 'todas')
+                  return <span>Todas as quadras</span>
+                return (
+                  <span className="flex items-center gap-2">
+                    <CourtAvailability
+                      disponivel={opt.value === 'disponivel'}
+                      className="text-3xs"
+                    />
+                    {opt.label}
+                  </span>
+                )
+              })()}
             </SelectTrigger>
             <SelectContent>
               {AVAILABILITY_OPTIONS.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
-                  {option.label}
+                  {option.value === 'todas' ? (
+                    option.label
+                  ) : (
+                    <span className="flex items-center gap-2">
+                      <CourtAvailability
+                        disponivel={option.value === 'disponivel'}
+                        className="text-3xs"
+                      />
+                      {option.label}
+                    </span>
+                  )}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -161,12 +187,47 @@ export function CourtFilterBar({
               aria-label="Filtrar pelo status da câmera"
               className="lg:w-60"
             >
-              <SelectValue />
+              {(() => {
+                if (!filters.camera || filters.camera === 'todas')
+                  return <span>Qualquer câmera</span>
+                if (filters.camera === 'sem-camera')
+                  return <span>Sem câmera vinculada</span>
+                const label =
+                  CAMERA_OPTIONS.find((o) => o.value === filters.camera)
+                    ?.label ?? filters.camera
+                return (
+                  <span className="flex items-center gap-2">
+                    <CameraStatusLabel
+                      status={filters.camera}
+                      className="text-sm"
+                    />
+                    {label}
+                  </span>
+                )
+              })()}
             </SelectTrigger>
             <SelectContent>
               {CAMERA_OPTIONS.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
-                  {option.label}
+                  {option.value === 'todas' ? (
+                    option.label
+                  ) : option.value === 'sem-camera' ? (
+                    <span className="flex items-center gap-2">
+                      <VideoOff
+                        aria-hidden="true"
+                        className="text-muted-foreground size-4 shrink-0"
+                      />
+                      {option.label}
+                    </span>
+                  ) : (
+                    <span className="flex items-center gap-2">
+                      <CameraStatusLabel
+                        status={option.value}
+                        className="text-sm"
+                      />
+                      {option.label}
+                    </span>
+                  )}
                 </SelectItem>
               ))}
             </SelectContent>

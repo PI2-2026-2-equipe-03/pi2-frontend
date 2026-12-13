@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 
 import { ImageUpload } from '@/components/image-upload'
+import { ArenaPhoto } from './arena-photo'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -38,6 +39,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
+import { SelectOptionMedia } from '@/components/select-option-media'
 import {
   useAllMyArenas,
   useCreateQuadra,
@@ -300,7 +302,14 @@ function QuadraArenaSelect({
             )}
           >
             <span className="truncate">
-              {selected?.nome ?? 'Selecione a arena'}
+              {selected ? (
+                <SelectOptionMedia
+                  image={<ArenaPhoto arena={selected} />}
+                  title={selected.nome}
+                />
+              ) : (
+                'Selecione a arena'
+              )}
             </span>
             <ChevronsUpDown
               className="size-4 shrink-0 opacity-50"
@@ -333,7 +342,10 @@ function QuadraArenaSelect({
                       )}
                       aria-hidden
                     />
-                    {arena.nome}
+                    <SelectOptionMedia
+                      image={<ArenaPhoto arena={arena} />}
+                      title={arena.nome}
+                    />
                   </CommandItem>
                 ))}
               </CommandGroup>

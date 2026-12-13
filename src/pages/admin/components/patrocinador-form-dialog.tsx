@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 
 import { ImageUpload } from '@/components/image-upload'
+import { SelectOptionMedia } from '@/components/select-option-media'
 import { Button } from '@/components/ui/button'
 import {
   Command,
@@ -47,8 +48,10 @@ import {
   toCreatePatrocinadorBody,
   toUpdatePatrocinadorBody,
 } from '@/lib/schemas/patrocinador-schema'
-import type { PatrocinadorView } from '@/lib/types'
+import type { PatrocinadorView, Quadra } from '@/lib/types'
 import { cn } from '@/lib/utils'
+
+import { CourtPhoto } from './court-photo'
 
 type PatrocinadorFormDialogProps = {
   // null = register a new sponsor. the sponsor outlives `open` so the fields
@@ -162,18 +165,30 @@ function PatrocinadorForm({
     }
   }
 
-  const arenaById = useMemo(
+  const arenaByName = useMemo(
     () => new Map((arenasQuery.data ?? []).map((a) => [a.id, a.nome])),
+    [arenasQuery.data],
+  )
+  const arenaById = useMemo(
+    () => new Map((arenasQuery.data ?? []).map((a) => [a.id, a])),
     [arenasQuery.data],
   )
 
   const quadraOptions = useMemo(
     () =>
-      (quadrasQuery.data ?? []).map((quadra) => ({
-        id: quadra.id,
-        label: `${quadra.nome} (${arenaById.get(quadra.arenaId) ?? 'arena desconhecida'})`,
-      })),
-    [quadrasQuery.data, arenaById],
+      (quadrasQuery.data ?? []).map((quadra) => {
+        const arenaNome =
+          arenaByName.get(quadra.arenaId) ?? 'arena desconhecida'
+        const arena = quadra.arenaId ? arenaById.get(quadra.arenaId) : null
+        return {
+          id: quadra.id,
+          quadra,
+          arena: arena ? { nome: arena.nome, fotoUrl: arena.fotoUrl } : null,
+          arenaNome,
+          label: `${quadra.nome} (${arenaNome})`,
+        }
+      }),
+    [quadrasQuery.data, arenaById, arenaByName],
   )
 
   return (
@@ -328,7 +343,13 @@ function PatrocinadorForm({
 }
 
 // quadra selector with search over the management list (CLI-scoped)
-type QuadraOption = { id: string; label: string }
+type QuadraOption = {
+  id: string
+  quadra: Quadra
+  arenaNome: string
+  label: string
+  arena: Pick<import('@/lib/types').Arena, 'nome' | 'fotoUrl'> | null
+}
 
 interface PatrocinadorQuadraSelectProps {
   value: string[] | undefined
@@ -404,7 +425,17 @@ function PatrocinadorQuadraSelect({
                       )}
                       aria-hidden
                     />
-                    {option.label}
+                    <SelectOptionMedia
+                      image={
+                        <CourtPhoto
+                          quadra={option.quadra}
+                          arena={{ nome: option.arenaNome, fotoUrl: null }}
+                          informative
+                        />
+                      }
+                      title={option.quadra.nome}
+                      description={option.arenaNome}
+                    />
                   </CommandItem>
                 ))}
               </CommandGroup>
@@ -419,7 +450,18 @@ function PatrocinadorQuadraSelect({
               key={option.id}
               className="bg-secondary text-secondary-foreground flex items-center gap-1 rounded-full px-2 py-0.5 text-xs"
             >
-              {option.label}
+              <SelectOptionMedia
+                image={
+                  <CourtPhoto
+                    quadra={option.quadra}
+                    arena={{ nome: option.arenaNome, fotoUrl: null }}
+                    informative
+                    className="size-6"
+                  />
+                }
+                title={option.quadra.nome}
+                description={option.arenaNome}
+              />
               <button
                 type="button"
                 onClick={() =>
