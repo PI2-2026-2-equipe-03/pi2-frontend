@@ -1,4 +1,4 @@
-import { Check, Copy, KeyRound, Trash2, TriangleAlert } from 'lucide-react'
+import { Check, Copy, KeyRound, Trash2 } from 'lucide-react'
 import { type FormEvent, useId, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -136,15 +136,7 @@ export function IssueAgentTokenDialog({
                 Configure este token no agente da arena {issued.arenaCode}.
               </DialogDescription>
             </DialogHeader>
-            <Notice
-              tone="warning"
-              icon={
-                <TriangleAlert
-                  aria-hidden="true"
-                  className="mt-0.5 size-4 shrink-0"
-                />
-              }
-            >
+            <Notice tone="warning">
               Copie e guarde o token agora: ele não será exibido novamente.
             </Notice>
             <CopyTokenField token={issued.token} />
