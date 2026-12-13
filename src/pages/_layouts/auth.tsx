@@ -7,6 +7,7 @@ import {
   SiteHeader,
 } from '@/components/navigation/site-header'
 import { RouteTransition } from '@/components/route-transition'
+import { SkipLink } from '@/components/skip-link'
 import { ThemeToggle } from '@/components/theme/theme-toggle'
 
 // layout usado nas telas públicas de autenticação (login / criar conta)
@@ -17,6 +18,7 @@ export function AuthLayout() {
   return (
     // svh ignores the retractable address bar, so the layout does not jump
     <div className="bg-background text-foreground flex min-h-svh flex-col">
+      <SkipLink />
       <SiteHeader logoTo="/sign-in">
         <ThemeToggle className={headerIconClasses} />
       </SiteHeader>
@@ -38,10 +40,10 @@ export function AuthLayout() {
               the 200ms delay, then blink out to animate in */}
           <div className="animate-in fade-in-0 fill-mode-backwards motion-safe:slide-in-from-left-4 max-w-md space-y-3 delay-200 duration-[var(--motion-duration-slow)] ease-[var(--motion-ease-out)]">
             <Logo className="text-4xl" aria-hidden />
-            <p className="font-medium text-lg leading-snug drop-shadow-md">
+            <p className="text-lg leading-snug font-medium drop-shadow-md">
               Esse lance merece repeteco.
             </p>
-            <p className="text-sm text-white/90 font-normal leading-relaxed">
+            <p className="text-sm leading-relaxed font-normal text-white/90">
               Apertou o botão na quadra, o replay é seu.
             </p>
           </div>
@@ -55,7 +57,10 @@ export function AuthLayout() {
             amount of scrolling reaches it. it is also the container sign-up
             queries, so its two columns follow the column width, not the
             viewport (the aside takes 40% from md). */}
-        <main className="@container flex flex-1 justify-center p-4 sm:p-6 md:overflow-y-auto">
+        <main
+          id="main-content"
+          className="@container flex flex-1 justify-center p-4 sm:p-6 md:overflow-y-auto"
+        >
           <div className="m-auto">
             <RouteTransition>
               <Outlet />

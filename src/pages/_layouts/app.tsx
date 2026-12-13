@@ -11,6 +11,7 @@ import {
 } from '@/components/navigation/site-header'
 import { RouteFallback } from '@/components/route-fallback'
 import { RouteTransition } from '@/components/route-transition'
+import { SkipLink } from '@/components/skip-link'
 import { ThemeToggle } from '@/components/theme/theme-toggle'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useSessionGuard } from '@/lib/auth/session'
@@ -38,6 +39,7 @@ export function AppLayout() {
     <MotionConfig reducedMotion="user">
       <TooltipProvider>
         <div className="bg-background text-foreground flex min-h-svh flex-col">
+          <SkipLink />
           {/* the hamburger is gone: below lg the BottomNav navigates, and the
               sections that missed the 4 tabs live inside the profile (d-01) */}
           <SiteHeader logoTo="/app">
@@ -53,7 +55,7 @@ export function AppLayout() {
               <SideNavFooter profileTo="/app/perfil" />
             </aside>
 
-            <main className="min-w-0 flex-1 p-4 md:p-8">
+            <main id="main-content" className="min-w-0 flex-1 p-4 md:p-8">
               <RouteTransition>
                 <Outlet />
               </RouteTransition>

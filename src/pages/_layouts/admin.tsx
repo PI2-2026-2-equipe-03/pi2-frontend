@@ -19,6 +19,7 @@ import {
   SiteHeader,
 } from '@/components/navigation/site-header'
 import { RouteTransition } from '@/components/route-transition'
+import { SkipLink } from '@/components/skip-link'
 import { ThemeToggle } from '@/components/theme/theme-toggle'
 import {
   DropdownMenuItem,
@@ -38,6 +39,7 @@ export function AdminLayout() {
     <MotionConfig reducedMotion="user">
       <TooltipProvider>
         <div className="bg-background text-foreground flex min-h-svh flex-col">
+          <SkipLink />
           {/* the hamburger is gone: below lg the BottomNav navigates */}
           <SiteHeader logoTo="/admin">
             <ProfileMenu
@@ -65,7 +67,7 @@ export function AdminLayout() {
               <SideNavFooter showBackToApp />
             </aside>
 
-            <main className="min-w-0 flex-1 p-4 md:p-8">
+            <main id="main-content" className="min-w-0 flex-1 p-4 md:p-8">
               <RouteTransition>
                 <Outlet />
               </RouteTransition>
