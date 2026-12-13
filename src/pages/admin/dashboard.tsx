@@ -15,7 +15,6 @@ import {
   useCurrentUser,
   useManagerMetrics,
 } from '@/lib/api/queries'
-import { cn } from '@/lib/utils'
 import { DashboardMetricStrip } from '@/pages/admin/components/dashboard-metric-strip'
 import {
   RankingChart,
@@ -151,16 +150,11 @@ export function Dashboard() {
         secondaryAction={
           <Button
             variant="outline"
-            disabled={metrics.isFetching}
-            aria-busy={metrics.isFetching}
+            loading={metrics.isFetching}
+            loadingText="Atualizando…"
             onClick={() => void handleRefresh()}
           >
-            <RefreshCw
-              className={cn(
-                'size-4 md:size-5',
-                metrics.isFetching && 'animate-spin',
-              )}
-            />
+            <RefreshCw className="size-4 md:size-5" aria-hidden />
             Atualizar
           </Button>
         }
