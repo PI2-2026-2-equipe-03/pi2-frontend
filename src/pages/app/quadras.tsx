@@ -152,10 +152,17 @@ function CourtRecentReplays({ courtId }: { courtId: Quadra['id'] }) {
             className="focus-visible:ring-ring group block rounded-md focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
           >
             <div className="relative h-24 w-full overflow-hidden rounded-md sm:h-[6.25rem]">
+              {/* blurred background from the same image */}
               <ReplayThumb
                 src={resolveMediaUrl(replay.arquivoUrl)}
                 poster={resolveMediaUrl(replay.thumbnailUrl)}
-                className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+                className="absolute inset-0 -z-10 size-full scale-110 object-cover blur-lg transition-transform duration-300 group-hover:scale-115"
+              />
+              {/* foreground: full frame with object-contain */}
+              <ReplayThumb
+                src={resolveMediaUrl(replay.arquivoUrl)}
+                poster={resolveMediaUrl(replay.thumbnailUrl)}
+                className="size-full object-contain transition-transform duration-300 group-hover:scale-105"
               />
               <span className="bg-background/90 text-foreground absolute right-1.5 bottom-1.5 rounded-md px-1.5 py-0.5 text-[10px] tabular-nums backdrop-blur">
                 {formatDuration(replay.duration)}

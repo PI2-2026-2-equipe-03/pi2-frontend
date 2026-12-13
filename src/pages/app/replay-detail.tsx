@@ -55,6 +55,61 @@ const SHELL =
 const CARD =
   'shadow-card grid min-h-0 grid-rows-[auto_auto] overflow-hidden rounded-2xl py-0 max-lg:flex-none lg:flex-1 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-1'
 
+// default aspect ratio for vertical video (9:16) before metadata loads
+const DEFAULT_ASPECT = 'aspect-[9/16]'
+
+interface ReplayPlayerViewProps {
+  view: {
+    arquivoUrl: string
+    thumbnailUrl: string
+    court: { nome: string }
+    expiresAt: string | null
+    duration: number | null
+  }
+  resolveMediaUrl: (url: string) => string
+  formatDuration: (seconds: number | null | undefined) => string
+}
+
+function ReplayPlayerView({
+  view,
+  resolveMediaUrl,
+  formatDuration,
+}: ReplayPlayerViewProps) {
+  const [videoMeta, setVideoMeta] = useState<{
+    width: number
+    height: number
+    duration: number
+  } | null>(null)
+
+  const aspectRatio = videoMeta
+    ? `aspect-[${videoMeta.width}/${videoMeta.height}]`
+    : DEFAULT_ASPECT
+
+  const displayDuration = videoMeta?.duration ?? view.duration
+
+  return (
+    <div
+      className={`relative ${aspectRatio} min-h-0 overflow-hidden bg-black lg:aspect-auto`}
+    >
+      <ReplayPlayer
+        src={resolveMediaUrl(view.arquivoUrl)}
+        poster={resolveMediaUrl(view.thumbnailUrl)}
+        label={`Replay de ${view.court.nome}`}
+        className="size-full object-contain"
+        onMetadata={setVideoMeta}
+      />
+      {/* badges fora do caminho dos controls nativos (barra inferior) */}
+      <ReplayExpiry
+        expiresAt={view.expiresAt}
+        className="pointer-events-none absolute top-3 left-3"
+      />
+      <span className="bg-background/90 text-foreground pointer-events-none absolute top-3 right-3 rounded-md px-2 py-0.5 text-xs tabular-nums backdrop-blur">
+        {formatDuration(displayDuration)}
+      </span>
+    </div>
+  )
+}
+
 export function ReplayDetail() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
@@ -117,7 +172,9 @@ export function ReplayDetail() {
 
       {isLoading ? (
         <Card className={CARD}>
-          <Skeleton className="aspect-video w-full rounded-none lg:aspect-auto lg:size-full" />
+          <Skeleton
+            className={`${DEFAULT_ASPECT} w-full rounded-none lg:aspect-auto lg:size-full`}
+          />
           {/* same column as the loaded card: title line box, two meta rows and
               the two stacked buttons, so the details do not grow on arrival */}
           <div className="flex min-h-0 flex-col gap-4 p-5 md:p-6">
@@ -162,22 +219,11 @@ export function ReplayDetail() {
         </div>
       ) : view ? (
         <Card className={CARD}>
-          <div className="relative aspect-video min-h-0 overflow-hidden bg-black lg:aspect-auto">
-            <ReplayPlayer
-              src={resolveMediaUrl(view.arquivoUrl)}
-              poster={resolveMediaUrl(view.thumbnailUrl)}
-              label={`Replay de ${view.court.nome}`}
-              className="size-full object-contain"
-            />
-            {/* badges fora do caminho dos controls nativos (barra inferior) */}
-            <ReplayExpiry
-              expiresAt={view.expiresAt}
-              className="pointer-events-none absolute top-3 left-3"
-            />
-            <span className="bg-background/90 text-foreground pointer-events-none absolute top-3 right-3 rounded-md px-2 py-0.5 text-xs tabular-nums backdrop-blur">
-              {formatDuration(view.duration)}
-            </span>
-          </div>
+          <ReplayPlayerView
+            view={view}
+            resolveMediaUrl={resolveMediaUrl}
+            formatDuration={formatDuration}
+          />
 
           <div className="flex min-h-0 flex-col gap-4 overflow-y-auto p-5 md:p-6">
             <h1 className="text-tg-brand-text text-[clamp(1.25rem,2.5vw,1.75rem)] leading-tight font-bold">

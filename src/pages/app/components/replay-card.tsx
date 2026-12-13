@@ -87,10 +87,19 @@ export function ReplayCard({ replay }: ReplayCardProps) {
       />
 
       <div className="relative aspect-video overflow-hidden">
+        {/* blurred background from the same image */}
         <ReplayThumb
           src={watchUrl}
           poster={resolveMediaUrl(replay.thumbnailUrl)}
-          className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
+          className="absolute inset-0 -z-10 size-full scale-110 object-cover blur-lg transition-transform duration-500 group-hover:scale-115"
+          alt=""
+          aria-hidden
+        />
+        {/* foreground: full frame with object-contain */}
+        <ReplayThumb
+          src={watchUrl}
+          poster={resolveMediaUrl(replay.thumbnailUrl)}
+          className="size-full object-contain transition-transform duration-500 group-hover:scale-105"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
 

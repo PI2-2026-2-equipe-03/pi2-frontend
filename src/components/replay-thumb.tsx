@@ -8,6 +8,8 @@ type ReplayThumbProps = {
   poster?: string
   className?: string
   placeholderClassName?: string
+  alt?: string
+  'aria-hidden'?: boolean
 }
 
 // a capa é a miniatura enviada pelo agente. sem ela (ou se falhar) o próprio
@@ -18,6 +20,8 @@ export function ReplayThumb({
   poster,
   className,
   placeholderClassName,
+  alt = '',
+  'aria-hidden': ariaHidden = true,
 }: ReplayThumbProps) {
   // guarda a URL que falhou, não um booleano: a URL assinada muda a cada
   // refetch e o card precisa tentar de novo
@@ -28,8 +32,8 @@ export function ReplayThumb({
     return (
       <img
         src={poster}
-        alt=""
-        aria-hidden
+        alt={alt}
+        aria-hidden={ariaHidden}
         loading="lazy"
         onError={() => setFailedPoster(poster)}
         className={className}
@@ -53,7 +57,7 @@ export function ReplayThumb({
       muted
       playsInline
       tabIndex={-1}
-      aria-hidden
+      aria-hidden={ariaHidden}
       onError={() => setFailedSrc(src)}
       className={className}
     />

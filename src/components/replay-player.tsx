@@ -7,6 +7,11 @@ type ReplayPlayerProps = {
   poster?: string
   label: string
   className?: string
+  onMetadata?: (meta: {
+    width: number
+    height: number
+    duration: number
+  }) => void
 }
 
 // controls nativos de propósito: o browser já entrega fullscreen, PiP e atalhos
@@ -15,6 +20,7 @@ export function ReplayPlayer({
   poster,
   label,
   className,
+  onMetadata,
 }: ReplayPlayerProps) {
   const [failed, setFailed] = useState(false)
 
@@ -36,6 +42,14 @@ export function ReplayPlayer({
       playsInline
       preload="metadata"
       onError={() => setFailed(true)}
+      onLoadedMetadata={(event) => {
+        const video = event.currentTarget
+        onMetadata?.({
+          width: video.videoWidth,
+          height: video.videoHeight,
+          duration: Math.round(video.duration),
+        })
+      }}
       className={className}
     />
   )
