@@ -34,10 +34,11 @@ export function FeaturedCard({ replay }: FeaturedCardProps) {
       {/* camada 1: frame do replay */}
       <ReplayThumb
         src={resolveMediaUrl(replay.arquivoUrl)}
-        // the cover art (an <img>, only when the video fails) has a play disc
-        // in the middle that lands on the text at 4:3; on phones the flat
-        // brand blue behind the gradients is enough
-        className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105 max-md:[&:is(img)]:hidden"
+        poster={resolveMediaUrl(replay.thumbnailUrl)}
+        className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105"
+        // a arte do placeholder tem um disco de play no meio que cai sobre o
+        // texto em 4:3; no celular o azul da marca atrás dos gradientes basta
+        placeholderClassName="max-md:hidden"
       />
 
       {/* camada 2: gradient brand sobre a foto */}

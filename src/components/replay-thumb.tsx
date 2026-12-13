@@ -1,20 +1,49 @@
 import { useState } from 'react'
 
 import { MediaPlaceholder } from '@/components/media-placeholder'
+import { cn } from '@/lib/utils'
 
 type ReplayThumbProps = {
   src: string
+  poster?: string
   className?: string
+  placeholderClassName?: string
 }
 
-// a pré-visualização do replay é o próprio vídeo: preload=metadata baixa só o
-// cabeçalho e o fragmento #t pinta um frame, sem puxar o arquivo inteiro.
-// quando o backend expuser um poster gerado no upload, troca-se por <img>.
-export function ReplayThumb({ src, className }: ReplayThumbProps) {
-  const [failed, setFailed] = useState(false)
+// a capa é a miniatura enviada pelo agente. sem ela (ou se falhar) o próprio
+// vídeo serve de capa: preload=metadata baixa só o cabeçalho e o fragmento #t
+// pinta um frame, sem puxar o arquivo inteiro.
+export function ReplayThumb({
+  src,
+  poster,
+  className,
+  placeholderClassName,
+}: ReplayThumbProps) {
+  // guarda a URL que falhou, não um booleano: a URL assinada muda a cada
+  // refetch e o card precisa tentar de novo
+  const [failedPoster, setFailedPoster] = useState('')
+  const [failedSrc, setFailedSrc] = useState('')
 
-  if (!src || failed) {
-    return <MediaPlaceholder kind="replay" className={className} />
+  if (poster && poster !== failedPoster) {
+    return (
+      <img
+        src={poster}
+        alt=""
+        aria-hidden
+        loading="lazy"
+        onError={() => setFailedPoster(poster)}
+        className={className}
+      />
+    )
+  }
+
+  if (!src || src === failedSrc) {
+    return (
+      <MediaPlaceholder
+        kind="replay"
+        className={cn(className, placeholderClassName)}
+      />
+    )
   }
 
   return (
@@ -25,7 +54,7 @@ export function ReplayThumb({ src, className }: ReplayThumbProps) {
       playsInline
       tabIndex={-1}
       aria-hidden
-      onError={() => setFailed(true)}
+      onError={() => setFailedSrc(src)}
       className={className}
     />
   )

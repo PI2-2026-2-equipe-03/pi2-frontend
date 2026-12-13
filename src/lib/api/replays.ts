@@ -19,6 +19,8 @@ export type ReplayDto = {
   id: string
   courtId: string
   downloadUrl: string | null
+  // url temporária; ausente em backend antigo, null em vídeo de url externa
+  thumbnailUrl?: string | null
   recordingDate?: string
   recordingTime?: string
   createdAt?: string
@@ -42,6 +44,7 @@ export type ReplayDetailDto = {
   recordedAt: string
   duration: number
   videoUrl: string
+  thumbnailUrl?: string | null
   expiresAt: string | null
 }
 

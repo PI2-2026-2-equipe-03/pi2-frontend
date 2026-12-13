@@ -134,6 +134,7 @@ export function toReplayView(dto: ReplayDto): ReplayView {
     expiresAt: dto.expiresAt ?? null,
     status: mapReplayStatus(dto.status),
     arquivoUrl: dto.downloadUrl ?? '',
+    thumbnailUrl: dto.thumbnailUrl ?? '',
     sponsor: toSponsorView(dto.sponsors),
   }
 }
@@ -149,6 +150,7 @@ export function toReplayDetailView(dto: ReplayDetailDto): ReplayDetailView {
     duration: dto.duration,
     expiresAt: dto.expiresAt,
     arquivoUrl: dto.videoUrl,
+    thumbnailUrl: dto.thumbnailUrl ?? '',
   }
 }
 
