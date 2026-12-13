@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { ChevronRight, MapPin, RefreshCw, X } from 'lucide-react'
+import { ChevronRight, CircleSlash, MapPin, RefreshCw, X } from 'lucide-react'
 import { useQueryState } from 'nuqs'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -222,7 +222,7 @@ function QuadraCard({
           <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
         ) : null}
         <Badge
-          variant={quadra.disponivel ? 'success' : 'destructive'}
+          variant={quadra.disponivel ? 'success' : 'secondary'}
           className="absolute top-2 right-2 backdrop-blur"
         >
           {quadra.disponivel ? 'Disponível' : 'Indisponível'}
@@ -265,7 +265,7 @@ function QuadraCard({
           )
         }
         titleAside={
-          <Badge variant={quadra.disponivel ? 'success' : 'destructive'}>
+          <Badge variant={quadra.disponivel ? 'success' : 'secondary'}>
             {quadra.disponivel ? 'Disponível' : 'Indisponível'}
           </Badge>
         }
@@ -323,10 +323,17 @@ function QuadraCard({
               'absolute top-3 left-3 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold backdrop-blur',
               quadra.disponivel
                 ? 'bg-success text-success-foreground'
-                : 'bg-danger text-danger-foreground',
+                : 'bg-muted text-muted-foreground',
             )}
           >
-            {quadra.disponivel ? 'Disponível' : 'Indisponível'}
+            {quadra.disponivel ? (
+              'Disponível'
+            ) : (
+              <>
+                <CircleSlash className="size-3 shrink-0" aria-hidden="true" />
+                Indisponível
+              </>
+            )}
           </span>
 
           {/* this dialog only exists at >= 48rem, so `dense` here is purely a
