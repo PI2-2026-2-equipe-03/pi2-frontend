@@ -36,10 +36,11 @@ function formatRemaining(remainingMs: number): string {
 }
 
 const TONE: Record<Severity, string> = {
-  ok: 'bg-success text-success-foreground border-success',
-  warning: 'bg-warning text-warning-foreground border-warning',
-  critical: 'bg-danger text-danger-foreground border-danger',
-  expired: 'bg-muted text-muted-foreground border-border',
+  // Notice pattern: bg-<tone>/15, border-<tone>-strong (or /40), text-foreground
+  ok: 'bg-success/15 border-success/40 text-foreground',
+  warning: 'bg-warning/15 border-warning-strong text-foreground',
+  critical: 'bg-danger/15 border-destructive text-foreground',
+  expired: 'bg-muted/15 border-border text-foreground',
 }
 
 export function ReplayExpiry({
