@@ -119,15 +119,10 @@ function CourtRecentReplays({ courtId }: { courtId: Quadra['id'] }) {
           variant="brandOutline"
           size="sm"
           onClick={() => void replaysQuery.refetch()}
-          disabled={replaysQuery.isRefetching}
-          aria-busy={replaysQuery.isRefetching}
+          loading={replaysQuery.isRefetching}
+          loadingText="Tentando de novo…"
         >
-          <RefreshCw
-            className={cn(
-              'size-4 md:size-5',
-              replaysQuery.isRefetching && 'animate-spin',
-            )}
-          />
+          <RefreshCw className="size-4 md:size-5" />
           Tentar novamente
         </Button>
       </div>

@@ -90,11 +90,11 @@ export function InspectorError({
           variant="brandOutline"
           size="sm"
           onClick={onRetry}
-          disabled={isRetrying}
-          aria-busy={isRetrying}
+          loading={isRetrying}
+          loadingText="Tentando de novo…"
           className="self-start"
         >
-          <RefreshCw className={isRetrying ? 'animate-spin' : undefined} />
+          <RefreshCw className="size-4" />
           Tentar novamente
         </Button>
       )}

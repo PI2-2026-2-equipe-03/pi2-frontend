@@ -5,7 +5,6 @@ import { EmptyState } from '@/components/empty-state'
 import type { IlustracaoNome } from '@/components/ilustracao'
 import { Button } from '@/components/ui/button'
 import { getApiErrorMessage, isForbiddenError } from '@/lib/errors'
-import { cn } from '@/lib/utils'
 
 type QueryErrorStateProps = {
   title: string
@@ -45,12 +44,10 @@ export function QueryErrorState({
           <Button
             variant="brandOutline"
             onClick={onRetry}
-            disabled={isRetrying}
-            aria-busy={isRetrying}
+            loading={isRetrying}
+            loadingText="Tentando de novo…"
           >
-            <RefreshCw
-              className={cn('size-4 md:size-5', isRetrying && 'animate-spin')}
-            />
+            <RefreshCw className="size-4 md:size-5" />
             Tentar novamente
           </Button>
         )
