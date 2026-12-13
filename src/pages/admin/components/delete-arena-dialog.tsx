@@ -1,5 +1,5 @@
 import Axios from 'axios'
-import { LayoutGrid, Loader2, Trash2, TriangleAlert } from 'lucide-react'
+import { LayoutGrid, Trash2, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { Notice } from '@/components/notice'
@@ -139,15 +139,11 @@ export function DeleteArenaDialog({
             <Button
               type="button"
               variant="destructive"
-              disabled={remove.isPending}
-              aria-busy={remove.isPending}
+              loading={remove.isPending}
+              loadingText="Excluindo arena…"
               onClick={handleDelete}
             >
-              {remove.isPending ? (
-                <Loader2 className="animate-spin" />
-              ) : (
-                <Trash2 />
-              )}
+              <Trash2 />
               Excluir arena
             </Button>
           )}

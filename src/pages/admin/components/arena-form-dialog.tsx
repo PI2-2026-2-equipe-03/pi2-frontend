@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Check, ChevronsUpDown, Loader2, Save, User } from 'lucide-react'
+import { Check, ChevronsUpDown, Save, User } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -402,10 +402,10 @@ function ArenaForm({ arena, onOpenChange }: ArenaFormProps) {
           <Button
             type="submit"
             variant="brand"
-            disabled={isPending}
-            aria-busy={isPending}
+            loading={isPending}
+            loadingText={arena ? 'Salvando alterações…' : 'Cadastrando arena…'}
           >
-            {isPending ? <Loader2 className="animate-spin" /> : <Save />}
+            <Save />
             {arena ? 'Salvar alterações' : 'Cadastrar arena'}
           </Button>
         </DialogFooter>

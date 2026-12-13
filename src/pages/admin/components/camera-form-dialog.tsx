@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Check, ChevronsUpDown, Loader2, Save } from 'lucide-react'
+import { Check, ChevronsUpDown, Save } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -201,8 +201,12 @@ function CameraForm({
           >
             Cancelar
           </Button>
-          <Button type="submit" disabled={isPending} aria-busy={isPending}>
-            {isPending ? <Loader2 className="animate-spin" /> : <Save />}
+          <Button
+            type="submit"
+            loading={isPending}
+            loadingText={camera ? 'Salvando alterações…' : 'Vinculando câmera…'}
+          >
+            <Save />
             {camera ? 'Salvar alterações' : 'Vincular câmera'}
           </Button>
         </DialogFooter>

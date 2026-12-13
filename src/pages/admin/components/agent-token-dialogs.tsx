@@ -1,11 +1,4 @@
-import {
-  Check,
-  Copy,
-  KeyRound,
-  Loader2,
-  Trash2,
-  TriangleAlert,
-} from 'lucide-react'
+import { Check, Copy, KeyRound, Trash2, TriangleAlert } from 'lucide-react'
 import { type FormEvent, useId, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -202,14 +195,13 @@ export function IssueAgentTokenDialog({
               <Button
                 type="button"
                 variant="brand"
-                disabled={issue.isPending}
+                loading={issue.isPending}
+                loadingText={
+                  replacing ? 'Gerando novo token…' : 'Gerando token…'
+                }
                 onClick={handleIssue}
               >
-                {issue.isPending ? (
-                  <Loader2 className="animate-spin" />
-                ) : (
-                  <KeyRound />
-                )}
+                <KeyRound />
                 {replacing ? 'Gerar novo token' : 'Gerar token'}
               </Button>
             </DialogFooter>
@@ -302,13 +294,11 @@ export function RevokeAgentTokenDialog({
             <Button
               type="submit"
               variant="destructive"
-              disabled={!confirmed || revoke.isPending}
+              loading={revoke.isPending}
+              loadingText="Excluindo token…"
+              disabled={!confirmed}
             >
-              {revoke.isPending ? (
-                <Loader2 className="animate-spin" />
-              ) : (
-                <Trash2 />
-              )}
+              <Trash2 />
               Excluir token
             </Button>
           </AlertDialogFooter>

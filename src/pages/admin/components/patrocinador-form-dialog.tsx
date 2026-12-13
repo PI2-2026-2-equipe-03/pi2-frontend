@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Check, ChevronsUpDown, Loader2, Save } from 'lucide-react'
+import { Check, ChevronsUpDown, Save } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -14,11 +14,7 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command'
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import {
   Form,
   FormControl,
@@ -99,7 +95,10 @@ export function PatrocinadorFormDialog({
   )
 }
 
-function PatrocinadorForm({ patrocinador, onOpenChange }: PatrocinadorFormProps) {
+function PatrocinadorForm({
+  patrocinador,
+  onOpenChange,
+}: PatrocinadorFormProps) {
   const quadrasQuery = useMyQuadras()
   const arenasQuery = useAllMyArenas()
   const initial = initialValues(patrocinador)
@@ -132,7 +131,10 @@ function PatrocinadorForm({ patrocinador, onOpenChange }: PatrocinadorFormProps)
         onOpenChange(false)
         return
       }
-      const body = toUpdatePatrocinadorBody(values as PatrocinadorEditInput, initial)
+      const body = toUpdatePatrocinadorBody(
+        values as PatrocinadorEditInput,
+        initial,
+      )
       if (Object.keys(body).length === 0) {
         toast.info('Nenhuma alteração para salvar')
         onOpenChange(false)
@@ -179,7 +181,9 @@ function PatrocinadorForm({ patrocinador, onOpenChange }: PatrocinadorFormProps)
       <form
         onSubmit={form.handleSubmit(onSubmit)}
         noValidate
-        aria-label={patrocinador ? 'Editar patrocinador' : 'Cadastrar patrocinador'}
+        aria-label={
+          patrocinador ? 'Editar patrocinador' : 'Cadastrar patrocinador'
+        }
         className="grid gap-4"
       >
         {submitError && (
@@ -301,22 +305,21 @@ function PatrocinadorForm({ patrocinador, onOpenChange }: PatrocinadorFormProps)
             type="button"
             variant="outline"
             onClick={() => onOpenChange(false)}
-            disabled={isPending}
+            disabled={isPending || isUploading}
           >
             Cancelar
           </Button>
-          <Button type="submit" disabled={isPending || isUploading}>
-            {isPending || isUploading ? (
-              <>
-                <Loader2 className="size-4 animate-spin mr-2" aria-hidden />
-                Salvando…
-              </>
-            ) : (
-              <>
-                <Save className="size-4 mr-2" aria-hidden />
-                {patrocinador ? 'Salvar alterações' : 'Cadastrar'}
-              </>
-            )}
+          <Button
+            type="submit"
+            loading={isPending || isUploading}
+            loadingText={isUploading ? 'Enviando imagem…' : 'Salvando…'}
+          >
+            <Save className="mr-2 size-4" aria-hidden />
+            {isUploading
+              ? 'Enviando imagem…'
+              : patrocinador
+                ? 'Salvar alterações'
+                : 'Cadastrar'}
           </Button>
         </DialogFooter>
       </form>
@@ -414,7 +417,7 @@ function PatrocinadorQuadraSelect({
           {selectedOptions.map((option) => (
             <span
               key={option.id}
-              className="bg-secondary text-secondary-foreground text-xs px-2 py-0.5 rounded-full flex items-center gap-1"
+              className="bg-secondary text-secondary-foreground flex items-center gap-1 rounded-full px-2 py-0.5 text-xs"
             >
               {option.label}
               <button
@@ -422,7 +425,7 @@ function PatrocinadorQuadraSelect({
                 onClick={() =>
                   onChange(selectedIds.filter((id) => id !== option.id))
                 }
-                className="hover:opacity-70 size-3 flex items-center justify-center rounded-full"
+                className="flex size-3 items-center justify-center rounded-full hover:opacity-70"
                 aria-label={`Remover ${option.label}`}
               >
                 <Check className="size-3" aria-hidden />

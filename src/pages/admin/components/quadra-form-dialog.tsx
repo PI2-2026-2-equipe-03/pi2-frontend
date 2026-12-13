@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Check, ChevronsUpDown, Loader2, Save } from 'lucide-react'
+import { Check, ChevronsUpDown, Save } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -237,17 +237,23 @@ function QuadraForm({ quadra, onOpenChange }: QuadraFormProps) {
           <Button
             type="button"
             variant="outline"
-            disabled={isPending}
+            disabled={isPending || isUploading}
             onClick={() => onOpenChange(false)}
           >
             Cancelar
           </Button>
           <Button
             type="submit"
-            disabled={isPending || isUploading}
-            aria-busy={isPending || isUploading}
+            loading={isPending || isUploading}
+            loadingText={
+              isUploading
+                ? 'Enviando imagem…'
+                : quadra
+                  ? 'Salvando alterações…'
+                  : 'Cadastrando quadra…'
+            }
           >
-            {isPending ? <Loader2 className="animate-spin" /> : <Save />}
+            <Save />
             {isUploading
               ? 'Enviando imagem…'
               : quadra
