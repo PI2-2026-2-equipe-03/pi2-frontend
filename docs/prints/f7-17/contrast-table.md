@@ -26,3 +26,13 @@
 | escuro | Notice danger: border-destructive × card | 4.53 | ✓ | ✓ |
 | escuro | Notice muted: fg × bg-muted/15 (on card) | 10.68 | ✓ | ✓ |
 | escuro | Notice muted: border-border × card | 1.55 | ✗ | ✗ |
+
+---
+
+## Observações ANTES (telas inexistentes)
+
+### s3-inspector-dialog (antes)
+- **Tela inexistente no antes** — as linhas de replay do inspetor não eram clicáveis (`li` sem `role="button"`). O Dialog com vídeo só surgiu depois da implementação (issue F7-17). No ANTES, clicar numa linha não abre diálogo algum.
+
+### s4-save-button (antes)
+- **Estado pendente "Salvando…" não existe no antes** — o botão de submit no ANTES só exibe um *spinner* (`aria-busy="true"`) sem texto de carregamento. O texto "Salvando alterações…" / "Cadastrando arena…" foi adicionado nesta issue (prop `loadingText` do Button). Portanto, o antes-depois real é: **spinner silencioso** → **spinner + "Salvando…"**.
