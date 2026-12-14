@@ -1,4 +1,4 @@
-import { LayoutGrid, List, Search, X } from 'lucide-react'
+import { LayoutGrid, List, MapPin, Search, X } from 'lucide-react'
 import { type ReactNode, useId } from 'react'
 
 import { TechnicalLabel } from '@/components/technical-label'
@@ -9,7 +9,6 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
 } from '@/components/ui/select'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
@@ -17,11 +16,14 @@ import type { InventoryView } from './arena-inventory'
 
 const ALL_CITIES = 'todas'
 
+type CityCount = Record<string, number>
+
 type ArenaFilterBarProps = {
   query: string
   onQueryChange: (value: string) => void
   city: string
   cities: string[]
+  cityCounts: CityCount
   onCityChange: (city: string) => void
   /** arenas the server returned for the filters, across all pages */
   total: number
@@ -46,6 +48,7 @@ export function ArenaFilterBar({
   onQueryChange,
   city,
   cities,
+  cityCounts,
   onCityChange,
   total,
   view,
@@ -108,15 +111,43 @@ export function ArenaFilterBar({
               aria-label="Filtrar pela cidade da arena"
               className="lg:w-60"
             >
-              <SelectValue />
+              {(() => {
+                if (!city || city === ALL_CITIES)
+                  return <span>Todas as cidades</span>
+                const count = cityCounts[city] ?? 0
+                return (
+                  <span className="flex items-center gap-2">
+                    <MapPin
+                      aria-hidden="true"
+                      className="text-muted-foreground size-4 shrink-0"
+                    />
+                    <span>{city}</span>
+                    <span className="text-muted-foreground text-sm">
+                      ({count})
+                    </span>
+                  </span>
+                )
+              })()}
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={ALL_CITIES}>Todas as cidades</SelectItem>
-              {options.map((option) => (
-                <SelectItem key={option} value={option}>
-                  {option}
-                </SelectItem>
-              ))}
+              {options.map((option) => {
+                const count = cityCounts[option] ?? 0
+                return (
+                  <SelectItem key={option} value={option}>
+                    <span className="flex items-center gap-2">
+                      <MapPin
+                        aria-hidden="true"
+                        className="text-muted-foreground size-4 shrink-0"
+                      />
+                      <span>{option}</span>
+                      <span className="text-muted-foreground ml-auto text-sm">
+                        ({count})
+                      </span>
+                    </span>
+                  </SelectItem>
+                )
+              })}
             </SelectContent>
           </Select>
         </Field>

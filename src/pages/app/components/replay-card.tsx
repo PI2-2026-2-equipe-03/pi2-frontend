@@ -23,11 +23,9 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { resolveMediaUrl } from '@/lib/api/mappers'
-import {
-  useCurrentUser,
-  useDeleteReplay,
-} from '@/lib/api/queries'
+import { useCurrentUser, useDeleteReplay } from '@/lib/api/queries'
 import type { DeleteReplayBody } from '@/lib/api/replays'
+import { formatDuration } from '@/lib/dates'
 import { shareReplay } from '@/lib/share-replay'
 import type { ReplayView, UserRole } from '@/lib/types'
 import { useReplayDownload } from '@/lib/use-replay-download'
@@ -89,10 +87,19 @@ export function ReplayCard({ replay }: ReplayCardProps) {
       />
 
       <div className="relative aspect-video overflow-hidden">
+        {/* blurred background from the same image */}
         <ReplayThumb
           src={watchUrl}
           poster={resolveMediaUrl(replay.thumbnailUrl)}
-          className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
+          className="absolute inset-0 -z-10 size-full scale-110 object-cover blur-lg transition-transform duration-500 group-hover:scale-115"
+          alt=""
+          aria-hidden
+        />
+        {/* foreground: full frame with object-contain */}
+        <ReplayThumb
+          src={watchUrl}
+          poster={resolveMediaUrl(replay.thumbnailUrl)}
+          className="size-full object-contain transition-transform duration-500 group-hover:scale-105"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
 
@@ -105,7 +112,7 @@ export function ReplayCard({ replay }: ReplayCardProps) {
         </span>
 
         <span className="bg-background/90 text-foreground absolute right-2 bottom-2 rounded-md px-2 py-0.5 text-xs tabular-nums backdrop-blur">
-          {replay.duration}s
+          {formatDuration(replay.duration)}
         </span>
 
         {replay.sponsor ? (

@@ -1,10 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Check, ChevronsUpDown, Loader2, Save } from 'lucide-react'
+import { Check, ChevronsUpDown, Save } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 
 import { ImageUpload } from '@/components/image-upload'
+import { SelectOptionMedia } from '@/components/select-option-media'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -55,6 +56,8 @@ import {
 import type { Arena, Quadra } from '@/lib/types'
 import { DESKTOP_QUERY, useMediaQuery } from '@/lib/use-media-query'
 import { cn } from '@/lib/utils'
+
+import { ArenaPhoto } from './arena-photo'
 
 type QuadraFormDialogProps = {
   quadra: Quadra | null
@@ -237,17 +240,23 @@ function QuadraForm({ quadra, onOpenChange }: QuadraFormProps) {
           <Button
             type="button"
             variant="outline"
-            disabled={isPending}
+            disabled={isPending || isUploading}
             onClick={() => onOpenChange(false)}
           >
             Cancelar
           </Button>
           <Button
             type="submit"
-            disabled={isPending || isUploading}
-            aria-busy={isPending || isUploading}
+            loading={isPending || isUploading}
+            loadingText={
+              isUploading
+                ? 'Enviando imagem…'
+                : quadra
+                  ? 'Salvando alterações…'
+                  : 'Cadastrando quadra…'
+            }
           >
-            {isPending ? <Loader2 className="animate-spin" /> : <Save />}
+            <Save />
             {isUploading
               ? 'Enviando imagem…'
               : quadra
@@ -294,7 +303,14 @@ function QuadraArenaSelect({
             )}
           >
             <span className="truncate">
-              {selected?.nome ?? 'Selecione a arena'}
+              {selected ? (
+                <SelectOptionMedia
+                  image={<ArenaPhoto arena={selected} />}
+                  title={selected.nome}
+                />
+              ) : (
+                'Selecione a arena'
+              )}
             </span>
             <ChevronsUpDown
               className="size-4 shrink-0 opacity-50"
@@ -327,7 +343,10 @@ function QuadraArenaSelect({
                       )}
                       aria-hidden
                     />
-                    {arena.nome}
+                    <SelectOptionMedia
+                      image={<ArenaPhoto arena={arena} />}
+                      title={arena.nome}
+                    />
                   </CommandItem>
                 ))}
               </CommandGroup>

@@ -111,7 +111,7 @@ export function AvatarUsuario({
         height={256}
         decoding="async"
         draggable={false}
-        className="size-full rounded-full select-none object-cover"
+        className="size-full rounded-full object-cover select-none"
         onError={() => setImageError(true)}
       />
       {papel ? (

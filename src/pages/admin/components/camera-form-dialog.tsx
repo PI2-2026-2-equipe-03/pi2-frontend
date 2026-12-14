@@ -1,9 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Check, ChevronsUpDown, Loader2, Save } from 'lucide-react'
+import { Check, ChevronsUpDown, Save } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 
+import { CameraStatusLabel } from '@/components/camera-status-label'
 import { Button } from '@/components/ui/button'
 import {
   Command,
@@ -37,6 +38,7 @@ import {
 } from '@/components/ui/popover'
 import { useCreateCamera, useUpdateCamera } from '@/lib/api/queries'
 import { hideForbidden } from '@/lib/auth/forbidden-signal'
+import { cameraStatusMeta } from '@/lib/camera-status'
 import { getApiErrorMessage, isForbiddenError } from '@/lib/errors'
 import {
   CAMERA_STATUS_OPTIONS,
@@ -201,8 +203,12 @@ function CameraForm({
           >
             Cancelar
           </Button>
-          <Button type="submit" disabled={isPending} aria-busy={isPending}>
-            {isPending ? <Loader2 className="animate-spin" /> : <Save />}
+          <Button
+            type="submit"
+            loading={isPending}
+            loadingText={camera ? 'Salvando alterações…' : 'Vinculando câmera…'}
+          >
+            <Save />
             {camera ? 'Salvar alterações' : 'Vincular câmera'}
           </Button>
         </DialogFooter>
@@ -243,7 +249,14 @@ function CameraStatusSelect({
             )}
           >
             <span className="truncate">
-              {selected?.label ?? 'Selecione o status'}
+              {selected ? (
+                <CameraStatusLabel
+                  status={selected.value}
+                  className="text-sm"
+                />
+              ) : (
+                'Selecione o status'
+              )}
             </span>
             <ChevronsUpDown
               className="size-4 shrink-0 opacity-50"
@@ -276,7 +289,10 @@ function CameraStatusSelect({
                       )}
                       aria-hidden
                     />
-                    {opt.label}
+                    <CameraStatusLabel status={opt.value} className="text-sm" />
+                    <span className="text-muted-foreground text-2xs ml-2">
+                      {cameraStatusMeta(opt.value).description}
+                    </span>
                   </CommandItem>
                 ))}
               </CommandGroup>

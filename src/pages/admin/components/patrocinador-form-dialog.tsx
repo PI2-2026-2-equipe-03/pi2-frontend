@@ -1,10 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Check, ChevronsUpDown, Loader2, Save } from 'lucide-react'
+import { Check, ChevronsUpDown, Save } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 
 import { ImageUpload } from '@/components/image-upload'
+import { SelectOptionMedia } from '@/components/select-option-media'
 import { Button } from '@/components/ui/button'
 import {
   Command,
@@ -14,11 +15,7 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command'
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import {
   Form,
   FormControl,
@@ -51,8 +48,10 @@ import {
   toCreatePatrocinadorBody,
   toUpdatePatrocinadorBody,
 } from '@/lib/schemas/patrocinador-schema'
-import type { PatrocinadorView } from '@/lib/types'
+import type { PatrocinadorView, Quadra } from '@/lib/types'
 import { cn } from '@/lib/utils'
+
+import { CourtPhoto } from './court-photo'
 
 type PatrocinadorFormDialogProps = {
   // null = register a new sponsor. the sponsor outlives `open` so the fields
@@ -99,7 +98,10 @@ export function PatrocinadorFormDialog({
   )
 }
 
-function PatrocinadorForm({ patrocinador, onOpenChange }: PatrocinadorFormProps) {
+function PatrocinadorForm({
+  patrocinador,
+  onOpenChange,
+}: PatrocinadorFormProps) {
   const quadrasQuery = useMyQuadras()
   const arenasQuery = useAllMyArenas()
   const initial = initialValues(patrocinador)
@@ -132,7 +134,10 @@ function PatrocinadorForm({ patrocinador, onOpenChange }: PatrocinadorFormProps)
         onOpenChange(false)
         return
       }
-      const body = toUpdatePatrocinadorBody(values as PatrocinadorEditInput, initial)
+      const body = toUpdatePatrocinadorBody(
+        values as PatrocinadorEditInput,
+        initial,
+      )
       if (Object.keys(body).length === 0) {
         toast.info('Nenhuma alteração para salvar')
         onOpenChange(false)
@@ -160,18 +165,30 @@ function PatrocinadorForm({ patrocinador, onOpenChange }: PatrocinadorFormProps)
     }
   }
 
-  const arenaById = useMemo(
+  const arenaByName = useMemo(
     () => new Map((arenasQuery.data ?? []).map((a) => [a.id, a.nome])),
+    [arenasQuery.data],
+  )
+  const arenaById = useMemo(
+    () => new Map((arenasQuery.data ?? []).map((a) => [a.id, a])),
     [arenasQuery.data],
   )
 
   const quadraOptions = useMemo(
     () =>
-      (quadrasQuery.data ?? []).map((quadra) => ({
-        id: quadra.id,
-        label: `${quadra.nome} (${arenaById.get(quadra.arenaId) ?? 'arena desconhecida'})`,
-      })),
-    [quadrasQuery.data, arenaById],
+      (quadrasQuery.data ?? []).map((quadra) => {
+        const arenaNome =
+          arenaByName.get(quadra.arenaId) ?? 'arena desconhecida'
+        const arena = quadra.arenaId ? arenaById.get(quadra.arenaId) : null
+        return {
+          id: quadra.id,
+          quadra,
+          arena: arena ? { nome: arena.nome, fotoUrl: arena.fotoUrl } : null,
+          arenaNome,
+          label: `${quadra.nome} (${arenaNome})`,
+        }
+      }),
+    [quadrasQuery.data, arenaById, arenaByName],
   )
 
   return (
@@ -179,7 +196,9 @@ function PatrocinadorForm({ patrocinador, onOpenChange }: PatrocinadorFormProps)
       <form
         onSubmit={form.handleSubmit(onSubmit)}
         noValidate
-        aria-label={patrocinador ? 'Editar patrocinador' : 'Cadastrar patrocinador'}
+        aria-label={
+          patrocinador ? 'Editar patrocinador' : 'Cadastrar patrocinador'
+        }
         className="grid gap-4"
       >
         {submitError && (
@@ -301,22 +320,21 @@ function PatrocinadorForm({ patrocinador, onOpenChange }: PatrocinadorFormProps)
             type="button"
             variant="outline"
             onClick={() => onOpenChange(false)}
-            disabled={isPending}
+            disabled={isPending || isUploading}
           >
             Cancelar
           </Button>
-          <Button type="submit" disabled={isPending || isUploading}>
-            {isPending || isUploading ? (
-              <>
-                <Loader2 className="size-4 animate-spin mr-2" aria-hidden />
-                Salvando…
-              </>
-            ) : (
-              <>
-                <Save className="size-4 mr-2" aria-hidden />
-                {patrocinador ? 'Salvar alterações' : 'Cadastrar'}
-              </>
-            )}
+          <Button
+            type="submit"
+            loading={isPending || isUploading}
+            loadingText={isUploading ? 'Enviando imagem…' : 'Salvando…'}
+          >
+            <Save className="mr-2 size-4" aria-hidden />
+            {isUploading
+              ? 'Enviando imagem…'
+              : patrocinador
+                ? 'Salvar alterações'
+                : 'Cadastrar'}
           </Button>
         </DialogFooter>
       </form>
@@ -325,7 +343,13 @@ function PatrocinadorForm({ patrocinador, onOpenChange }: PatrocinadorFormProps)
 }
 
 // quadra selector with search over the management list (CLI-scoped)
-type QuadraOption = { id: string; label: string }
+type QuadraOption = {
+  id: string
+  quadra: Quadra
+  arenaNome: string
+  label: string
+  arena: Pick<import('@/lib/types').Arena, 'nome' | 'fotoUrl'> | null
+}
 
 interface PatrocinadorQuadraSelectProps {
   value: string[] | undefined
@@ -401,7 +425,17 @@ function PatrocinadorQuadraSelect({
                       )}
                       aria-hidden
                     />
-                    {option.label}
+                    <SelectOptionMedia
+                      image={
+                        <CourtPhoto
+                          quadra={option.quadra}
+                          arena={{ nome: option.arenaNome, fotoUrl: null }}
+                          informative
+                        />
+                      }
+                      title={option.quadra.nome}
+                      description={option.arenaNome}
+                    />
                   </CommandItem>
                 ))}
               </CommandGroup>
@@ -414,15 +448,26 @@ function PatrocinadorQuadraSelect({
           {selectedOptions.map((option) => (
             <span
               key={option.id}
-              className="bg-secondary text-secondary-foreground text-xs px-2 py-0.5 rounded-full flex items-center gap-1"
+              className="bg-secondary text-secondary-foreground flex items-center gap-1 rounded-full px-2 py-0.5 text-xs"
             >
-              {option.label}
+              <SelectOptionMedia
+                image={
+                  <CourtPhoto
+                    quadra={option.quadra}
+                    arena={{ nome: option.arenaNome, fotoUrl: null }}
+                    informative
+                    className="size-6"
+                  />
+                }
+                title={option.quadra.nome}
+                description={option.arenaNome}
+              />
               <button
                 type="button"
                 onClick={() =>
                   onChange(selectedIds.filter((id) => id !== option.id))
                 }
-                className="hover:opacity-70 size-3 flex items-center justify-center rounded-full"
+                className="flex size-3 items-center justify-center rounded-full hover:opacity-70"
                 aria-label={`Remover ${option.label}`}
               >
                 <Check className="size-3" aria-hidden />

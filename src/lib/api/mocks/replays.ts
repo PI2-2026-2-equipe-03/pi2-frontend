@@ -15,6 +15,7 @@ import type {
 import { localDateKey } from '@/lib/dates'
 import { UserFacingError } from '@/lib/errors'
 import { REPLAY_VIEWS } from '@/lib/mocks'
+import { REPLAY_DURATION_SECONDS } from '@/lib/types'
 
 const MOCK_DELAY_MS = 400
 
@@ -47,7 +48,8 @@ function toReplayDto(view: (typeof REPLAY_VIEWS)[number]): ReplayDto {
     courtName: view.court.nome,
     arenaName: view.arena.nome,
     city: view.city,
-    duration: view.duration,
+    // backend always sends duration; mock uses the RF-05 constant as fallback
+    duration: view.duration ?? REPLAY_DURATION_SECONDS,
     // same envelope as the api, so mock mode exercises the sponsor badge
     // through the same projection the backend feeds
     sponsors: view.sponsor
@@ -132,7 +134,8 @@ export async function getReplay(
       court: { id: view.court.id, name: view.court.nome },
       city: view.city,
       recordedAt: view.recordedAt,
-      duration: view.duration,
+      // backend always sends duration; mock uses the RF-05 constant as fallback
+      duration: view.duration ?? REPLAY_DURATION_SECONDS,
       videoUrl: view.arquivoUrl,
       thumbnailUrl: view.thumbnailUrl || null,
       expiresAt: view.expiresAt,

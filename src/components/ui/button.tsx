@@ -56,6 +56,7 @@ function Button({
   size = 'default',
   asChild = false,
   loading = false,
+  loadingText,
   children,
   disabled,
   ...props
@@ -64,6 +65,8 @@ function Button({
     asChild?: boolean
     /** pending state: brand loader before the label, button inert and busy */
     loading?: boolean
+    /** optional text to show while loading; when omitted, children are kept alongside the loader */
+    loadingText?: string
   }) {
   const Comp = asChild ? Slot.Root : 'button'
   // asChild cannot take a sibling next to its child, so loading is a no-op there
@@ -89,7 +92,7 @@ function Button({
       {showLoader ? (
         <>
           <RepetecoLoader label="" className="size-4 shrink-0" />
-          {children}
+          {loadingText ?? children}
         </>
       ) : (
         children

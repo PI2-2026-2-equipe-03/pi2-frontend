@@ -1,10 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Check, ChevronsUpDown, Loader2, Save, User } from 'lucide-react'
+import { Check, ChevronsUpDown, Save, User } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
+import { AvatarUsuario } from '@/components/avatar-usuario'
 import { ImageUpload } from '@/components/image-upload'
 import { Button } from '@/components/ui/button'
 import {
@@ -108,6 +109,14 @@ function ManagerCombobox({
     [managers, value],
   )
 
+  // construct UsuarioAvatar for AvatarUsuario (managers are always CLI role)
+  const toUsuarioAvatar = (manager: ManagerOption) => ({
+    id: manager.id,
+    name: manager.name,
+    email: manager.email,
+    role: 'CLI' as const,
+  })
+
   return (
     <div className="grid gap-1">
       <Popover open={open} onOpenChange={setOpen}>
@@ -125,7 +134,16 @@ function ManagerCombobox({
             disabled={disabled || loading || loadFailed}
           >
             <span className="flex min-w-0 items-center gap-2">
-              <User className="size-4 shrink-0 opacity-50" aria-hidden />
+              {selected ? (
+                <AvatarUsuario
+                  usuario={toUsuarioAvatar(selected)}
+                  className="size-6 shrink-0"
+                  alt=""
+                  mostrarPapel
+                />
+              ) : (
+                <User className="size-4 shrink-0 opacity-50" aria-hidden />
+              )}
               <span className="truncate">
                 {loading
                   ? 'Carregando gestores…'
@@ -169,7 +187,13 @@ function ManagerCombobox({
                       )}
                       aria-hidden
                     />
-                    <div className="flex min-w-0 flex-col">
+                    <AvatarUsuario
+                      usuario={toUsuarioAvatar(manager)}
+                      className="size-6 shrink-0"
+                      alt=""
+                      mostrarPapel
+                    />
+                    <div className="ml-2 flex min-w-0 flex-col">
                       <span className="truncate">{manager.name}</span>
                       <span className="text-muted-foreground truncate text-xs">
                         {manager.email}
@@ -402,10 +426,10 @@ function ArenaForm({ arena, onOpenChange }: ArenaFormProps) {
           <Button
             type="submit"
             variant="brand"
-            disabled={isPending}
-            aria-busy={isPending}
+            loading={isPending}
+            loadingText={arena ? 'Salvando alterações…' : 'Cadastrando arena…'}
           >
-            {isPending ? <Loader2 className="animate-spin" /> : <Save />}
+            <Save />
             {arena ? 'Salvar alterações' : 'Cadastrar arena'}
           </Button>
         </DialogFooter>

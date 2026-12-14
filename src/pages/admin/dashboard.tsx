@@ -3,7 +3,10 @@ import { useLocation } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { EditorialPageHeader } from '@/components/editorial-page-header'
-import { ADMIN_NAV_ITEMS,sectionNumberFor } from '@/components/navigation/nav-items'
+import {
+  ADMIN_NAV_ITEMS,
+  sectionNumberFor,
+} from '@/components/navigation/nav-items'
 import { QueryErrorState } from '@/components/query-error-state'
 import { Button } from '@/components/ui/button'
 import type { AdminMetricsDto, ManagerMetricsDto } from '@/lib/api/metrics'
@@ -12,7 +15,6 @@ import {
   useCurrentUser,
   useManagerMetrics,
 } from '@/lib/api/queries'
-import { cn } from '@/lib/utils'
 import { DashboardMetricStrip } from '@/pages/admin/components/dashboard-metric-strip'
 import {
   RankingChart,
@@ -148,16 +150,11 @@ export function Dashboard() {
         secondaryAction={
           <Button
             variant="outline"
-            disabled={metrics.isFetching}
-            aria-busy={metrics.isFetching}
+            loading={metrics.isFetching}
+            loadingText="Atualizando…"
             onClick={() => void handleRefresh()}
           >
-            <RefreshCw
-              className={cn(
-                'size-4 md:size-5',
-                metrics.isFetching && 'animate-spin',
-              )}
-            />
+            <RefreshCw className="size-4 md:size-5" aria-hidden />
             Atualizar
           </Button>
         }

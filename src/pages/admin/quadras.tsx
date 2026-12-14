@@ -6,7 +6,10 @@ import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog'
 import { CourtGraphic } from '@/components/court-graphic'
 import { EditorialPageHeader } from '@/components/editorial-page-header'
 import { EmptyState } from '@/components/empty-state'
-import { ADMIN_NAV_ITEMS,sectionNumberFor } from '@/components/navigation/nav-items'
+import {
+  ADMIN_NAV_ITEMS,
+  sectionNumberFor,
+} from '@/components/navigation/nav-items'
 import { QueryErrorState } from '@/components/query-error-state'
 import { Button } from '@/components/ui/button'
 import {

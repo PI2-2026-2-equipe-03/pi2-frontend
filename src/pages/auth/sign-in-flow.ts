@@ -11,7 +11,11 @@ export async function performSignIn(input: {
   password: string
   rememberMe?: boolean
 }): Promise<void> {
-  await loginUser({ email: input.email, password: input.password, rememberMe: input.rememberMe })
+  await loginUser({
+    email: input.email,
+    password: input.password,
+    rememberMe: input.rememberMe,
+  })
   await authClient.getSession()
   setRememberMe(input.rememberMe ?? true)
 }

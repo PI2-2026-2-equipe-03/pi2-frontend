@@ -1,7 +1,8 @@
 import Axios from 'axios'
-import { LayoutGrid, Loader2, Trash2 } from 'lucide-react'
+import { LayoutGrid, Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
+import { Notice } from '@/components/notice'
 import { TechnicalLabel } from '@/components/technical-label'
 import {
   AlertDialog,
@@ -95,18 +96,17 @@ export function DeleteArenaDialog({
         </AlertDialogHeader>
 
         {hasCourts ? (
-          <div
-            role="alert"
-            className="border-warning bg-warning/10 grid gap-1 rounded-sm border-l-4 p-3 text-sm"
-          >
-            <p className="font-medium">
-              A {arena?.nome} ainda tem quadras e não pode ser excluída.
-            </p>
-            <p>
-              Exclua as quadras dela em Quadras e depois volte aqui para excluir
-              a arena.
-            </p>
-          </div>
+          <Notice tone="warning">
+            <div className="grid gap-1">
+              <p className="font-medium">
+                A {arena?.nome} ainda tem quadras e não pode ser excluída.
+              </p>
+              <p>
+                Exclua as quadras dela em Quadras e depois volte aqui para
+                excluir a arena.
+              </p>
+            </div>
+          </Notice>
         ) : null}
         {errorMessage ? (
           <p role="alert" className="text-destructive text-sm font-medium">
@@ -131,15 +131,11 @@ export function DeleteArenaDialog({
             <Button
               type="button"
               variant="destructive"
-              disabled={remove.isPending}
-              aria-busy={remove.isPending}
+              loading={remove.isPending}
+              loadingText="Excluindo arena…"
               onClick={handleDelete}
             >
-              {remove.isPending ? (
-                <Loader2 className="animate-spin" />
-              ) : (
-                <Trash2 />
-              )}
+              <Trash2 />
               Excluir arena
             </Button>
           )}

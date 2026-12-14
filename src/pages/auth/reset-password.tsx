@@ -95,9 +95,7 @@ export function ResetPassword() {
   return (
     <AuthCard>
       <div className="mb-6 space-y-1">
-        <h1 className="text-tg-brand-text text-2xl font-bold">
-          Nova senha
-        </h1>
+        <h1 className="text-tg-brand-text text-2xl font-bold">Nova senha</h1>
         <p className="text-muted-foreground text-sm">
           Defina a nova senha para acessar sua conta.
         </p>

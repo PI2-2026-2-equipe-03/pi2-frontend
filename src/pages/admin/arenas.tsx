@@ -7,7 +7,10 @@ import { toast } from 'sonner'
 import { CourtGraphic } from '@/components/court-graphic'
 import { EditorialPageHeader } from '@/components/editorial-page-header'
 import { EmptyState } from '@/components/empty-state'
-import { ADMIN_NAV_ITEMS,sectionNumberFor } from '@/components/navigation/nav-items'
+import {
+  ADMIN_NAV_ITEMS,
+  sectionNumberFor,
+} from '@/components/navigation/nav-items'
 import { PaginationControl } from '@/components/pagination-control'
 import { QueryErrorState } from '@/components/query-error-state'
 import { Button } from '@/components/ui/button'
@@ -149,6 +152,13 @@ export function AdminArenas() {
   const cities = [...new Set(allArenas.map((arena) => arena.cidade))].sort(
     (a, b) => a.localeCompare(b, 'pt-BR'),
   )
+  const cityCounts = allArenas.reduce(
+    (acc, arena) => {
+      acc[arena.cidade] = (acc[arena.cidade] ?? 0) + 1
+      return acc
+    },
+    {} as Record<string, number>,
+  )
   // with no arena at all there is nothing to search or filter yet
   const filtered = Boolean(search || cidade)
   const showFilters =
@@ -234,6 +244,7 @@ export function AdminArenas() {
             }}
             city={cidade}
             cities={cities}
+            cityCounts={cityCounts}
             onCityChange={(value) => {
               void setCidade(value || null)
               pagination.setPage(1)

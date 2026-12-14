@@ -45,9 +45,7 @@ const EMPTY_FORM: ReplayDeleteInput = { reason: '' }
 // 404 from the DELETE means the replay is already gone: deleted by someone
 // else, or the retention window expired while this screen was rendered
 function isNotFoundError(error: unknown): boolean {
-  return (
-    Axios.isAxiosError(error) && error.response?.status === 404
-  )
+  return Axios.isAxiosError(error) && error.response?.status === 404
 }
 
 // exclusive to replay deletion: the reason field is required, goes to audit
@@ -108,8 +106,9 @@ export function DeleteReplayDialog({
           </AlertDialogTitle>
           <AlertDialogDescription asChild>
             <span>
-              Tem certeza que deseja excluir o replay de <strong>{replayTitle}</strong>?
-              Esta ação é definitiva e será registrada em auditoria.
+              Tem certeza que deseja excluir o replay de{' '}
+              <strong>{replayTitle}</strong>? Esta ação é definitiva e será
+              registrada em auditoria.
             </span>
           </AlertDialogDescription>
         </AlertDialogHeader>
@@ -145,15 +144,13 @@ export function DeleteReplayDialog({
             ) : null}
 
             <AlertDialogFooter className="mt-4">
-              <AlertDialogCancel disabled={isPending}>Cancelar</AlertDialogCancel>
+              <AlertDialogCancel disabled={isPending}>
+                Cancelar
+              </AlertDialogCancel>
               {/* Button em vez de AlertDialogAction: o Action do radix é um
                   DialogClose e fecha no clique antes de o form validar; o
                   submit nativo deixa o zod barrar o motivo curto */}
-              <Button
-                type="submit"
-                variant="destructive"
-                loading={isPending}
-              >
+              <Button type="submit" variant="destructive" loading={isPending}>
                 <Trash2 className="size-4" />
                 Excluir
               </Button>

@@ -241,26 +241,60 @@ function seedTime(daysAgo: number, hour: number, minute: number): string {
 
 // two seeds sit past the window on purpose, so the date filter has something
 // to hide; the 22:30 one is the timezone edge case
+// status variety for inspector testing: available, pending, deleted
 const REPLAY_SEEDS: ReadonlyArray<{
   id: Id
   courtId: Id
   recordedAt: string
+  status: 'available' | 'pending' | 'deleted'
 }> = [
-  { id: '1001', courtId: '101', recordedAt: seedTime(0, 18, 30) },
-  { id: '1002', courtId: '103', recordedAt: seedTime(1, 20, 15) },
-  { id: '1003', courtId: '105', recordedAt: seedTime(2, 17, 0) },
-  { id: '1004', courtId: '107', recordedAt: seedTime(3, 19, 45) },
-  { id: '1005', courtId: '108', recordedAt: seedTime(4, 22, 30) },
+  {
+    id: '1001',
+    courtId: '101',
+    recordedAt: seedTime(0, 18, 30),
+    status: 'available',
+  },
+  {
+    id: '1002',
+    courtId: '103',
+    recordedAt: seedTime(1, 20, 15),
+    status: 'available',
+  },
+  {
+    id: '1003',
+    courtId: '105',
+    recordedAt: seedTime(2, 17, 0),
+    status: 'pending',
+  },
+  {
+    id: '1004',
+    courtId: '107',
+    recordedAt: seedTime(3, 19, 45),
+    status: 'available',
+  },
+  {
+    id: '1005',
+    courtId: '108',
+    recordedAt: seedTime(4, 22, 30),
+    status: 'deleted',
+  },
   {
     id: '1006',
     courtId: '102',
     recordedAt: seedTime(RETENTION_DAYS - 1, 16, 0),
+    status: 'available',
   },
-  { id: '1007', courtId: '104', recordedAt: seedTime(RETENTION_DAYS, 18, 0) },
+  {
+    id: '1007',
+    courtId: '104',
+    recordedAt: seedTime(RETENTION_DAYS, 18, 0),
+    status: 'available',
+  },
   {
     id: '1008',
     courtId: '106',
     recordedAt: seedTime(RETENTION_DAYS + 2, 20, 0),
+    status: 'available',
   },
 ]
 
@@ -278,7 +312,7 @@ export const REPLAYS: readonly Replay[] = REPLAY_SEEDS.map((seed) => {
     arquivoUrl: `/replays/${seed.id}/stream`,
     dataGeracao: `${yyyy}-${mm}-${dd}`,
     horaGeracao: `${hh}:${mi}:${ss}`,
-    status: 'available',
+    status: seed.status,
     criadoEm: seed.recordedAt,
     expiraEm: plus7days(seed.recordedAt),
   }

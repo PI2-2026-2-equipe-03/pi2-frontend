@@ -6,7 +6,10 @@ import { useLocation } from 'react-router-dom'
 import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog'
 import { EditorialPageHeader } from '@/components/editorial-page-header'
 import { EmptyState } from '@/components/empty-state'
-import { ADMIN_NAV_ITEMS,sectionNumberFor } from '@/components/navigation/nav-items'
+import {
+  ADMIN_NAV_ITEMS,
+  sectionNumberFor,
+} from '@/components/navigation/nav-items'
 import { QueryErrorState } from '@/components/query-error-state'
 import { TechnicalLabel } from '@/components/technical-label'
 import { Button } from '@/components/ui/button'
@@ -127,7 +130,7 @@ export function AdminPatrocinadores() {
         title="Patrocinadores"
         description="Cada marca aparece como selo nos replays das quadras em que está vinculada. Aqui você vê o que existe e onde está."
         primaryAction={
-          (role === 'CLI' || role === 'ADM') ? (
+          role === 'CLI' || role === 'ADM' ? (
             <Button variant="brand" onClick={() => handleEdit(null)}>
               <Plus className="size-4" />
               Cadastrar patrocinador

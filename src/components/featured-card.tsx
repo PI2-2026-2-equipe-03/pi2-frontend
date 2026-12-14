@@ -31,13 +31,18 @@ export function FeaturedCard({ replay }: FeaturedCardProps) {
       }}
       className="group bg-tg-brand-blue relative aspect-[4/3] overflow-hidden rounded-2xl shadow-md md:aspect-[21/9]"
     >
-      {/* camada 1: frame do replay */}
+      {/* camada 1: blurred background from the same image */}
       <ReplayThumb
         src={resolveMediaUrl(replay.arquivoUrl)}
         poster={resolveMediaUrl(replay.thumbnailUrl)}
-        className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105"
-        // a arte do placeholder tem um disco de play no meio que cai sobre o
-        // texto em 4:3; no celular o azul da marca atrás dos gradientes basta
+        className="absolute inset-0 -z-10 size-full scale-110 object-cover blur-lg transition-transform duration-500 group-hover:scale-115"
+        placeholderClassName="max-md:hidden"
+      />
+      {/* camada 2: foreground: full frame with object-contain */}
+      <ReplayThumb
+        src={resolveMediaUrl(replay.arquivoUrl)}
+        poster={resolveMediaUrl(replay.thumbnailUrl)}
+        className="absolute inset-0 size-full object-contain transition-transform duration-500 group-hover:scale-105"
         placeholderClassName="max-md:hidden"
       />
 
@@ -89,7 +94,7 @@ export function FeaturedCardSkeleton() {
   return (
     <Skeleton
       aria-hidden
-      className="aspect-[4/3] rounded-2xl md:aspect-[21/9]"
+      className="aspect-[9/16] rounded-2xl md:aspect-[21/9]"
     />
   )
 }

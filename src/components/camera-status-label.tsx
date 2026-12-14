@@ -39,7 +39,7 @@ export function CameraStatusLabel({
         className={cn(
           'size-4 shrink-0',
           meta.icon === 'ativa' && 'text-success',
-          meta.icon === 'manutencao' && 'text-warning',
+          meta.icon === 'manutencao' && 'text-warning-strong',
           meta.icon === 'inativa' && 'text-muted-foreground',
         )}
       />

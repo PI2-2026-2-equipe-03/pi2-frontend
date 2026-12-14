@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { ChevronRight, MapPin, RefreshCw, X } from 'lucide-react'
+import { ChevronRight, CircleSlash, MapPin, RefreshCw, X } from 'lucide-react'
 import { useQueryState } from 'nuqs'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -34,6 +34,7 @@ import {
   useQuadras,
   useReplays,
 } from '@/lib/api/queries'
+import { formatDuration } from '@/lib/dates'
 import { getApiErrorMessage } from '@/lib/errors'
 import { motionTokens } from '@/lib/motion'
 import { usePagination } from '@/lib/pagination'
@@ -118,15 +119,10 @@ function CourtRecentReplays({ courtId }: { courtId: Quadra['id'] }) {
           variant="brandOutline"
           size="sm"
           onClick={() => void replaysQuery.refetch()}
-          disabled={replaysQuery.isRefetching}
-          aria-busy={replaysQuery.isRefetching}
+          loading={replaysQuery.isRefetching}
+          loadingText="Tentando de novo…"
         >
-          <RefreshCw
-            className={cn(
-              'size-4 md:size-5',
-              replaysQuery.isRefetching && 'animate-spin',
-            )}
-          />
+          <RefreshCw className="size-4 md:size-5" />
           Tentar novamente
         </Button>
       </div>
@@ -151,13 +147,20 @@ function CourtRecentReplays({ courtId }: { courtId: Quadra['id'] }) {
             className="focus-visible:ring-ring group block rounded-md focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
           >
             <div className="relative h-24 w-full overflow-hidden rounded-md sm:h-[6.25rem]">
+              {/* blurred background from the same image */}
               <ReplayThumb
                 src={resolveMediaUrl(replay.arquivoUrl)}
                 poster={resolveMediaUrl(replay.thumbnailUrl)}
-                className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+                className="absolute inset-0 -z-10 size-full scale-110 object-cover blur-lg transition-transform duration-300 group-hover:scale-115"
+              />
+              {/* foreground: full frame with object-contain */}
+              <ReplayThumb
+                src={resolveMediaUrl(replay.arquivoUrl)}
+                poster={resolveMediaUrl(replay.thumbnailUrl)}
+                className="size-full object-contain transition-transform duration-300 group-hover:scale-105"
               />
               <span className="bg-background/90 text-foreground absolute right-1.5 bottom-1.5 rounded-md px-1.5 py-0.5 text-[10px] tabular-nums backdrop-blur">
-                {replay.duration}s
+                {formatDuration(replay.duration)}
               </span>
               <div className="absolute top-1.5 left-1.5">
                 <ReplayExpiry expiresAt={replay.expiresAt} withIcon={false} />
@@ -214,7 +217,7 @@ function QuadraCard({
           <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
         ) : null}
         <Badge
-          variant={quadra.disponivel ? 'success' : 'destructive'}
+          variant={quadra.disponivel ? 'success' : 'secondary'}
           className="absolute top-2 right-2 backdrop-blur"
         >
           {quadra.disponivel ? 'Disponível' : 'Indisponível'}
@@ -257,7 +260,7 @@ function QuadraCard({
           )
         }
         titleAside={
-          <Badge variant={quadra.disponivel ? 'success' : 'destructive'}>
+          <Badge variant={quadra.disponivel ? 'success' : 'secondary'}>
             {quadra.disponivel ? 'Disponível' : 'Indisponível'}
           </Badge>
         }
@@ -315,10 +318,17 @@ function QuadraCard({
               'absolute top-3 left-3 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold backdrop-blur',
               quadra.disponivel
                 ? 'bg-success text-success-foreground'
-                : 'bg-danger text-danger-foreground',
+                : 'bg-muted text-muted-foreground',
             )}
           >
-            {quadra.disponivel ? 'Disponível' : 'Indisponível'}
+            {quadra.disponivel ? (
+              'Disponível'
+            ) : (
+              <>
+                <CircleSlash className="size-3 shrink-0" aria-hidden="true" />
+                Indisponível
+              </>
+            )}
           </span>
 
           {/* this dialog only exists at >= 48rem, so `dense` here is purely a
