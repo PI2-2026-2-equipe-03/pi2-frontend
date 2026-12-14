@@ -74,7 +74,7 @@ export const arenaSchema = z.object({
     .nullable(),
   // clienteId is required for ADM creating an arena (POST /arenas requires it).
   // CLI does not send it (backend uses their own id). Not used on edit.
-  clienteId: z.string().uuid().optional(),
+  clienteId: z.guid().optional(),
 })
 
 export type ArenaInput = z.infer<typeof arenaSchema>
