@@ -2,7 +2,7 @@ import { env } from '@/env'
 import * as mocks from '@/lib/api/mocks/uploads'
 import { customInstance } from '@/lib/api/mutator/axios-instance'
 
-export type UploadContext = 'arena' | 'court' | 'sponsor' | 'avatar'
+export type UploadContext = 'arena' | 'court' | 'frame' | 'sponsor' | 'avatar'
 
 export type UploadImageResponse = {
   url: string
