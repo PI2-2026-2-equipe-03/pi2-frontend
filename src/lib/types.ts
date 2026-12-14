@@ -1,5 +1,12 @@
 // tipos alinhados ao MER do projeto (ver docs/design-de-sistema/)
 
+import type {
+  AspectRatio,
+  Background,
+  Crop,
+  VideoPosition,
+} from '@/lib/composition-geometry'
+
 // o backend emite UUID em toda entidade
 export type Id = string
 
@@ -78,6 +85,8 @@ export type Patrocinador = {
 // fotoUrl nullable porque a coluna foto_url aceita null no banco.
 export type PatrocinadorView = Omit<Patrocinador, 'fotoUrl'> & {
   fotoUrl: string | null
+  // 0 < escala <= 1: logo size relative to its cell on the replay
+  escala: number
   quadraIds: Id[]
 }
 
@@ -123,6 +132,29 @@ export type ReplayDetailView = {
   expiresAt: string | null
   arquivoUrl: string
   thumbnailUrl: string
+}
+
+// camera composition as the editor consumes it: dates are Date, the rest is
+// the DTO as it comes (videoPosition stays 'center' | 'high')
+export type CompositionView = {
+  cameraId: Id
+  inherited: boolean
+  aspectRatio: AspectRatio
+  crop: Crop
+  videoPosition: VideoPosition
+  background: Background
+  version: number | null
+  updatedAt: Date | null
+  updatedBy: { id: Id; name: string } | null
+  applied: { version: number; at: Date } | null
+  frame: {
+    url: string
+    source: 'agent' | 'manual'
+    width: number
+    height: number
+    capturedAt: Date
+  } | null
+  agentLastSeenAt: Date | null
 }
 
 export type RecordingLog = {

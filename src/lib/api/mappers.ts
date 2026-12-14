@@ -1,4 +1,5 @@
 import type { ArenaAgentTokenDto, ArenaDto } from '@/lib/api/arenas'
+import type { CameraCompositionDto } from '@/lib/api/camera-composition'
 import type { CameraDto } from '@/lib/api/cameras'
 import type { PatrocinadorDto } from '@/lib/api/patrocinadores'
 import type { QuadraDto } from '@/lib/api/quadras'
@@ -14,6 +15,7 @@ import {
   type ArenaAgentStatus,
   type Camera,
   type CameraStatus,
+  type CompositionView,
   type PatrocinadorByCourt,
   type PatrocinadorView,
   type Quadra,
@@ -83,6 +85,8 @@ export function toPatrocinador(dto: PatrocinadorDto): PatrocinadorView {
     fotoUrl: dto.imageUrl,
     duracao: dto.duration,
     valor: dto.value,
+    // backends before pi2-backend#97 send no scale; 1 is the agent's default
+    escala: dto.scale ?? 1,
     quadraIds: dto.courtIds,
   }
 }
@@ -185,5 +189,21 @@ export function toPatrocinadorByCourt(
     duracao: dto.duration,
     valor: dto.value,
     quadraIds: dto.courtIds,
+  }
+}
+
+const toDate = (iso: string | null) => (iso ? new Date(iso) : null)
+
+export function toCompositionView(dto: CameraCompositionDto): CompositionView {
+  return {
+    ...dto,
+    updatedAt: toDate(dto.updatedAt),
+    applied: dto.applied
+      ? { version: dto.applied.version, at: new Date(dto.applied.at) }
+      : null,
+    frame: dto.frame
+      ? { ...dto.frame, capturedAt: new Date(dto.frame.capturedAt) }
+      : null,
+    agentLastSeenAt: toDate(dto.agentLastSeenAt),
   }
 }
