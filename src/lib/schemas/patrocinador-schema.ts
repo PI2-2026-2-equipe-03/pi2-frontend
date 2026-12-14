@@ -76,7 +76,7 @@ export const patrocinadorCreateSchema = z.object({
       `O valor pode ter no máximo ${PATROCINADOR_VALUE_MAX}`,
     ),
   courtIds: z
-    .array(z.string().uuid())
+    .array(z.guid())
     .min(1, 'Selecione ao menos uma quadra')
     .max(
       PATROCINADOR_COURTS_MAX,
@@ -121,7 +121,7 @@ export const patrocinadorEditSchema = z.object({
     )
     .optional(),
   courtIds: z
-    .array(z.string().uuid())
+    .array(z.guid())
     .max(
       PATROCINADOR_COURTS_MAX,
       `No máximo ${PATROCINADOR_COURTS_MAX} quadras`,
