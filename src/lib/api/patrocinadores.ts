@@ -12,6 +12,8 @@ export type PatrocinadorDto = {
   duration: number
   // the backend casts NUMERIC to float8, so this is a number, not a string
   value: number
+  // 0 < scale <= 1, two decimals; how big the logo is drawn on the replay
+  scale: number
   courtIds: string[]
 }
 
@@ -20,6 +22,7 @@ export type CreatePatrocinadorBody = {
   imageUrl?: string | null
   duration: number
   value: number
+  scale?: number
   courtIds?: string[]
 }
 

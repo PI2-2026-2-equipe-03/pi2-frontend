@@ -19,6 +19,7 @@ let rows: PatrocinadorDto[] = PATROCINADORES.map((p) => ({
   imageUrl: p.fotoUrl,
   duration: p.duracao,
   value: p.valor,
+  scale: 1,
   courtIds: QUADRA_PATROCINADORES.filter(
     (link) => link.patrocinadorId === p.id,
   ).map((link) => link.quadraId),
@@ -45,6 +46,7 @@ export async function createPatrocinador(
     imageUrl: body.imageUrl ?? null,
     duration: body.duration,
     value: body.value,
+    scale: body.scale ?? 1,
     courtIds: body.courtIds ?? [],
   }
   rows = [...rows, newPatrocinador]
@@ -66,6 +68,7 @@ export async function updatePatrocinador(
     ...(body.imageUrl !== undefined && { imageUrl: body.imageUrl }),
     ...(body.duration !== undefined && { duration: body.duration }),
     ...(body.value !== undefined && { value: body.value }),
+    ...(body.scale !== undefined && { scale: body.scale }),
     ...(body.courtIds !== undefined && { courtIds: body.courtIds }),
   }
   rows = rows.map((p, i) => (i === index ? updated : p))

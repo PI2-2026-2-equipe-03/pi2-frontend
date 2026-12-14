@@ -21,6 +21,14 @@ import {
   type UpdateArenaBody,
 } from '@/lib/api/arenas'
 import {
+  getComposition,
+  resetComposition,
+  saveComposition,
+  type SaveCompositionBody,
+  setCameraFrame,
+  type SetCameraFrameBody,
+} from '@/lib/api/camera-composition'
+import {
   createCamera,
   deleteCamera,
   listCameras,
@@ -40,6 +48,7 @@ import {
   toArena,
   toArenaAgentStatus,
   toCamera,
+  toCompositionView,
   toPatrocinador,
   toPatrocinadorByCourt,
   toQuadra,
@@ -84,6 +93,7 @@ import type {
   Arena,
   ArenaAgentStatus,
   Camera,
+  CompositionView,
   Id,
   PatrocinadorByCourt,
   PatrocinadorView,
@@ -109,6 +119,8 @@ export const queryKeys = {
   quadraList: (params: ListQuadrasParams) =>
     ['quadras', 'list', params] as const,
   cameras: ['cameras'] as const,
+  cameraComposition: (id: string | undefined) =>
+    ['cameras', 'composition', id] as const,
   patrocinadores: ['patrocinadores'] as const,
   replays: ['replays'] as const,
   replayList: (params: ListReplaysParams) =>
@@ -219,6 +231,49 @@ export function useCameras() {
     queryKey: queryKeys.cameras,
     queryFn: listCameras,
     select: (response): Camera[] => response.data.map(toCamera),
+  })
+}
+
+// the editor owns the draft, so the server copy must not refetch under it
+export function useCameraComposition(id: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.cameraComposition(id),
+    queryFn: () => getComposition(id!),
+    enabled: Boolean(id),
+    select: (response): CompositionView => toCompositionView(response.data),
+    refetchOnWindowFocus: false,
+    retry: false,
+    staleTime: 0,
+  })
+}
+
+export function useSaveComposition(cameraId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: SaveCompositionBody) => saveComposition(cameraId, body),
+    onSuccess: (response) =>
+      queryClient.setQueryData(queryKeys.cameraComposition(cameraId), response),
+  })
+}
+
+export function useResetComposition(cameraId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => resetComposition(cameraId),
+    // DELETE answers only { message }: the inherited state comes from a refetch
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.cameraComposition(cameraId),
+      }),
+  })
+}
+
+export function useSetCameraFrame(cameraId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: SetCameraFrameBody) => setCameraFrame(cameraId, body),
+    onSuccess: (response) =>
+      queryClient.setQueryData(queryKeys.cameraComposition(cameraId), response),
   })
 }
 
