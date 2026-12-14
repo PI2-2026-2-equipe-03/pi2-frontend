@@ -11,6 +11,8 @@ function Slider({
   value,
   min = 0,
   max = 100,
+  'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledby,
   ...props
 }: React.ComponentProps<typeof SliderPrimitive.Root>) {
   const thumbs = React.useMemo(
@@ -49,6 +51,9 @@ function Slider({
         <SliderPrimitive.Thumb
           key={index}
           data-slot="slider-thumb"
+          // radix puts the slider role on the thumb, so the name goes there
+          aria-label={ariaLabel}
+          aria-labelledby={ariaLabelledby}
           className="border-tg-brand-blue focus-visible:ring-ring/70 block size-5 shrink-0 rounded-full border-2 bg-white shadow-sm transition-shadow outline-none focus-visible:ring-[3px] disabled:pointer-events-none"
         />
       ))}
