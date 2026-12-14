@@ -47,6 +47,7 @@ const AdminQuadras = lazyFrom(adminArea, 'AdminQuadras')
 const AdminPatrocinadores = lazyFrom(adminArea, 'AdminPatrocinadores')
 const AdminArenas = lazyFrom(adminArea, 'AdminArenas')
 const AdminSolicitacoes = lazyFrom(adminArea, 'AdminSolicitacoes')
+const AdminCameraComposition = lazyFrom(adminArea, 'AdminCameraComposition')
 
 // not via lazyFrom: RequireRole takes props, the helper only types screens
 const RequireRole = lazy(() =>
@@ -134,6 +135,15 @@ export const router = createBrowserRouter([
             element: (
               <RequireRole roles={['ADM']}>
                 <AdminSolicitacoes />
+              </RequireRole>
+            ),
+          },
+          // ADM-only: framing editor of one camera (F7-18)
+          {
+            path: 'cameras/:cameraId/enquadramento',
+            element: (
+              <RequireRole roles={['ADM']}>
+                <AdminCameraComposition />
               </RequireRole>
             ),
           },

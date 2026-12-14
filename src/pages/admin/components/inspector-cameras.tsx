@@ -1,8 +1,10 @@
-import { Pencil, Trash2, Video } from 'lucide-react'
+import { Crop, Pencil, Trash2, Video } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
 import { CameraStatusLabel } from '@/components/camera-status-label'
 import { TechnicalCode } from '@/components/technical-label'
 import { Button } from '@/components/ui/button'
+import { useCurrentUser } from '@/lib/api/queries'
 import type { Camera } from '@/lib/types'
 
 import type { CourtEntry } from './court-inventory-model'
@@ -24,6 +26,9 @@ export function InspectorCameras({
   onDelete,
 }: InspectorCamerasProps) {
   const { cameras } = entry
+  // framing is ADM-only; the route and the backend refuse a gestor anyway
+  const { data: currentUser } = useCurrentUser()
+  const canFrame = currentUser?.role === 'ADM'
 
   return (
     <div className="flex flex-col gap-3">
@@ -49,6 +54,21 @@ export function InspectorCameras({
                   <TechnicalCode>{camera.identificador}</TechnicalCode>
                   <CameraStatusLabel status={camera.status} />
                 </div>
+                {canFrame ? (
+                  <Button
+                    asChild
+                    variant="ghost"
+                    size="icon-sm"
+                    title="Enquadramento"
+                  >
+                    <Link
+                      to={`/admin/cameras/${camera.id}/enquadramento`}
+                      aria-label={`Enquadramento da câmera ${camera.identificador}`}
+                    >
+                      <Crop />
+                    </Link>
+                  </Button>
+                ) : null}
                 <Button
                   variant="ghost"
                   size="icon-sm"
