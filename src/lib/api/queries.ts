@@ -21,6 +21,7 @@ import {
   type UpdateArenaBody,
 } from '@/lib/api/arenas'
 import {
+  type CameraCompositionDto,
   getComposition,
   resetComposition,
   saveComposition,
@@ -93,7 +94,6 @@ import type {
   Arena,
   ArenaAgentStatus,
   Camera,
-  CompositionView,
   Id,
   PatrocinadorByCourt,
   PatrocinadorView,
@@ -234,13 +234,17 @@ export function useCameras() {
   })
 }
 
+// hoisted: a stable select keeps the result referentially equal between renders
+const selectComposition = (response: { data: CameraCompositionDto }) =>
+  toCompositionView(response.data)
+
 // the editor owns the draft, so the server copy must not refetch under it
 export function useCameraComposition(id: string | undefined) {
   return useQuery({
     queryKey: queryKeys.cameraComposition(id),
     queryFn: () => getComposition(id!),
     enabled: Boolean(id),
-    select: (response): CompositionView => toCompositionView(response.data),
+    select: selectComposition,
     refetchOnWindowFocus: false,
     retry: false,
     staleTime: 0,
