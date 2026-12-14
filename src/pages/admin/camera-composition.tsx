@@ -463,7 +463,7 @@ export function AdminCameraComposition() {
                 guia; envie uma imagem da câmera para enquadrar com precisão.
               </Notice>
               <ImageUpload
-                context="court"
+                context="frame"
                 label="Enviar imagem da câmera"
                 value={null}
                 disabled={frameMutation.isPending}
