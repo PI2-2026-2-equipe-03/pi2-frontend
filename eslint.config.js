@@ -7,7 +7,14 @@ import tseslint from 'typescript-eslint'
 
 export default [
   {
-    ignores: ['dist', 'node_modules', '.claude/**', '.agents/**'],
+    ignores: [
+      'dist',
+      'node_modules',
+      '.claude/**',
+      '.agents/**',
+      // static study opened by file://, with its own generator script
+      'docs/design/estudos/**',
+    ],
   },
   js.configs.recommended,
   {
