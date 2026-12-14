@@ -18,6 +18,7 @@ import {
   videoRect,
 } from '@/lib/composition-geometry'
 import type { CompositionView } from '@/lib/types'
+import { cn } from '@/lib/utils'
 
 export type PreviewLogo = { id: string; url: string; scale: number }
 
@@ -78,7 +79,12 @@ export function CompositionPreview({
         />
 
         <div
-          className="bg-muted absolute"
+          // no frame: a dark neutral stands in for the video, so the mark
+          // and the logos keep their contrast
+          className={cn(
+            'absolute',
+            frame ? 'bg-muted' : 'bg-[oklch(0.3_0.03_260)]',
+          )}
           style={{
             left: pctX(video.x),
             top: pctY(video.y),
