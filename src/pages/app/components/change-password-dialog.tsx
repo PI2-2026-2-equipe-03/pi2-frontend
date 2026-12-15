@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
-import { KeyRound } from 'lucide-react'
+import { UserLock } from 'lucide-react'
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
@@ -111,8 +111,8 @@ export function ChangePasswordDialog() {
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button type="button" variant="outline" className="w-full sm:w-fit">
-          <KeyRound className="size-4" />
+        <Button type="button" variant="default" className="w-full sm:w-fit">
+          <UserLock />
           Alterar senha
         </Button>
       </DialogTrigger>

@@ -196,7 +196,7 @@ export function ProfileEditCard({
             <AvatarUsuario
               usuario={{ id: userId, name, email, role }}
               imageUrl={photoUrl}
-              className="size-16 md:size-20"
+              className="size-20 md:size-24"
               alt="Sua foto de perfil"
             />
 
@@ -220,53 +220,52 @@ export function ProfileEditCard({
                   </FormItem>
                 )}
               />
-            </div>
-          </div>
-
-          {/* photo picker: the crop is a dialog opened from here, and the
+              {/* photo picker: the crop is a dialog opened from here, and the
               upload is this form's own, never a nested component's */}
-          <div className="grid gap-2">
-            <span className="text-sm font-medium">Foto de perfil</span>
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept={ACCEPTED_TYPES}
-                onChange={handleFileChange}
-                className="sr-only"
-                id="perfil-foto"
-                disabled={isBusy}
-                aria-label="Escolher foto de perfil"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                loading={isUploading}
-                disabled={isBusy}
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <Upload />
-                Escolher foto
-              </Button>
-              {photoUrl && !isUploading ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => setPhotoUrl(null)}
-                  disabled={isBusy}
-                >
-                  Remover foto
-                </Button>
-              ) : null}
+              <div className="grid gap-2">
+                <span className="text-sm font-medium">Foto de perfil</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept={ACCEPTED_TYPES}
+                    onChange={handleFileChange}
+                    className="sr-only"
+                    id="perfil-foto"
+                    disabled={isBusy}
+                    aria-label="Escolher foto de perfil"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    loading={isUploading}
+                    disabled={isBusy}
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <Upload />
+                    Escolher foto
+                  </Button>
+                  {photoUrl && !isUploading ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => setPhotoUrl(null)}
+                      disabled={isBusy}
+                    >
+                      Remover foto
+                    </Button>
+                  ) : null}
+                </div>
+                <p className="text-muted-foreground text-xs">
+                  A foto é recortada em quadrado. PNG, JPG ou WebP • até 5MB.
+                </p>
+                {uploadError ? (
+                  <p role="alert" className="text-destructive text-sm">
+                    {uploadError}
+                  </p>
+                ) : null}
+              </div>
             </div>
-            <p className="text-muted-foreground text-xs">
-              A foto é recortada em quadrado. PNG, JPG ou WebP • até 5MB.
-            </p>
-            {uploadError ? (
-              <p role="alert" className="text-destructive text-sm">
-                {uploadError}
-              </p>
-            ) : null}
           </div>
 
           {formError ? (
