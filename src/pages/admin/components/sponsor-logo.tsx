@@ -19,9 +19,8 @@ function initials(nome: string) {
 
 // os logos do seed apontam para example.com, então url quebrada é o caso
 // comum: cai nas iniciais locais em vez do ícone de imagem quebrada.
-// we use a single render path: initials as the stable content, with the image
-// fading in on top only after it successfully loads. this eliminates the flash
-// of initials -> image -> initials when the URL is broken.
+// as iniciais ficam até a imagem carregar e saem em seguida: logo com fundo
+// transparente as deixaria aparecer por baixo
 export function SponsorLogo({ nome, fotoUrl, className }: SponsorLogoProps) {
   const [imageLoaded, setImageLoaded] = useState(false)
   const [imageError, setImageError] = useState(false)
@@ -48,12 +47,14 @@ export function SponsorLogo({ nome, fotoUrl, className }: SponsorLogoProps) {
         className,
       )}
     >
-      <span
-        aria-hidden="true"
-        className="absolute inset-0 flex items-center justify-center"
-      >
-        {initials(nome)}
-      </span>
+      {!imageLoaded && (
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 flex items-center justify-center"
+        >
+          {initials(nome)}
+        </span>
+      )}
       <img
         src={fotoUrl}
         alt=""
