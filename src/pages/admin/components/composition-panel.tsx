@@ -17,10 +17,11 @@ import {
   type VideoPosition,
 } from '@/lib/composition-geometry'
 import type { CompositionEditorState } from '@/lib/schemas/camera-composition-schema'
+import {
+  SPONSOR_MAX_SCALE,
+  SPONSOR_MIN_SCALE,
+} from '@/lib/schemas/patrocinador-schema'
 import { cn } from '@/lib/utils'
-
-export const SPONSOR_MIN_SCALE = 0.25
-export const SPONSOR_MAX_SCALE = 1
 
 const BACKGROUND_LABELS: Record<Background, string> = {
   ondas: 'Ondas',

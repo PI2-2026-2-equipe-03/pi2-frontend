@@ -21,9 +21,11 @@ export const MAX_ZOOM = 3
 // output canvas used by the preview (the agent renders 720x1280, same ratio)
 export const OUTPUT: Size = { width: 1080, height: 1920 }
 
-// agent's `watermark.js`: band of logos from 68% to 82% of the height
-const BAND_TOP = 0.68
-const BAND_HEIGHT = 0.14
+// agent's `watermark.js` (v0.6.0, single row): band of logos from y 1530 to
+// 1680 of 1080x1920, above the player controls, with 40 px of side margin
+const BAND_TOP = 1530 / 1920
+const BAND_HEIGHT = 150 / 1920
+const BAND_MARGIN = 40 / 1080
 const CELL_FILL = 0.8
 export const MAX_LOGOS = 4
 export const LOGO_OPACITY = 0.85
@@ -112,22 +114,21 @@ export type LogoSlot = {
   boxHeight: number
 }
 
-/** cells of the sponsor logos, up to 2x2, centered when alone in a row. */
+/**
+ * cells of the sponsor logos: one row, side by side and centered as a group.
+ * a lone logo gets the width of two cells, like the agent does.
+ */
 export function logoSlots(n: number, size: Size = OUTPUT): LogoSlot[] {
   const count = clamp(Math.floor(n), 0, MAX_LOGOS)
-  const rows = count > 2 ? 2 : 1
-  const rowHeight = (size.height * BAND_HEIGHT) / rows
-  return Array.from({ length: count }, (_, i) => {
-    const row = Math.floor(i / 2)
-    const inRow = row === 0 ? Math.min(count, 2) : count - 2
-    const cx = inRow === 1 ? size.width / 2 : (size.width / 2) * ((i % 2) + 0.5)
-    return {
-      cx: Math.round(cx),
-      cy: Math.round(size.height * BAND_TOP + rowHeight * (row + 0.5)),
-      boxWidth: even((size.width / 2) * CELL_FILL),
-      boxHeight: even(rowHeight * CELL_FILL),
-    }
-  })
+  const cellWidth = (size.width * (1 - 2 * BAND_MARGIN)) / Math.max(count, 2)
+  const bandHeight = size.height * BAND_HEIGHT
+  const cy = Math.round(size.height * BAND_TOP + bandHeight / 2)
+  return Array.from({ length: count }, (_, i) => ({
+    cx: Math.round(size.width / 2 + (i - (count - 1) / 2) * cellWidth),
+    cy,
+    boxWidth: even(cellWidth * CELL_FILL),
+    boxHeight: even(bandHeight * CELL_FILL),
+  }))
 }
 
 export type Shortcut = {
