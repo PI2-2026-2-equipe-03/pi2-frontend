@@ -25,6 +25,16 @@
   .seg label:has(input:focus-visible){outline:2px solid var(--blue);outline-offset:2px}
   label.ctl{display:grid;grid-template-columns:10rem 1fr;gap:8px;align-items:center;font-size:.8125rem}
   button{font:600 .8125rem Poppins,system-ui,sans-serif;border:0;border-radius:7px;padding:8px 14px;background:var(--blue);color:#fff;cursor:pointer;min-height:36px;justify-self:start}
+  .stage{align-self:start} @media (min-width:60rem){.stage{position:sticky;top:16px}}
+  details{border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+  details[open]{display:grid;gap:8px}
+  summary{font-weight:600;font-size:.8125rem;cursor:pointer}
+  input[type=color]{width:48px;height:28px;border:1px solid var(--line);border-radius:6px;padding:2px;background:#fff;cursor:pointer}
+  label.check{font-size:.8125rem;display:flex;gap:8px;align-items:center}
+  .actions{display:flex;flex-wrap:wrap;gap:8px}
+  .matrix{display:grid;gap:10px;grid-template-columns:repeat(5,minmax(0,1fr))}
+  .scroll{overflow-x:auto} .scroll .matrix{min-width:40rem}
+  select{font:inherit;padding:4px;border:1px solid var(--line);border-radius:6px;background:#fff}
   .readout{font:.75rem/1.6 ui-monospace,monospace;background:#0f1422;color:#cfe0ff;border-radius:8px;padding:10px;white-space:pre-wrap;margin:0}
   .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
   figure{margin:0} figcaption{font-size:.75rem;color:var(--muted);margin-top:4px}
@@ -40,16 +50,33 @@
 
   <h2>1. Laboratório</h2>
   <div class="lab">
-    <div><canvas id="stage" width="1080" height="1920" role="img" aria-label="Prévia do replay"></canvas></div>
+    <div class="stage"><canvas id="stage" width="1080" height="1920" role="img" aria-label="Prévia do replay"></canvas></div>
     <div class="panel">
       <fieldset><legend>Proporção do recorte</legend><div class="seg" id="ratios"></div></fieldset>
       <fieldset><legend>Posição do vídeo</legend><div class="seg" id="positions"></div></fieldset>
+      <fieldset><legend>Logo da arena</legend>
+        <div class="seg" id="arenas"></div>
+        <div class="seg" id="arenaStyles"></div>
+        <label class="ctl">Tamanho<input type="range" id="arenaSize" min="120" max="260" step="5" value="190"></label>
+        <label class="ctl">Outra logo<input type="file" id="arenaFile" accept="image/*"></label>
+      </fieldset>
+      <fieldset><legend>Patrocinadores</legend>
+        <div class="seg" id="sponsorPresets"></div>
+        <div id="sponsorControls" style="display:grid;gap:8px"></div>
+      </fieldset>
       <fieldset><legend>Conferência</legend>
         <div class="seg"><label><input type="checkbox" id="overlays" checked> marca e logos (simuladas)</label><label><input type="checkbox" id="zones"> área dos controles</label><label><input type="checkbox" id="art"> só a arte</label></div>
         <label class="ctl">Frame real da câmera<input type="file" id="file" accept="image/*"></label>
       </fieldset>
+      <fieldset><legend>Gerador do placeholder (variante N)</legend><div id="generator" style="display:grid;gap:8px"></div></fieldset>
       <pre class="readout" id="readout"></pre>
-      <button id="download" type="button">Baixar a arte (PNG 1080×1920)</button>
+      <label class="check"><input type="checkbox" id="withLogo"> incluir a logo da arena no PNG</label>
+      <div class="actions">
+        <button id="download" type="button">Baixar PNG 1080×1920</button>
+        <button id="copy" type="button">Copiar parâmetros</button>
+        <button id="reset" type="button">Restaurar padrão</button>
+      </div>
+      <p id="status" role="status" style="margin:0;font-size:.8125rem"></p>
     </div>
   </div>
 
@@ -60,7 +87,30 @@
   <h2>3. A variante escolhida em todas as proporções</h2>
   <div class="grid" id="ratioRow"></div>
 
-  <h2>4. Onde compor o placeholder</h2>
+  <h2>4. Posição da logo da arena</h2>
+  <p class="lead">Fixa e opaca, por cima do vídeo e do placeholder. Na proporção escolhida no laboratório; clique para abrir. Coordenadas em 1080×1920 (o agente grava em 720×1280: multiplicar por 2/3).</p>
+  <div class="grid" id="arenaRow"></div>
+  <table style="margin-top:14px">
+    <tr><th>Posição</th><th>A favor</th><th>Contra</th></tr>
+    <tr><th>Topo esquerdo (recomendada)</th><td>Espelha a marca repeteco; até 200 px sem cruzar a borda do vídeo em nenhuma proporção; longe de patrocinadores e controles.</td><td>Ocupa o canto que era do slogan, retirado da variante N.</td></tr>
+    <tr><th>Abaixo da marca d'água</th><td>Deixa o canto esquerdo livre.</td><td>Cruza a borda do vídeo em 4:5; empilha duas marcas e compete com a do repeteco.</td></tr>
+    <tr><th>Base direita, na areia</th><td>Faz par com o Teco; nunca cruza a borda do vídeo.</td><td>Fica sob os controles do player e sob legenda e ações das redes.</td></tr>
+    <tr><th>Entre patrocinadores e controles</th><td>Visível durante a reprodução.</td><td>Só cabem uns 140 px (texto da logo ilegível) e cruza a borda em 4:5.</td></tr>
+  </table>
+
+  <h2>5. Posição dos patrocinadores</h2>
+  <p class="lead">Coordenadas em 1080×1920. "Linha acima dos controles" é a posição adotada e reproduz o <code>logoSlots</code> do agente; "Anterior" era a grade 2×2 de 68% a 82%. Cada logo mantém a sua vaga quando outra sai pela <code>duracao</code>, como no agente.</p>
+  <div class="grid" id="sponsorRow"></div>
+
+  <h3>Todos os casos da posição escolhida: quantidade × proporção</h3>
+  <p class="lead">Usa o formato, a escala e o arranjo definidos no laboratório. Clique para abrir o caso.</p>
+  <div class="scroll"><div class="matrix" id="sponsorMatrix"></div></div>
+
+  <h3>Conflitos de cada posição</h3>
+  <p class="lead">Somando as 5 proporções, por quantidade de patrocinadores. O número indica em quantas delas o problema aparece.</p>
+  <div class="scroll"><table id="sponsorTable"></table></div>
+
+  <h2>6. Onde compor o placeholder</h2>
   <table>
     <tr><th></th><th>Gravado no vídeo (proposta)</th><th>Só no player do front</th></tr>
     <tr><th>Saída do agente</th><td>9:16 sempre</td><td>Na proporção da câmera</td></tr>
@@ -71,12 +121,13 @@
 </main>
 
 <script src="artes.js"></script>
+<script src="arena.js"></script>
 <script>
 const W = 1080, H = 1920
 const RATIOS = { '9:16': 9 / 16, '4:5': 4 / 5, '1:1': 1, '4:3': 4 / 3, '16:9': 16 / 9 }
 const POSITIONS = { centro: 'Centro', alto: 'Mais alto' }
 const BLUE = '#103A9E', BLUE_DARK = '#0B2A75', YELLOW = '#F2C111', SAND = '#E0AD00', LIGHT = '#C9D6F5'
-const state = { ratio: '1:1', variant: 'ondas', position: 'centro', overlays: true, zones: false, art: false, frame: null }
+const state = { ratio: '1:1', variant: 'tecoSlogan', position: 'centro', overlays: true, zones: false, art: false, frame: null, arena: 'topoEsq', arenaStyle: 'placa', arenaSize: 190 }
 const IMG = Object.fromEntries(Object.keys(ART).map((k) => [k, Object.assign(new Image(), { src: ART[k] })]))
 
 // ---- peças ----
@@ -123,9 +174,9 @@ function shadow(ctx, x, y, rx) {
 // mascote: a bola ocupa 336/352 da peça
 function teco(ctx, x, y, d, name = 'teco') { shadow(ctx, x, y + d * 0.48, d * 0.42); piece(ctx, name, x, y, d) }
 
-function text(ctx, lines, x, y, size, { family = 'Poppins', weight = 500, color = '#fff', leading = 1.25, align = 'left' } = {}) {
+function text(ctx, lines, x, y, size, { family = 'Poppins', weight = 500, style = 'normal', color = '#fff', leading = 1.25, align = 'left' } = {}) {
   ctx.save()
-  ctx.font = `${weight} ${size}px ${family}, system-ui`
+  ctx.font = `${style} ${weight} ${size}px ${family}, system-ui`
   ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'top'
   lines.forEach((line, i) => ctx.fillText(line, x, y + i * size * leading))
   ctx.restore()
@@ -135,6 +186,217 @@ function stars(ctx, list) {
   ctx.fillStyle = '#fff'
   for (const [x, y, r] of list) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill() }
 }
+
+// ---- logo da arena ----
+const ARENA_POSITIONS = { topoEsq: 'Topo esquerdo', abaixoMarca: "Abaixo da marca d'água", areia: 'Base direita', faixa: 'Acima dos controles', nenhuma: 'Sem logo' }
+const ARENA_STYLES = { placa: 'Placa branca', recorte: 'Fundo removido' }
+
+// caixa quadrada da logo; a borda direita das posições à direita alinha com a da marca d'água (983)
+function arenaBox(position, size) {
+  if (position === 'nenhuma') return null
+  const s = position === 'faixa' ? Math.min(size, 140) : size
+  const [x, y] = {
+    topoEsq: [97, 84],
+    abaixoMarca: [983 - s, 182],
+    areia: [983 - s, 1880 - s],
+    faixa: [983 - s, 1720 - s],
+  }[position]
+  return { x, y, s }
+}
+
+// apara as margens brancas da imagem e gera também a versão recortada (branco ligado à borda vira transparente)
+function prepareLogo(img) {
+  const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height })
+  const g = c.getContext('2d', { willReadFrequently: true })
+  g.drawImage(img, 0, 0)
+  const data = g.getImageData(0, 0, c.width, c.height)
+  const { width: w, height: h } = c, px = data.data
+  const isBg = (i) => px[i * 4 + 3] < 20 || (px[i * 4] > 232 && px[i * 4 + 1] > 232 && px[i * 4 + 2] > 232)
+  let x0 = w, y0 = h, x1 = 0, y1 = 0
+  for (let i = 0; i < w * h; i++) if (!isBg(i)) {
+    const x = i % w, y = Math.floor(i / w)
+    x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y)
+  }
+  const crop = () => {
+    const out = Object.assign(document.createElement('canvas'), { width: x1 - x0 + 1, height: y1 - y0 + 1 })
+    out.getContext('2d').drawImage(c, -x0, -y0)
+    return out
+  }
+  const placa = crop()
+  const stack = [], seen = new Uint8Array(w * h)
+  for (let x = 0; x < w; x++) stack.push(x, (h - 1) * w + x)
+  for (let y = 0; y < h; y++) stack.push(y * w, y * w + w - 1)
+  while (stack.length) {
+    const i = stack.pop()
+    if (i < 0 || i >= w * h || seen[i] || !isBg(i)) continue
+    seen[i] = 1; px[i * 4 + 3] = 0
+    if (i % w) stack.push(i - 1)
+    if (i % w < w - 1) stack.push(i + 1)
+    stack.push(i - w, i + w)
+  }
+  g.putImageData(data, 0, 0)
+  return { placa, recorte: crop() }
+}
+let arenaLogo
+
+function drawArena(ctx, { arena, arenaStyle, arenaSize }) {
+  const box = arenaBox(arena, arenaSize)
+  if (!box) return
+  const { x, y, s } = box
+  const img = arenaLogo[arenaStyle]
+  const inner = arenaStyle === 'placa' ? s * 0.86 : s
+  const k = Math.min(inner / img.width, inner / img.height)
+  ctx.save()
+  ctx.imageSmoothingQuality = 'high'
+  ctx.shadowColor = 'rgb(0 0 0 / .4)'; ctx.shadowBlur = 16
+  if (arenaStyle === 'placa') {
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(x, y, s, s, s * 0.14); ctx.fill()
+    ctx.shadowColor = 'transparent'
+  }
+  ctx.drawImage(img, x + (s - img.width * k) / 2, y + (s - img.height * k) / 2, img.width * k, img.height * k)
+  ctx.restore()
+}
+
+// conflitos da posição com o vídeo, os patrocinadores e os controles do player (últimos 10%)
+function arenaIssues(o) {
+  const { arena, arenaSize, ratio, position } = o
+  const box = arenaBox(arena, arenaSize)
+  if (!box) return 'sem logo'
+  const v = videoRect(ratio, position), top = box.y, bottom = box.y + box.s
+  const issues = []
+  if ([v.y, v.y + v.h].some((edge) => edge > top && edge < bottom && edge > 0 && edge < H)) issues.push('cruza a borda do vídeo')
+  if (sponsorBoxes(o).some((b) => hits(b, rect(box.x, box.y, box.s, box.s)))) issues.push('bate nos patrocinadores')
+  if (bottom > H * 0.9) issues.push('sob os controles')
+  return `x=${box.x}, y=${top}, ${box.s}×${box.s} · ${issues.join(', ') || 'sem conflito'}`
+}
+
+// ---- gerador (variante N) ----
+// [chave, rótulo, padrão, mín, máx, passo]; booleano vira checkbox e cor vira seletor
+const GENERATOR = {
+  Fundo: [['bg', 'Cor do fundo', '#103a9e']],
+  Ícones: [['icons', 'Exibir ícones', true], ['iconColor', 'Cor', '#c9d6f5'], ['iconAlpha', 'Opacidade', 0.16, 0, 1, 0.01], ['iconSize', 'Tamanho', 76, 30, 160, 2], ['iconGapX', 'Espaço horizontal', 180, 100, 360, 5], ['iconGapY', 'Espaço vertical', 150, 90, 360, 5]],
+  Bola: [['ball', 'Exibir bola', true], ['ballFace', 'Exibir rosto', true], ['ballShadow', 'Exibir sombra', true], ['ballX', 'Posição horizontal', 230, 0, 1080, 5], ['ballY', 'Posição vertical', 1765, 100, 1900, 5], ['ballSize', 'Tamanho', 200, 80, 500, 5], ['ballColor', 'Cor da bola', '#f2c111'], ['ballShade', 'Sombreado', '#e0ad00'], ['ballSeam', 'Costuras', '#b98600'], ['ballLine', 'Contorno e rosto', '#081f57']],
+  Areia: [['sand', 'Exibir areia', true], ['sandBack', 'Cor de trás', '#f2c111'], ['sandFront', 'Cor da frente', '#e0ad00'], ['sandHeight', 'Altura', 170, 40, 600, 5], ['sandSwing', 'Ondulação', 26, 0, 90, 1]],
+}
+const DEFAULTS = Object.fromEntries(Object.values(GENERATOR).flat().map(([key, , value]) => [key, value]))
+Object.assign(state, DEFAULTS)
+
+// troca as cores dentro do SVG em uma passada só, para uma troca não sobrescrever a outra
+function recolor(name, colors, strip) {
+  let source = atob(ART[name].split(',')[1])
+  if (strip) source = source.replace(strip, '</g>')
+  source = source.replace(new RegExp(Object.keys(colors).join('|'), 'g'), (hex) => colors[hex])
+  return Object.assign(new Image(), { src: `data:image/svg+xml;base64,${btoa(source)}` })
+}
+
+// recria o Teco e os ícones com as cores escolhidas
+let paintRun = 0
+async function repaint() {
+  const run = ++paintRun
+  const next = {
+    // sem rosto: tudo que vem depois do grupo da bola (olhos, bochechas e boca) sai
+    'gen-teco': recolor('teco', { '#F2C111': state.ballColor, '#E0AD00': state.ballShade, '#B98600': state.ballSeam, '#081F57': state.ballLine }, state.ballFace ? null : /<\/g><ellipse cx="206"[\s\S]*(?=<\/svg>)/),
+  }
+  for (const name of ICONS) next[`gen-ic-${name}`] = recolor(`ic-${name}`, { '#C9D6F5': state.iconColor })
+  await Promise.all(Object.values(next).map((img) => img.decode()))
+  if (run !== paintRun) return // uma cor mais nova já está sendo aplicada
+  Object.assign(IMG, next)
+  update()
+}
+
+// ---- patrocinadores ----
+// faixa em px de 1080×1920; "sobra" acompanha a base do vídeo
+const SPONSOR_PRESETS = {
+  atual: ['Anterior (68–82%)', { spTop: 1306, spHeight: 269, spMargin: 0, spArrange: 'grade' }],
+  baixa: ['Mais baixa (74–88%)', { spTop: 1421, spHeight: 269, spMargin: 0, spArrange: 'grade' }],
+  rodape: ['Linha acima dos controles (adotada)', { spTop: 1530, spHeight: 150, spMargin: 40, spArrange: 'linha' }],
+  areia: ['Na areia, ao lado da bola', { spTop: 1740, spHeight: 140, spMargin: 40, spArrange: 'linha' }],
+  topo: ['Linha no topo', { spTop: 300, spHeight: 150, spMargin: 40, spArrange: 'linha' }],
+  coluna: ['Coluna à direita', { spTop: 460, spHeight: 800, spMargin: 40, spArrange: 'coluna' }],
+  sobra: ['Na sobra abaixo do vídeo', { spTop: 1306, spHeight: 269, spMargin: 40, spArrange: 'linha' }],
+}
+const SHAPES = { larga: 3, quadrada: 1, alta: 0.5 }
+const SPONSOR_FIELDS = [
+  ['spCount', 'Quantidade', { 0: 'nenhum', 1: '1', 2: '2', 3: '3', 4: '4' }],
+  ['spGone', 'Já saíram (duracao)', { 0: 'nenhum', 1: 'o 1º', 2: '1º e 2º', 3: '1º ao 3º' }],
+  ['spShape', 'Formato das logos', { misto: 'misto', larga: 'larga (3:1)', quadrada: 'quadrada', alta: 'alta (1:2)' }],
+  ['spArrange', 'Arranjo', { grade: 'grade 2×2', linha: 'linha única', coluna: 'coluna' }],
+  ['spTop', 'Topo da faixa', [0, 1800, 2]],
+  ['spHeight', 'Altura da faixa', [80, 900, 2]],
+  ['spMargin', 'Margem lateral', [0, 200, 5]],
+  ['spScale', 'Escala', [0.2, 1, 0.05]],
+  ['spAlpha', 'Opacidade', [0.3, 1, 0.05]],
+]
+Object.assign(state, { spPreset: 'rodape', spCount: 4, spGone: 0, spShape: 'misto', spScale: 1, spAlpha: 0.85 }, SPONSOR_PRESETS.rodape[1])
+
+const rect = (x, y, w, h) => ({ x, y, w, h })
+const hits = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+const ballRect = (o) => o.variant === 'tecoSlogan' && o.ball ? rect(o.ballX - o.ballSize / 2, o.ballY - o.ballSize / 2, o.ballSize, o.ballSize) : null
+
+// faixa efetiva; sem espaço útil (menos de 120 px) a "sobra" volta para a linha acima dos controles
+function sponsorBand(o) {
+  const band = { top: o.spTop, height: o.spHeight, x0: o.spMargin, x1: W - o.spMargin, arrange: o.spArrange, fallback: false }
+  if (o.spArrange === 'coluna') band.x0 = band.x1 - 210
+  if (o.spPreset !== 'sobra') return band
+  const v = videoRect(o.ratio, o.position)
+  const top = v.y + v.h + 12, ball = ballRect(o)
+  const bottom = Math.min(H * 0.9, ball ? ball.y : H) - 8
+  if (bottom - top < 120) return { ...band, top: 1530, height: 150, x0: 40, x1: W - 40, arrange: 'linha', fallback: true }
+  const height = Math.min(268, bottom - top)
+  return { ...band, top: Math.round(top + (bottom - top - height) / 2), height: Math.round(height) }
+}
+
+// caixa de cada logo já encaixada na sua vaga (mesma regra do agente, com 80% da célula)
+function sponsorBoxes(o) {
+  const n = Number(o.spCount)
+  if (!n) return []
+  const b = sponsorBand(o), width = b.x1 - b.x0, center = (b.x0 + b.x1) / 2
+  const rows = b.arrange === 'coluna' ? n : b.arrange === 'grade' && n > 2 ? 2 : 1
+  const rowH = b.height / rows
+  return Array.from({ length: n }, (_, i) => {
+    let cx = center, cellW = width, row = i
+    if (b.arrange === 'linha') { row = 0; cellW = width / Math.max(n, 2); cx = center + (i - (n - 1) / 2) * cellW }
+    if (b.arrange === 'grade') {
+      row = Math.floor(i / 2); cellW = width / 2
+      const inRow = row === 0 ? Math.min(n, 2) : n - 2
+      cx = inRow === 1 ? center : b.x0 + cellW * ((i % 2) + 0.5)
+    }
+    const aspect = SHAPES[o.spShape] ?? Object.values(SHAPES)[i % 3]
+    const maxW = cellW * 0.8 * o.spScale, maxH = rowH * 0.8 * o.spScale
+    const w = Math.min(maxW, maxH * aspect), h = w / aspect
+    return { ...rect(Math.round(cx - w / 2), Math.round(b.top + rowH * (row + 0.5) - h / 2), Math.round(w), Math.round(h)), n: i + 1 }
+  }).slice(Number(o.spGone))
+}
+
+function drawSponsors(ctx, o) {
+  ctx.save()
+  ctx.globalAlpha = Number(o.spAlpha)
+  for (const b of sponsorBoxes(o)) {
+    ctx.fillStyle = '#fff'; ctx.fillRect(b.x, b.y, b.w, b.h)
+    const size = Math.min(b.h * 0.7, b.w * 0.5)
+    text(ctx, [String(b.n)], b.x + b.w / 2, b.y + (b.h - size) / 2, size, { weight: 600, color: BLUE_DARK, align: 'center' })
+  }
+  ctx.restore()
+}
+
+function sponsorIssues(o) {
+  const boxes = sponsorBoxes(o)
+  if (!boxes.length) return []
+  const v = videoRect(o.ratio, o.position), arena = arenaBox(o.arena, o.arenaSize), ball = ballRect(o)
+  const any = (test) => boxes.some(test)
+  const mark = rect(666, 96, 317, 58)
+  return [
+    any((b) => [v.y, v.y + v.h].some((edge) => edge > 0 && edge < H && edge > b.y && edge < b.y + b.h)) && 'cruza a borda do vídeo',
+    any((b) => b.y + b.h / 2 > v.y + v.h * 0.2 && b.y + b.h / 2 < v.y + v.h * 0.8) && 'sobre o miolo do jogo',
+    any((b) => b.y + b.h > H * 0.9) && 'sob os controles',
+    any((b) => hits(b, mark)) && "bate na marca d'água",
+    arena && any((b) => hits(b, rect(arena.x, arena.y, arena.s, arena.s))) && 'bate na logo da arena',
+    ball && any((b) => hits(b, ball)) && 'bate na bola',
+    any((b) => Math.min(b.w, b.h) < 60) && 'logo pequena (menos de 60 px)',
+  ].filter(Boolean)
+}
+
+const withPreset = (key, extra = {}) => ({ ...state, spPreset: key, ...SPONSOR_PRESETS[key][1], ...extra })
 
 // ---- variantes ----
 // Área segura de uma imagem única: topo até y = 285 (à esquerda da marca d'água, x < 620) e
@@ -224,6 +486,30 @@ const VARIANTS = {
     sand(ctx, 100)
   }],
   liso: ['M · Azul liso', 'referência mínima', (ctx) => fill(ctx, BLUE_DARK)],
+  tecoSlogan: ['N · Teco e ícones', 'D + J, configurável', (ctx, o = state) => {
+    fill(ctx, o.bg)
+    const box = arenaBox(o.arena, o.arenaSize)
+    const nearArena = (x, y) => box && x > box.x - 50 && x < box.x + box.s + 50 && y > box.y - 50 && y < box.y + box.s + 50
+    const nearBall = (x, y) => o.ball && Math.hypot(x - o.ballX, y - o.ballY) < o.ballSize / 2 + o.iconSize / 2 + 12
+    if (o.icons) {
+      let i = 0
+      for (let row = 0, y = 70; y < H + 70; y += o.iconGapY, row++)
+        for (let x = row % 2 ? 45 + o.iconGapX / 2 : 45; x < W + 90; x += o.iconGapX) {
+          const name = `gen-ic-${ICONS[(i++ + row) % ICONS.length]}`
+          // respiro em volta da marca d'água, da logo da arena e da bola
+          if (nearArena(x, y) || nearBall(x, y) || (y < 230 && x > 600)) continue
+          piece(ctx, name, x, y, o.iconSize, o.iconAlpha)
+        }
+    }
+    if (o.sand) {
+      wave(ctx, o.sandHeight, o.sandBack, 0.4, false, o.sandSwing)
+      wave(ctx, o.sandHeight * 0.55, o.sandFront, 2.6, false, o.sandSwing)
+    }
+    if (o.ball) {
+      if (o.ballShadow) shadow(ctx, o.ballX, o.ballY + o.ballSize * 0.48, o.ballSize * 0.42)
+      piece(ctx, 'gen-teco', o.ballX, o.ballY, o.ballSize)
+    }
+  }],
 }
 
 // ---- composição ----
@@ -261,27 +547,25 @@ function drawVideo(ctx, rect) {
   ctx.drawImage(src, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh, rect.x, rect.y, rect.w, rect.h)
 }
 
-// posições do agente (src/watermark.js): marca no topo direito, logos em 68%–82% da altura
-function drawOverlays(ctx) {
+// posições do agente (src/watermark.js): marca no topo direito, logos na faixa escolhida (SPONSOR_PRESETS)
+function drawOverlays(ctx, opts) {
   ctx.save()
   symbol(ctx, 712, 125, 0.27, '#F2F5FA', 0.6)
   ctx.globalAlpha = 0.6
   text(ctx, ['repeteco'], 750, 90, 64, { weight: 600, color: '#F2F5FA' })
-  ctx.globalAlpha = 0.85
-  for (const cx of [270, 810]) {
-    ctx.fillStyle = '#fff'; ctx.fillRect(cx - 190, 1385, 380, 130)
-    text(ctx, ['patrocinador'], cx, 1425, 44, { weight: 600, color: BLUE_DARK, align: 'center' })
-  }
   ctx.restore()
+  drawSponsors(ctx, opts)
 }
 
-function render(canvas, { ratio, variant, position, overlays, zones, art }) {
+function render(canvas, opts) {
+  const { ratio, variant, position, overlays, zones, art } = opts
   const ctx = canvas.getContext('2d')
   ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0)
-  ctx.save(); VARIANTS[variant][2](ctx); ctx.restore()
+  ctx.save(); VARIANTS[variant][2](ctx, opts); ctx.restore()
   if (art) return
   drawVideo(ctx, videoRect(ratio, position))
-  if (overlays) drawOverlays(ctx)
+  if (overlays) drawOverlays(ctx, opts)
+  drawArena(ctx, opts)
   if (zones) { ctx.fillStyle = 'rgb(255 60 60 / .35)'; ctx.fillRect(0, H * 0.9, W, H * 0.1) }
 }
 
@@ -307,20 +591,119 @@ const gallery = Object.entries(VARIANTS).map(([variant, [name, source]]) => ({
 }))
 const ratioRow = Object.keys(RATIOS).map((ratio) => ({ ratio, canvas: card('ratioRow', ratio) }))
 
+const arenaRow = Object.entries(ARENA_POSITIONS).filter(([arena]) => arena !== 'nenhuma').map(([arena, label]) => ({
+  arena,
+  canvas: card('arenaRow', label, () => {
+    state.arena = arena
+    document.querySelector(`input[name=arena][value=${arena}]`).checked = true
+    update()
+  }),
+}))
+
+const RATIO_KEYS = Object.keys(RATIOS)
+function syncSponsors() {
+  for (const [key] of SPONSOR_FIELDS) {
+    const input = document.getElementById(`sp-${key}`)
+    input.value = state[key]
+    input.disabled = state.spPreset === 'sobra' && (key === 'spTop' || key === 'spHeight')
+  }
+  for (const radio of document.querySelectorAll('input[name=spPreset]')) radio.checked = radio.value === state.spPreset
+}
+function pickPreset(key) {
+  Object.assign(state, { spPreset: key }, SPONSOR_PRESETS[key][1])
+  syncSponsors()
+  update()
+}
+
+options('sponsorPresets', 'spPreset', Object.fromEntries(Object.entries(SPONSOR_PRESETS).map(([key, [label]]) => [key, label])))
+// trocar a posição também aplica a faixa e o arranjo dela
+document.getElementById('sponsorPresets').addEventListener('change', () => pickPreset(state.spPreset))
+
+for (const [key, label, spec] of SPONSOR_FIELDS) {
+  const row = document.getElementById('sponsorControls').appendChild(document.createElement('label'))
+  row.className = 'ctl'
+  row.append(label)
+  const range = Array.isArray(spec)
+  const input = row.appendChild(document.createElement(range ? 'input' : 'select'))
+  input.id = `sp-${key}`
+  if (range) Object.assign(input, { type: 'range', min: spec[0], max: spec[1], step: spec[2] })
+  else for (const [value, text] of Object.entries(spec)) input.add(new Option(text, value))
+  input.addEventListener('input', () => {
+    state[key] = range || key === 'spCount' || key === 'spGone' ? Number(input.value) : input.value
+    update()
+  })
+}
+syncSponsors()
+
+const sponsorRow = Object.entries(SPONSOR_PRESETS).map(([key, [label]]) => ({ key, canvas: card('sponsorRow', label, () => pickPreset(key)) }))
+const sponsorMatrix = [1, 2, 3, 4].flatMap((count) => RATIO_KEYS.map((ratio) => {
+  const canvas = card('sponsorMatrix', '', () => {
+    Object.assign(state, { spCount: count, ratio })
+    document.querySelector(`input[name=ratio][value="${ratio}"]`).checked = true
+    syncSponsors()
+    update()
+  })
+  return { count, ratio, canvas, caption: canvas.closest('figure').querySelector('figcaption') }
+}))
+
+function renderSponsorTable() {
+  const rows = Object.entries(SPONSOR_PRESETS).map(([key, [label]]) => {
+    const cells = [1, 2, 3, 4].map((spCount) => {
+      const total = {}
+      let fallback = 0
+      for (const ratio of RATIO_KEYS) {
+        const o = withPreset(key, { ratio, spCount, spGone: 0 })
+        if (key === 'sobra' && sponsorBand(o).fallback) fallback++
+        for (const issue of sponsorIssues(o)) total[issue] = (total[issue] ?? 0) + 1
+      }
+      const list = Object.entries(total).map(([issue, n]) => `${issue} (${n}/5)`)
+      if (fallback) list.push(`sem sobra, usa a linha adotada (${fallback}/5)`)
+      return `<td>${list.join('<br>') || 'sem conflito'}</td>`
+    })
+    return `<tr><th>${label}</th>${cells.join('')}</tr>`
+  })
+  document.getElementById('sponsorTable').innerHTML = `<tr><th>Posição</th><th>1 logo</th><th>2 logos</th><th>3 logos</th><th>4 logos</th></tr>${rows.join('')}`
+}
+
 function update() {
+  for (const t of sponsorRow) {
+    render(t.canvas, withPreset(t.key, { overlays: true, art: false }))
+    t.canvas.parentElement.setAttribute('aria-pressed', t.key === state.spPreset)
+  }
+  for (const t of sponsorMatrix) {
+    const o = { ...state, spCount: t.count, ratio: t.ratio, overlays: true, art: false }
+    render(t.canvas, o)
+    t.canvas.parentElement.setAttribute('aria-pressed', t.count === state.spCount && t.ratio === state.ratio)
+    t.caption.textContent = `${t.count} · ${t.ratio}: ${sponsorIssues(o).join(', ') || 'ok'}`
+  }
+  renderSponsorTable()
   render(document.getElementById('stage'), state)
   for (const t of gallery) {
     render(t.canvas, { ...state, variant: t.variant })
     t.canvas.parentElement.setAttribute('aria-pressed', t.variant === state.variant)
   }
   for (const t of ratioRow) render(t.canvas, { ...state, ratio: t.ratio })
+  for (const t of arenaRow) {
+    render(t.canvas, { ...state, arena: t.arena })
+    t.canvas.parentElement.setAttribute('aria-pressed', t.arena === state.arena)
+  }
   const r = videoRect(state.ratio, state.position)
   document.getElementById('readout').textContent =
-    `variante: ${VARIANTS[state.variant][0]}\nproporção: ${state.ratio}\nvídeo: ${r.w}×${r.h} em x=${r.x}, y=${r.y}\nsobra: ${r.y}px acima, ${H - r.y - r.h}px abaixo`
+    `variante: ${VARIANTS[state.variant][0]}\nproporção: ${state.ratio}\nvídeo: ${r.w}×${r.h} em x=${r.x}, y=${r.y}\nsobra: ${r.y}px acima, ${H - r.y - r.h}px abaixo\nlogo da arena: ${arenaIssues(state)}\npatrocinadores: ${describeSponsors()}`
 }
 
 options('ratios', 'ratio', Object.fromEntries(Object.keys(RATIOS).map((k) => [k, k])))
 options('positions', 'position', POSITIONS)
+options('arenas', 'arena', ARENA_POSITIONS)
+options('arenaStyles', 'arenaStyle', ARENA_STYLES)
+document.getElementById('arenaSize').addEventListener('input', (e) => { state.arenaSize = Number(e.target.value); update() })
+document.getElementById('arenaFile').addEventListener('change', (e) => {
+  const file = e.target.files[0]
+  if (!file) return
+  const img = new Image()
+  img.onload = () => { arenaLogo = prepareLogo(img); URL.revokeObjectURL(img.src); update() }
+  img.src = URL.createObjectURL(file)
+})
 for (const id of ['overlays', 'zones', 'art'])
   document.getElementById(id).addEventListener('change', (e) => { state[id] = e.target.checked; update() })
 
@@ -332,15 +715,81 @@ document.getElementById('file').addEventListener('change', (e) => {
   img.src = URL.createObjectURL(file)
 })
 
+function describeSponsors() {
+  const band = sponsorBand(state)
+  return `faixa y=${band.top}, altura ${band.height} (BAND_TOP=${(band.top / H).toFixed(3)}, BAND_HEIGHT=${(band.height / H).toFixed(3)}) · ${sponsorIssues(state).join(', ') || 'sem conflito'}`
+}
+
+const status = (message) => { document.getElementById('status').textContent = message }
+
+function buildGenerator() {
+  const root = document.getElementById('generator')
+  for (const [title, fields] of Object.entries(GENERATOR)) {
+    const group = root.appendChild(document.createElement('details'))
+    group.open = title === 'Fundo'
+    group.appendChild(Object.assign(document.createElement('summary'), { textContent: title }))
+    for (const [key, label, value, min, max, step] of fields) {
+      const type = typeof value === 'boolean' ? 'checkbox' : typeof value === 'number' ? 'range' : 'color'
+      const row = group.appendChild(document.createElement('label'))
+      row.className = 'ctl'
+      row.append(label)
+      const input = row.appendChild(Object.assign(document.createElement('input'), { type, id: `gen-${key}` }))
+      if (type === 'range') Object.assign(input, { min, max, step })
+      if (type === 'checkbox') input.style.justifySelf = 'start'
+      input.addEventListener('input', () => {
+        state[key] = type === 'checkbox' ? input.checked : type === 'range' ? Number(input.value) : input.value
+        if (key === 'ballFace' || /^(ball(Color|Shade|Seam|Line)|iconColor)$/.test(key)) repaint()
+        else update()
+      })
+    }
+  }
+  syncGenerator()
+}
+
+function syncGenerator() {
+  for (const key of Object.keys(DEFAULTS)) {
+    const input = document.getElementById(`gen-${key}`)
+    if (input.type === 'checkbox') input.checked = state[key]
+    else input.value = state[key]
+  }
+}
+
+document.getElementById('reset').addEventListener('click', () => {
+  Object.assign(state, DEFAULTS)
+  syncGenerator()
+  repaint()
+  status('Gerador restaurado.')
+})
+
+document.getElementById('copy').addEventListener('click', async () => {
+  const params = JSON.stringify(Object.fromEntries([...Object.keys(DEFAULTS), 'arena', 'arenaStyle', 'arenaSize', 'spPreset', ...SPONSOR_FIELDS.map(([key]) => key)].map((key) => [key, state[key]])), null, 2)
+  try {
+    await navigator.clipboard.writeText(params)
+    status('Parâmetros copiados.')
+  } catch {
+    document.getElementById('readout').textContent = params
+    status('Sem acesso à área de transferência: copie do quadro acima.')
+  }
+})
+
 document.getElementById('download').addEventListener('click', () => {
   const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H })
-  VARIANTS[state.variant][2](canvas.getContext('2d'))
-  Object.assign(document.createElement('a'), { href: canvas.toDataURL('image/png'), download: `placeholder-${state.variant}.png` }).click()
+  const ctx = canvas.getContext('2d')
+  VARIANTS[state.variant][2](ctx, state)
+  if (document.getElementById('withLogo').checked) drawArena(ctx, state)
+  canvas.toBlob((blob) => {
+    const url = URL.createObjectURL(blob)
+    Object.assign(document.createElement('a'), { href: url, download: `placeholder-${state.variant}.png` }).click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    const kb = Math.round(blob.size / 1024)
+    status(`PNG gerado: ${kb} KB${kb > 200 ? ', acima da meta de 200 KB' : ''}.`)
+  }, 'image/png')
 })
 
 // as peças são data URIs: esperar a decodificação e as fontes antes do primeiro desenho
-const fonts = FONTS.map((f) => new FontFace(f.family, `url(${f.src})`, { weight: f.weight }).load().then((face) => document.fonts.add(face)))
-Promise.all([...Object.values(IMG).map((img) => img.decode()), ...fonts]).then(update)
+const fonts = FONTS.map((f) => new FontFace(f.family, `url(${f.src})`, { weight: f.weight, style: f.style }).load().then((face) => document.fonts.add(face)))
+const sample = Object.assign(new Image(), { src: ARENA_LOGO })
+Promise.all([...Object.values(IMG).map((img) => img.decode()), sample.decode(), ...fonts]).then(() => { arenaLogo = prepareLogo(sample); buildGenerator(); return repaint() })
 </script>
 </body>
 </html>
