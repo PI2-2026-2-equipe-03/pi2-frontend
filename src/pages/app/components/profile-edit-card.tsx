@@ -4,6 +4,7 @@ import { Save, Upload } from 'lucide-react'
 import type React from 'react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { toast } from 'sonner'
 
 import { AvatarCropDialog } from '@/components/avatar-crop-dialog'
 import { AvatarUsuario } from '@/components/avatar-usuario'
@@ -161,6 +162,11 @@ export function ProfileEditCard({
 
   async function onSubmit(values: PerfilInput) {
     setFormError(null)
+    // nada mudou em relação ao que está salvo: avisa e não chama a api
+    if (values.name === name && photoUrl === imageUrl) {
+      toast.info('Dados inalterados')
+      return
+    }
     try {
       await mutation.mutateAsync(values)
       // mock mode keeps the session in localStorage: writing the photo there is
