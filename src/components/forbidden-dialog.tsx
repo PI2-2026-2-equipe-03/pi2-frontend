@@ -7,6 +7,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogMessage,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import {
@@ -32,8 +33,10 @@ export function ForbiddenDialog() {
           <AlertDialogTitle className="text-tg-brand-text">
             Acesso não permitido
           </AlertDialogTitle>
-          <AlertDialogDescription>{FORBIDDEN_MESSAGE}</AlertDialogDescription>
         </AlertDialogHeader>
+        <AlertDialogMessage>
+          <AlertDialogDescription>{FORBIDDEN_MESSAGE}</AlertDialogDescription>
+        </AlertDialogMessage>
         <AlertDialogFooter>
           <AlertDialogAction>Entendi</AlertDialogAction>
         </AlertDialogFooter>

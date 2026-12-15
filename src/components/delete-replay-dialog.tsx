@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form'
 
 import {
   AlertDialog,
+  AlertDialogBody,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -118,32 +119,34 @@ export function DeleteReplayDialog({
             onSubmit={form.handleSubmit(onSubmit)}
             noValidate
             aria-label="Formulário de exclusão de replay"
+            className="flex min-h-0 flex-col gap-4"
           >
-            <FormField
-              control={form.control}
-              name="reason"
-              render={({ field }) => (
-                <FormItem>
-                  <FormControl>
-                    <Input
-                      placeholder="Informe o motivo da exclusão"
-                      autoComplete="off"
-                      disabled={isPending}
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <AlertDialogBody className="gap-0">
+              <FormField
+                control={form.control}
+                name="reason"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <Input
+                        placeholder="Informe o motivo da exclusão"
+                        autoComplete="off"
+                        disabled={isPending}
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-            {errorMessage ? (
-              <p role="alert" className="text-destructive mt-2 text-sm">
-                {errorMessage}
-              </p>
-            ) : null}
-
-            <AlertDialogFooter className="mt-4">
+              {errorMessage ? (
+                <p role="alert" className="text-destructive mt-2 text-sm">
+                  {errorMessage}
+                </p>
+              ) : null}
+            </AlertDialogBody>
+            <AlertDialogFooter>
               <AlertDialogCancel disabled={isPending}>
                 Cancelar
               </AlertDialogCancel>

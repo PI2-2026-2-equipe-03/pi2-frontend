@@ -6,6 +6,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogMessage,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import type { ManagerRequestListItem } from '@/lib/api/queries'
@@ -46,6 +47,8 @@ export function ConfirmReviewDialog({
               ? `${action.charAt(0).toUpperCase() + action.slice(1)} solicitação de ${target.request.user.name}?`
               : 'Confirmar análise'}
           </AlertDialogTitle>
+        </AlertDialogHeader>
+        <AlertDialogMessage>
           <AlertDialogDescription className="space-y-2">
             <p>
               Esta ação é <strong>irreversível pela interface</strong>. Não
@@ -58,7 +61,7 @@ export function ConfirmReviewDialog({
               </p>
             )}
           </AlertDialogDescription>
-        </AlertDialogHeader>
+        </AlertDialogMessage>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isConfirming}>
             Cancelar

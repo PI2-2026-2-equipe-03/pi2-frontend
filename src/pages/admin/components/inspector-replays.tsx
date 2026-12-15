@@ -5,6 +5,7 @@ import { ReplayPlayer } from '@/components/replay-player'
 import { TechnicalLabel } from '@/components/technical-label'
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -133,38 +134,40 @@ export function InspectorReplays({ courtId }: { courtId: string }) {
                 {selectedReplay.city}
               </DialogDescription>
             </DialogHeader>
-            {selectedReplay.status === 'available' ? (
-              <div className="space-y-4">
-                <ReplayPlayer
-                  src={selectedReplay.arquivoUrl}
-                  poster={selectedReplay.thumbnailUrl || undefined}
-                  label={`Replay da quadra ${selectedReplay.court.nome}`}
-                  className="bg-muted aspect-video w-full rounded-md"
-                />
-                <div className="text-muted-foreground flex flex-wrap items-center gap-3 text-sm">
-                  <span className="tabular-nums">
-                    Duração: {formatDuration(selectedReplay.duration)}
-                  </span>
-                  <ReplayExpiry expiresAt={selectedReplay.expiresAt} />
+            <DialogBody>
+              {selectedReplay.status === 'available' ? (
+                <div className="space-y-4">
+                  <ReplayPlayer
+                    src={selectedReplay.arquivoUrl}
+                    poster={selectedReplay.thumbnailUrl || undefined}
+                    label={`Replay da quadra ${selectedReplay.court.nome}`}
+                    className="bg-muted aspect-video w-full rounded-md"
+                  />
+                  <div className="text-muted-foreground flex flex-wrap items-center gap-3 text-sm">
+                    <span className="tabular-nums">
+                      Duração: {formatDuration(selectedReplay.duration)}
+                    </span>
+                    <ReplayExpiry expiresAt={selectedReplay.expiresAt} />
+                  </div>
                 </div>
-              </div>
-            ) : (
-              <div className="space-y-4 py-8 text-center">
-                <TechnicalLabel className="mx-auto">
-                  {STATUS_LABEL[selectedReplay.status]}
-                </TechnicalLabel>
-                <p className="text-muted-foreground">
-                  {
-                    STATUS_REASON[
-                      selectedReplay.status as Exclude<
-                        ReplayStatus,
-                        'available'
-                      >
-                    ]
-                  }
-                </p>
-              </div>
-            )}
+              ) : (
+                <div className="space-y-4 py-8 text-center">
+                  <TechnicalLabel className="mx-auto">
+                    {STATUS_LABEL[selectedReplay.status]}
+                  </TechnicalLabel>
+                  <p className="text-muted-foreground">
+                    {
+                      STATUS_REASON[
+                        selectedReplay.status as Exclude<
+                          ReplayStatus,
+                          'available'
+                        >
+                      ]
+                    }
+                  </p>
+                </div>
+              )}
+            </DialogBody>
           </DialogContent>
         </Dialog>
       )}
