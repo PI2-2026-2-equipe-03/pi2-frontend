@@ -6,6 +6,7 @@ import { Notice } from '@/components/notice'
 import { TechnicalLabel } from '@/components/technical-label'
 import {
   AlertDialog,
+  AlertDialogBody,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -16,6 +17,7 @@ import {
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -136,15 +138,17 @@ export function IssueAgentTokenDialog({
                 Configure este token no agente da arena {issued.arenaCode}.
               </DialogDescription>
             </DialogHeader>
-            <Notice tone="warning">
-              Copie e guarde o token agora: ele não será exibido novamente.
-            </Notice>
-            <CopyTokenField token={issued.token} />
-            {issued.revokedAgents > 0 && (
-              <p className="text-muted-foreground text-sm">
-                O token anterior foi revogado.
-              </p>
-            )}
+            <DialogBody>
+              <Notice tone="warning">
+                Copie e guarde o token agora: ele não será exibido novamente.
+              </Notice>
+              <CopyTokenField token={issued.token} />
+              {issued.revokedAgents > 0 && (
+                <p className="text-muted-foreground text-sm">
+                  O token anterior foi revogado.
+                </p>
+              )}
+            </DialogBody>
             <DialogFooter>
               <Button
                 type="button"
@@ -171,10 +175,12 @@ export function IssueAgentTokenDialog({
                   : 'O agente de gravação da arena usa este token para se autenticar.'}
               </DialogDescription>
             </DialogHeader>
-            <p className="text-sm">
-              O token é exibido <strong>uma única vez</strong>, logo após a
-              geração, e não pode ser recuperado depois.
-            </p>
+            <DialogBody>
+              <p className="text-sm">
+                O token é exibido <strong>uma única vez</strong>, logo após a
+                geração, e não pode ser recuperado depois.
+              </p>
+            </DialogBody>
             <DialogFooter>
               <Button
                 type="button"
@@ -247,38 +253,40 @@ export function RevokeAgentTokenDialog({
   return (
     <AlertDialog open={open} onOpenChange={handleOpenChange}>
       <AlertDialogContent onCloseAutoFocus={handleCloseAutoFocus}>
-        <form onSubmit={handleRevoke} className="grid gap-4">
+        <form onSubmit={handleRevoke} className="flex min-h-0 flex-col gap-4">
           <AlertDialogHeader>
             <TechnicalLabel tone="brand">Agente · {code}</TechnicalLabel>
             <AlertDialogTitle className="text-tg-brand-text">
               Excluir o token do agente da {arena?.nome}?
             </AlertDialogTitle>
+          </AlertDialogHeader>
+          <AlertDialogBody>
             <AlertDialogDescription>
               O agente associado a esta arena para de funcionar na hora: deixa
               de gravar e de enviar replays até um novo token ser gerado e
               configurado nele. Essa ação não pode ser desfeita.
             </AlertDialogDescription>
-          </AlertDialogHeader>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor={inputId}>
-              Para confirmar a exclusão, escreva{' '}
-              <span className="bg-muted rounded-sm px-1.5 py-0.5 font-mono font-semibold">
-                {code}
-              </span>{' '}
-              abaixo
-            </Label>
-            <Input
-              id={inputId}
-              value={typed}
-              onChange={(event) => setTyped(event.target.value)}
-              autoComplete="off"
-              autoCapitalize="characters"
-              spellCheck={false}
-              placeholder={code}
-              className="font-mono"
-              disabled={revoke.isPending}
-            />
-          </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor={inputId}>
+                Para confirmar a exclusão, escreva{' '}
+                <span className="bg-muted rounded-sm px-1.5 py-0.5 font-mono font-semibold">
+                  {code}
+                </span>{' '}
+                abaixo
+              </Label>
+              <Input
+                id={inputId}
+                value={typed}
+                onChange={(event) => setTyped(event.target.value)}
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                placeholder={code}
+                className="font-mono"
+                disabled={revoke.isPending}
+              />
+            </div>
+          </AlertDialogBody>
           <AlertDialogFooter>
             <AlertDialogCancel type="button" disabled={revoke.isPending}>
               Cancelar

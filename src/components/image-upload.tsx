@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils'
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024 // 5MB
 const ALLOWED_TYPES = ['image/png', 'image/jpeg', 'image/webp']
+const ERROR_TIMEOUT = 3000
 
 type ImageUploadProps = {
   context: UploadContext
@@ -136,6 +137,24 @@ export function ImageUpload({
     [context, onChange],
   )
 
+  // o aviso some sozinho; um envio que falhou não pode continuar no preview,
+  // senão parece que a imagem foi salva
+  useEffect(() => {
+    if (!error || isUploading) return
+
+    const timeout = setTimeout(() => {
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current)
+        objectUrlRef.current = null
+      }
+      setPreviewUrl(value)
+      setLastFile(null)
+      setError(null)
+    }, ERROR_TIMEOUT)
+
+    return () => clearTimeout(timeout)
+  }, [error, isUploading, value])
+
   const handleRetry = useCallback(() => {
     if (lastFile) {
       handleFileSelect(lastFile)
@@ -177,6 +196,8 @@ export function ImageUpload({
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
+      // teclas nos botões internos são deles, não da área de upload
+      if (e.target !== e.currentTarget) return
       if ((e.key === 'Enter' || e.key === ' ') && !disabled) {
         e.preventDefault()
         fileInputRef.current?.click()
@@ -206,7 +227,8 @@ export function ImageUpload({
     return () => onUploadingChangeRef.current?.(false)
   }, [isUploading])
 
-  const hasImage = previewUrl !== null
+  // string vazia também é "sem imagem" (formulário de patrocinador)
+  const hasImage = Boolean(previewUrl)
 
   return (
     <div className="w-full">
@@ -223,7 +245,7 @@ export function ImageUpload({
 
       <div
         className={cn(
-          'relative flex flex-col items-center justify-center rounded-lg border-2 transition-colors',
+          'group relative flex flex-col items-center justify-center rounded-lg border-2 transition-colors',
           'min-h-[160px] w-full',
           'text-center',
           hasImage
@@ -246,20 +268,22 @@ export function ImageUpload({
         {hasImage ? (
           <>
             <img
-              src={previewUrl}
+              src={previewUrl!}
               alt={`${label} selecionada`}
               className="max-h-[160px] max-w-full rounded-md object-contain"
             />
-            {!disabled && (
-              <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+            {!disabled && !isUploading && (
+              // telas de toque não têm hover: nelas o botão fica fixo no canto
+              <div className="absolute inset-0 flex items-center justify-center rounded-md bg-black/30 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 has-focus-visible:opacity-100 [@media(hover:none)]:items-start [@media(hover:none)]:justify-end [@media(hover:none)]:bg-transparent [@media(hover:none)]:p-2 [@media(hover:none)]:opacity-100">
                 <Button
+                  type="button"
                   variant="ghost"
                   size="icon"
                   onClick={(e) => {
                     e.stopPropagation()
                     clearPreview()
                   }}
-                  className="text-foreground bg-white/90"
+                  className="bg-white/90 text-neutral-900 shadow-sm hover:bg-white hover:text-neutral-900 dark:hover:bg-white"
                   aria-label={`Remover ${label.toLowerCase()}`}
                 >
                   <X className="size-4" />
@@ -298,22 +322,28 @@ export function ImageUpload({
 
         {error && !isUploading && (
           <div
+            id={`${context}-error`}
             className="bg-destructive/90 absolute inset-0 flex flex-col items-center justify-center rounded-lg p-4 text-white backdrop-blur-sm"
             role="alert"
             aria-live="assertive"
           >
             <AlertTriangle className="mb-2 size-8" aria-hidden="true" />
             <p className="mb-3 text-center text-sm">{error}</p>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="border-white/30 text-white hover:bg-white/20"
-              onClick={handleRetry}
-              disabled={!lastFile}
-            >
-              <RefreshCw className="mr-1.5 size-4" aria-hidden="true" />
-              Tentar novamente
-            </Button>
+            {lastFile && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="border-white/30 text-white hover:bg-white/20"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  handleRetry()
+                }}
+              >
+                <RefreshCw className="mr-1.5 size-4" aria-hidden="true" />
+                Tentar novamente
+              </Button>
+            )}
           </div>
         )}
       </div>
@@ -325,29 +355,6 @@ export function ImageUpload({
       >
         {label}
       </label>
-
-      {error && !isUploading && (
-        <div
-          id={`${context}-error`}
-          className="text-destructive mt-2 flex items-center gap-2 text-sm"
-          role="alert"
-          aria-live="polite"
-        >
-          <AlertTriangle className="size-4 flex-shrink-0" aria-hidden="true" />
-          <span>{error}</span>
-          {lastFile && (
-            <Button
-              variant="link"
-              size="sm"
-              className="h-auto p-0 text-xs"
-              onClick={handleRetry}
-            >
-              <RefreshCw className="mr-1 size-3.5" aria-hidden="true" />
-              Tentar novamente
-            </Button>
-          )}
-        </div>
-      )}
     </div>
   )
 }

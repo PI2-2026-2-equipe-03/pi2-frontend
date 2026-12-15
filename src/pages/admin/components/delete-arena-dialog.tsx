@@ -6,6 +6,7 @@ import { Notice } from '@/components/notice'
 import { TechnicalLabel } from '@/components/technical-label'
 import {
   AlertDialog,
+  AlertDialogBody,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -96,17 +97,19 @@ export function DeleteArenaDialog({
         </AlertDialogHeader>
 
         {hasCourts ? (
-          <Notice tone="warning">
-            <div className="grid gap-1">
-              <p className="font-medium">
-                A {arena?.nome} ainda tem quadras e não pode ser excluída.
-              </p>
-              <p>
-                Exclua as quadras dela em Quadras e depois volte aqui para
-                excluir a arena.
-              </p>
-            </div>
-          </Notice>
+          <AlertDialogBody>
+            <Notice tone="warning">
+              <div className="grid gap-1">
+                <p className="font-medium">
+                  A {arena?.nome} ainda tem quadras e não pode ser excluída.
+                </p>
+                <p>
+                  Exclua as quadras dela em Quadras e depois volte aqui para
+                  excluir a arena.
+                </p>
+              </div>
+            </Notice>
+          </AlertDialogBody>
         ) : null}
         {errorMessage ? (
           <p role="alert" className="text-destructive text-sm font-medium">

@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/command'
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -309,105 +310,108 @@ function ArenaForm({ arena, onOpenChange }: ArenaFormProps) {
         onSubmit={form.handleSubmit(onSubmit)}
         noValidate
         aria-label={arena ? 'Editar arena' : 'Cadastrar arena'}
-        className="grid gap-4"
+        className="flex min-h-0 flex-col gap-4"
       >
-        <FormField
-          control={form.control}
-          name="nome"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Nome</FormLabel>
-              <FormControl>
-                <Input
-                  autoComplete="off"
-                  disabled={isPending}
-                  placeholder="Ex.: Arena Praia"
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="cidade"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Cidade</FormLabel>
-              <FormControl>
-                <Input
-                  autoComplete="off"
-                  disabled={isPending}
-                  placeholder="Ex.: Sobral, CE"
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="endereco"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Endereço</FormLabel>
-              <FormControl>
-                <Input
-                  autoComplete="off"
-                  disabled={isPending}
-                  placeholder="Rua, número e bairro"
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        {isAdmCreating ? (
+        <DialogBody>
           <FormField
             control={form.control}
-            name="clienteId"
+            name="nome"
             render={({ field }) => (
               <FormItem>
-                <Label htmlFor="arena-manager-select">Gestor responsável</Label>
-                <ManagerCombobox
-                  id="arena-manager-select"
-                  value={field.value}
-                  onChange={field.onChange}
-                  managers={managers}
-                  loading={managersQuery.isPending}
-                  loadFailed={managersQuery.isError}
-                  onRetry={() => void managersQuery.refetch()}
-                  disabled={isPending}
-                />
+                <FormLabel>Nome</FormLabel>
+                <FormControl>
+                  <Input
+                    autoComplete="off"
+                    disabled={isPending}
+                    placeholder="Ex.: Arena Praia"
+                    {...field}
+                  />
+                </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
-        ) : null}
-        <FormField
-          control={form.control}
-          name="fotoUrl"
-          render={({ field }) => (
-            <FormItem>
-              <Label htmlFor="image-upload-arena">Foto da arena</Label>
-              <ImageUpload
-                context="arena"
-                label="Foto da arena"
-                value={field.value}
-                onChange={field.onChange}
-                disabled={isPending}
-              />
-              <p className="text-muted-foreground text-xs">
-                Opcional: dá para salvar a arena sem foto e enviar depois.
-              </p>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
+          <FormField
+            control={form.control}
+            name="cidade"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Cidade</FormLabel>
+                <FormControl>
+                  <Input
+                    autoComplete="off"
+                    disabled={isPending}
+                    placeholder="Ex.: Sobral, CE"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="endereco"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Endereço</FormLabel>
+                <FormControl>
+                  <Input
+                    autoComplete="off"
+                    disabled={isPending}
+                    placeholder="Rua, número e bairro"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          {isAdmCreating ? (
+            <FormField
+              control={form.control}
+              name="clienteId"
+              render={({ field }) => (
+                <FormItem>
+                  <Label htmlFor="arena-manager-select">
+                    Gestor responsável
+                  </Label>
+                  <ManagerCombobox
+                    id="arena-manager-select"
+                    value={field.value}
+                    onChange={field.onChange}
+                    managers={managers}
+                    loading={managersQuery.isPending}
+                    loadFailed={managersQuery.isError}
+                    onRetry={() => void managersQuery.refetch()}
+                    disabled={isPending}
+                  />
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          ) : null}
+          <FormField
+            control={form.control}
+            name="fotoUrl"
+            render={({ field }) => (
+              <FormItem>
+                <Label htmlFor="image-upload-arena">Foto da arena</Label>
+                <ImageUpload
+                  context="arena"
+                  label="Foto da arena"
+                  value={field.value}
+                  onChange={field.onChange}
+                  disabled={isPending}
+                />
+                <p className="text-muted-foreground text-xs">
+                  Opcional: dá para salvar a arena sem foto e enviar depois.
+                </p>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </DialogBody>
         {submitError ? (
           <p role="alert" className="text-destructive text-sm font-medium">
             {submitError}

@@ -4,6 +4,7 @@ import { Save, Upload } from 'lucide-react'
 import type React from 'react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { toast } from 'sonner'
 
 import { AvatarCropDialog } from '@/components/avatar-crop-dialog'
 import { AvatarUsuario } from '@/components/avatar-usuario'
@@ -161,6 +162,11 @@ export function ProfileEditCard({
 
   async function onSubmit(values: PerfilInput) {
     setFormError(null)
+    // nada mudou em relação ao que está salvo: avisa e não chama a api
+    if (values.name === name && photoUrl === imageUrl) {
+      toast.info('Dados inalterados')
+      return
+    }
     try {
       await mutation.mutateAsync(values)
       // mock mode keeps the session in localStorage: writing the photo there is
@@ -196,7 +202,7 @@ export function ProfileEditCard({
             <AvatarUsuario
               usuario={{ id: userId, name, email, role }}
               imageUrl={photoUrl}
-              className="size-16 md:size-20"
+              className="size-20 md:size-24"
               alt="Sua foto de perfil"
             />
 
@@ -220,53 +226,52 @@ export function ProfileEditCard({
                   </FormItem>
                 )}
               />
-            </div>
-          </div>
-
-          {/* photo picker: the crop is a dialog opened from here, and the
+              {/* photo picker: the crop is a dialog opened from here, and the
               upload is this form's own, never a nested component's */}
-          <div className="grid gap-2">
-            <span className="text-sm font-medium">Foto de perfil</span>
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept={ACCEPTED_TYPES}
-                onChange={handleFileChange}
-                className="sr-only"
-                id="perfil-foto"
-                disabled={isBusy}
-                aria-label="Escolher foto de perfil"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                loading={isUploading}
-                disabled={isBusy}
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <Upload />
-                Escolher foto
-              </Button>
-              {photoUrl && !isUploading ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => setPhotoUrl(null)}
-                  disabled={isBusy}
-                >
-                  Remover foto
-                </Button>
-              ) : null}
+              <div className="grid gap-2">
+                <span className="text-sm font-medium">Foto de perfil</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept={ACCEPTED_TYPES}
+                    onChange={handleFileChange}
+                    className="sr-only"
+                    id="perfil-foto"
+                    disabled={isBusy}
+                    aria-label="Escolher foto de perfil"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    loading={isUploading}
+                    disabled={isBusy}
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <Upload />
+                    Escolher foto
+                  </Button>
+                  {photoUrl && !isUploading ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => setPhotoUrl(null)}
+                      disabled={isBusy}
+                    >
+                      Remover foto
+                    </Button>
+                  ) : null}
+                </div>
+                <p className="text-muted-foreground text-xs">
+                  A foto é recortada em quadrado. PNG, JPG ou WebP • até 5MB.
+                </p>
+                {uploadError ? (
+                  <p role="alert" className="text-destructive text-sm">
+                    {uploadError}
+                  </p>
+                ) : null}
+              </div>
             </div>
-            <p className="text-muted-foreground text-xs">
-              A foto é recortada em quadrado. PNG, JPG ou WebP • até 5MB.
-            </p>
-            {uploadError ? (
-              <p role="alert" className="text-destructive text-sm">
-                {uploadError}
-              </p>
-            ) : null}
           </div>
 
           {formError ? (

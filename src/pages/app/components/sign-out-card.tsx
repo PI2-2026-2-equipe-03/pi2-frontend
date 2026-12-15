@@ -23,7 +23,7 @@ export function SignOutCard() {
   }
 
   return (
-    <Card className="gap-3 p-5 md:p-6">
+    <Card className="gap-4 p-4 sm:flex sm:flex-row sm:items-center sm:justify-between">
       <h2 className="text-muted-foreground text-sm font-medium">Sessão</h2>
       <Button
         type="button"

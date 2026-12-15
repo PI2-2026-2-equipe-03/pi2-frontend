@@ -18,6 +18,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogMessage,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
@@ -138,8 +139,10 @@ function ConfirmDialog({
           <AlertDialogTitle className="text-tg-brand-text">
             {title}
           </AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
+        <AlertDialogMessage>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
+        </AlertDialogMessage>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={loading}>
             {cancelLabel}

@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/command'
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -140,96 +141,99 @@ function QuadraForm({ quadra, onOpenChange }: QuadraFormProps) {
         onSubmit={form.handleSubmit(onSubmit)}
         noValidate
         aria-label={quadra ? 'Editar quadra' : 'Cadastrar quadra'}
-        className="grid gap-4"
+        className="flex min-h-0 flex-col gap-4"
       >
-        <FormField
-          control={form.control}
-          name="arenaId"
-          render={({ field }) =>
-            quadra ? (
-              // the backend PATCH has no arenaId: a quadra never changes arena
-              <FormItem>
-                <FormLabel>Arena</FormLabel>
-                <FormControl>
-                  <Input
-                    disabled
-                    value={arenas.find((a) => a.id === field.value)?.nome ?? ''}
-                    aria-label="Arena da quadra (não editável)"
-                  />
-                </FormControl>
-              </FormItem>
-            ) : (
-              <QuadraArenaSelect
-                value={field.value}
-                onChange={field.onChange}
-                arenas={arenas}
-                disabled={isPending}
-              />
-            )
-          }
-        />
-        <FormField
-          control={form.control}
-          name="nome"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Nome</FormLabel>
-              <FormControl>
-                <Input
-                  autoComplete="off"
-                  disabled={isPending}
-                  placeholder="Ex.: Quadra 01"
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="fotoUrl"
-          render={({ field }) => (
-            <FormItem>
-              <Label htmlFor="image-upload-court">Foto da quadra</Label>
-              <ImageUpload
-                context="court"
-                label="Foto da quadra"
-                value={field.value}
-                onChange={field.onChange}
-                onUploadingChange={setIsUploading}
-                disabled={isPending}
-              />
-              <p className="text-muted-foreground text-xs">
-                Opcional: dá para salvar a quadra sem foto e enviar depois.
-              </p>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        {!quadra ? null : (
+        <DialogBody>
           <FormField
             control={form.control}
-            name="disponivel"
+            name="arenaId"
+            render={({ field }) =>
+              quadra ? (
+                // the backend PATCH has no arenaId: a quadra never changes arena
+                <FormItem>
+                  <FormLabel>Arena</FormLabel>
+                  <FormControl>
+                    <Input
+                      disabled
+                      value={
+                        arenas.find((a) => a.id === field.value)?.nome ?? ''
+                      }
+                      aria-label="Arena da quadra (não editável)"
+                    />
+                  </FormControl>
+                </FormItem>
+              ) : (
+                <QuadraArenaSelect
+                  value={field.value}
+                  onChange={field.onChange}
+                  arenas={arenas}
+                  disabled={isPending}
+                />
+              )
+            }
+          />
+          <FormField
+            control={form.control}
+            name="nome"
             render={({ field }) => (
-              <FormItem className="rounded-lg border p-3">
-                <div className="flex items-center justify-between gap-4">
-                  <FormLabel className="font-normal">
-                    Disponível para agendamento
-                  </FormLabel>
-                  <Checkbox
+              <FormItem>
+                <FormLabel>Nome</FormLabel>
+                <FormControl>
+                  <Input
+                    autoComplete="off"
                     disabled={isPending}
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                    aria-label="Disponível para agendamento"
+                    placeholder="Ex.: Quadra 01"
+                    {...field}
                   />
-                </div>
+                </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
-        )}
-
+          <FormField
+            control={form.control}
+            name="fotoUrl"
+            render={({ field }) => (
+              <FormItem>
+                <Label htmlFor="image-upload-court">Foto da quadra</Label>
+                <ImageUpload
+                  context="court"
+                  label="Foto da quadra"
+                  value={field.value}
+                  onChange={field.onChange}
+                  onUploadingChange={setIsUploading}
+                  disabled={isPending}
+                />
+                <p className="text-muted-foreground text-xs">
+                  Opcional: dá para salvar a quadra sem foto e enviar depois.
+                </p>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          {!quadra ? null : (
+            <FormField
+              control={form.control}
+              name="disponivel"
+              render={({ field }) => (
+                <FormItem className="rounded-lg border p-3">
+                  <div className="flex items-center justify-between gap-4">
+                    <FormLabel className="font-normal">
+                      Disponível para agendamento
+                    </FormLabel>
+                    <Checkbox
+                      disabled={isPending}
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                      aria-label="Disponível para agendamento"
+                    />
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
+        </DialogBody>
         {submitError ? (
           <p role="alert" className="text-destructive text-sm font-medium">
             {submitError}
@@ -378,7 +382,7 @@ export function QuadraFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         onCloseAutoFocus={onCloseAutoFocus}
-        className={isDesktop ? undefined : 'max-h-[85svh] overflow-y-auto'}
+        className={isDesktop ? undefined : 'max-h-[85svh]'}
       >
         <DialogHeader>
           <DialogTitle className="text-tg-brand-text">{title}</DialogTitle>

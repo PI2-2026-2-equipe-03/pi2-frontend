@@ -12,7 +12,7 @@ import { useCurrentUser } from '@/lib/api/queries'
 import { useAuthSession } from '@/lib/auth/session'
 
 import { AppearanceCard } from './components/appearance-card'
-import { ChangePasswordDialog } from './components/change-password-dialog'
+import { ChangePasswordCard } from './components/change-password-card'
 import { ProfileEditCard } from './components/profile-edit-card'
 import { SignOutCard } from './components/sign-out-card'
 
@@ -107,7 +107,6 @@ export function Perfil() {
             role={currentUser.data.role}
             imageUrl={session.data?.user.image ?? null}
           />
-          <ChangePasswordDialog />
         </Card>
       )}
 
@@ -145,6 +144,7 @@ export function Perfil() {
         ) : null}
       </div>
 
+      <ChangePasswordCard />
       <SignOutCard />
     </div>
   )

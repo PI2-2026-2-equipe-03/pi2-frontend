@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogFooter,
   DialogHeader,
@@ -290,82 +291,83 @@ export function AvatarCropDialog({
           <DialogTitle>Recortar foto</DialogTitle>
         </DialogHeader>
 
-        <div
-          ref={containerRef}
-          className={cn(
-            'relative mx-auto aspect-square w-[280px] max-w-full touch-none overflow-hidden rounded-lg bg-black/70',
-            isDragging ? 'cursor-grabbing' : 'cursor-grab',
-          )}
-          onKeyDown={handleKeyDown}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerCancel={handlePointerUp}
-          onWheel={handleWheel}
-          tabIndex={0}
-          role="application"
-          aria-label="Área de recorte da foto de perfil"
-          aria-describedby="crop-instructions"
-        >
-          <img
-            src={imageUrl}
-            alt=""
-            draggable={false}
-            className="absolute inset-0 h-full w-full object-cover select-none"
-            style={{
-              transform: `translate(${offset.x}px, ${offset.y}px) scale(${zoom})`,
-              transformOrigin: 'center',
-            }}
-          />
-
-          {/* the square that is kept, with the outside dimmed */}
+        <DialogBody>
           <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 shadow-[inset_0_0_0_9999px_rgba(0,0,0,0.5)]"
-          />
-          <div
-            aria-hidden
-            className="ring-background pointer-events-none absolute inset-0 rounded-lg ring-2"
-          />
-
-          <canvas ref={canvasRef} className="hidden" />
-        </div>
-
-        <p
-          id="crop-instructions"
-          className="text-muted-foreground text-center text-xs"
-        >
-          Arraste para mover. Setas movem,{' '}
-          <kbd className="bg-muted rounded px-1">+</kbd> e{' '}
-          <kbd className="bg-muted rounded px-1">-</kbd> aproximam.
-        </p>
-
-        <div className="flex items-center justify-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            onClick={() => zoomTo(zoom - ZOOM_STEP * 2)}
-            disabled={zoom <= MIN_ZOOM}
-            aria-label="Diminuir zoom"
+            ref={containerRef}
+            className={cn(
+              'relative mx-auto aspect-square w-[280px] max-w-full touch-none overflow-hidden rounded-lg bg-black/70',
+              isDragging ? 'cursor-grabbing' : 'cursor-grab',
+            )}
+            onKeyDown={handleKeyDown}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
+            onWheel={handleWheel}
+            tabIndex={0}
+            role="application"
+            aria-label="Área de recorte da foto de perfil"
+            aria-describedby="crop-instructions"
           >
-            <ZoomOut className="size-4" />
-          </Button>
-          <span className="w-12 text-center text-sm tabular-nums">
-            {Math.round(zoom * 100)}%
-          </span>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            onClick={() => zoomTo(zoom + ZOOM_STEP * 2)}
-            disabled={zoom >= MAX_ZOOM}
-            aria-label="Aumentar zoom"
-          >
-            <ZoomIn className="size-4" />
-          </Button>
-        </div>
+            <img
+              src={imageUrl}
+              alt=""
+              draggable={false}
+              className="absolute inset-0 h-full w-full object-cover select-none"
+              style={{
+                transform: `translate(${offset.x}px, ${offset.y}px) scale(${zoom})`,
+                transformOrigin: 'center',
+              }}
+            />
 
+            {/* the square that is kept, with the outside dimmed */}
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 shadow-[inset_0_0_0_9999px_rgba(0,0,0,0.5)]"
+            />
+            <div
+              aria-hidden
+              className="ring-background pointer-events-none absolute inset-0 rounded-lg ring-2"
+            />
+
+            <canvas ref={canvasRef} className="hidden" />
+          </div>
+
+          <p
+            id="crop-instructions"
+            className="text-muted-foreground text-center text-xs"
+          >
+            Arraste para mover. Setas movem,{' '}
+            <kbd className="bg-muted rounded px-1">+</kbd> e{' '}
+            <kbd className="bg-muted rounded px-1">-</kbd> aproximam.
+          </p>
+
+          <div className="flex items-center justify-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={() => zoomTo(zoom - ZOOM_STEP * 2)}
+              disabled={zoom <= MIN_ZOOM}
+              aria-label="Diminuir zoom"
+            >
+              <ZoomOut className="size-4" />
+            </Button>
+            <span className="w-12 text-center text-sm tabular-nums">
+              {Math.round(zoom * 100)}%
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={() => zoomTo(zoom + ZOOM_STEP * 2)}
+              disabled={zoom >= MAX_ZOOM}
+              aria-label="Aumentar zoom"
+            >
+              <ZoomIn className="size-4" />
+            </Button>
+          </div>
+        </DialogBody>
         <DialogFooter className="gap-2 sm:gap-0">
           <Button type="button" variant="outline" onClick={onCancel}>
             <X />
