@@ -239,7 +239,7 @@ function PatrocinadorForm({
                 disabled={isPending}
               />
               <p className="text-muted-foreground text-xs">
-                Aceita PNG, JPG, WebP até 2 MB. O logo aparece como selo nos
+                Aceita PNG, JPG, WebP até 5 MB. O logo aparece como selo nos
                 replays das quadras vinculadas.
               </p>
               <FormMessage />
