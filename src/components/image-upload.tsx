@@ -20,7 +20,8 @@ const ERROR_TIMEOUT = 3000
 type ImageUploadProps = {
   context: UploadContext
   value: string | null
-  onChange: (url: string | null) => void
+  /** `key` é a chave no storage; só vem num upload novo (null ao remover) */
+  onChange: (url: string | null, key?: string) => void
   label?: string
   disabled?: boolean
   /** fires when a file starts and stops uploading, so the form can block submit */
@@ -28,7 +29,7 @@ type ImageUploadProps = {
 }
 
 // public surface for consumers:
-// { context: UploadContext, value: string | null, onChange: (url: string | null) => void }
+// { context: UploadContext, value: string | null, onChange: (url: string | null, key?: string) => void }
 export function ImageUpload({
   context,
   value,
@@ -104,7 +105,7 @@ export function ImageUpload({
         // ignore response if a newer upload started
         if (currentUploadId !== uploadIdRef.current) return
 
-        const serverUrl = response.data.url
+        const { url: serverUrl, key } = response.data
 
         // replace local preview with server URL
         if (objectUrlRef.current) {
@@ -113,7 +114,7 @@ export function ImageUpload({
         }
         setPreviewUrl(serverUrl)
         setLastFile(null)
-        onChange(serverUrl)
+        onChange(serverUrl, key)
       } catch (err) {
         // ignore error if a newer upload started
         if (currentUploadId !== uploadIdRef.current) return

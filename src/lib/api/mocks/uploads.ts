@@ -44,9 +44,16 @@ function createMockAxiosError(status: number, message: string) {
   return error
 }
 
+// url de prévia por key, para o mock do PUT /cameras/:id/frame mostrar a imagem enviada
+const previewUrlByKey = new Map<string, string>()
+
+export function getMockUploadUrl(key: string): string | undefined {
+  return previewUrlByKey.get(key)
+}
+
 export async function uploadImage(
   file: File,
-  _context: UploadContext,
+  context: UploadContext,
 ): Promise<{ data: UploadImageResponse }> {
   await delay()
 
@@ -77,10 +84,16 @@ export async function uploadImage(
   // success: return a blob URL that simulates the real backend response
   const objectUrl = URL.createObjectURL(file)
 
+  const key =
+    context === 'frame'
+      ? `images/frames/${crypto.randomUUID()}.webp`
+      : `images/test/${Date.now()}-${file.name}.webp`
+  previewUrlByKey.set(key, objectUrl)
+
   return {
     data: {
       url: objectUrl,
-      key: `images/test/${Date.now()}-${file.name}.webp`,
+      key,
       contentType: 'image/webp' as const,
       size: file.size,
     },

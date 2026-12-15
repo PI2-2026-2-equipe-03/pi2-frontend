@@ -377,8 +377,9 @@ export function AdminCameraComposition() {
     await composition.refetch()
   }
 
-  async function handleFrameUploaded(url: string | null) {
-    if (!url) return
+  // a url assinada só serve para medir a imagem; o backend guarda a key
+  async function handleFrameUploaded(url: string | null, key?: string) {
+    if (!url || !key) return
     try {
       const size = await new Promise<{ width: number; height: number }>(
         (resolve, reject) => {
@@ -389,7 +390,7 @@ export function AdminCameraComposition() {
           image.src = url
         },
       )
-      await frameMutation.mutateAsync({ imageUrl: url, ...size })
+      await frameMutation.mutateAsync({ imageKey: key, ...size })
     } catch (error) {
       toast.error(
         getApiErrorMessage(error, 'Não foi possível usar esta imagem.'),
@@ -470,7 +471,7 @@ export function AdminCameraComposition() {
                 label="Enviar imagem da câmera"
                 value={null}
                 disabled={frameMutation.isPending}
-                onChange={(url) => void handleFrameUploaded(url)}
+                onChange={(url, key) => void handleFrameUploaded(url, key)}
               />
             </div>
           ) : null}
