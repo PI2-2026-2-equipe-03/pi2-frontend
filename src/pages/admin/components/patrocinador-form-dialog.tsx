@@ -15,7 +15,15 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command'
-import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import {
   Form,
   FormControl,
@@ -89,6 +97,18 @@ export function PatrocinadorFormDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg" onCloseAutoFocus={onCloseAutoFocus}>
+        <DialogHeader>
+          <DialogTitle className="text-tg-brand-text">
+            {patrocinador
+              ? `Editar ${patrocinador.nome}`
+              : 'Cadastrar patrocinador'}
+          </DialogTitle>
+          <DialogDescription>
+            {patrocinador
+              ? 'Só o que você alterar é enviado.'
+              : 'O selo aparece nos replays das quadras vinculadas.'}
+          </DialogDescription>
+        </DialogHeader>
         <PatrocinadorForm
           patrocinador={patrocinador}
           onOpenChange={onOpenChange}
@@ -199,122 +219,126 @@ function PatrocinadorForm({
         aria-label={
           patrocinador ? 'Editar patrocinador' : 'Cadastrar patrocinador'
         }
-        className="grid gap-4"
+        className="flex min-h-0 flex-col gap-4"
       >
+        <DialogBody>
+          <FormField
+            control={form.control}
+            name="name"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Nome</FormLabel>
+                <FormControl>
+                  <Input
+                    autoComplete="off"
+                    disabled={isPending}
+                    placeholder="Ex.: Posto do Zé"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="imageUrl"
+            render={({ field }) => (
+              <FormItem>
+                <Label htmlFor="image-upload-sponsor">
+                  Logo do patrocinador
+                </Label>
+                <ImageUpload
+                  context="sponsor"
+                  label="Logo do patrocinador"
+                  value={field.value ?? ''}
+                  onChange={(value) => field.onChange(value ?? '')}
+                  onUploadingChange={setIsUploading}
+                  disabled={isPending}
+                />
+                <p className="text-muted-foreground text-xs">
+                  Aceita PNG, JPG, WebP até 5 MB. O logo aparece como selo nos
+                  replays das quadras vinculadas.
+                </p>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="duration"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Duração do selo (segundos)</FormLabel>
+                <FormControl>
+                  <Input
+                    type="number"
+                    min="1"
+                    max="30"
+                    step="1"
+                    disabled={isPending}
+                    placeholder="10"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+                <p className="text-muted-foreground text-xs">
+                  Tempo que o selo fica na tela durante o replay (máx. 30s).
+                </p>
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="value"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Valor (R$)</FormLabel>
+                <FormControl>
+                  <Input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    disabled={isPending}
+                    placeholder="0,00"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+                <p className="text-muted-foreground text-xs">
+                  Valor do patrocínio em reais.
+                </p>
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="courtIds"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Quadras vinculadas</FormLabel>
+                <FormControl>
+                  <PatrocinadorQuadraSelect
+                    value={field.value}
+                    onChange={field.onChange}
+                    options={quadraOptions}
+                    disabled={isPending}
+                  />
+                </FormControl>
+                <FormMessage />
+                <p className="text-muted-foreground text-xs">
+                  Selecione as quadras onde o selo aparecerá. Apenas quadras que
+                  você gerencia estão listadas.
+                </p>
+              </FormItem>
+            )}
+          />
+        </DialogBody>
         {submitError && (
           <div className="text-destructive text-sm" role="alert">
             {submitError}
           </div>
         )}
-        <FormField
-          control={form.control}
-          name="name"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Nome</FormLabel>
-              <FormControl>
-                <Input
-                  autoComplete="off"
-                  disabled={isPending}
-                  placeholder="Ex.: Posto do Zé"
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="imageUrl"
-          render={({ field }) => (
-            <FormItem>
-              <Label htmlFor="image-upload-sponsor">Logo do patrocinador</Label>
-              <ImageUpload
-                context="sponsor"
-                label="Logo do patrocinador"
-                value={field.value ?? ''}
-                onChange={(value) => field.onChange(value ?? '')}
-                onUploadingChange={setIsUploading}
-                disabled={isPending}
-              />
-              <p className="text-muted-foreground text-xs">
-                Aceita PNG, JPG, WebP até 5 MB. O logo aparece como selo nos
-                replays das quadras vinculadas.
-              </p>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="duration"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Duração do selo (segundos)</FormLabel>
-              <FormControl>
-                <Input
-                  type="number"
-                  min="1"
-                  max="30"
-                  step="1"
-                  disabled={isPending}
-                  placeholder="10"
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-              <p className="text-muted-foreground text-xs">
-                Tempo que o selo fica na tela durante o replay (máx. 30s).
-              </p>
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="value"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Valor (R$)</FormLabel>
-              <FormControl>
-                <Input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  disabled={isPending}
-                  placeholder="0,00"
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-              <p className="text-muted-foreground text-xs">
-                Valor do patrocínio em reais.
-              </p>
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="courtIds"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Quadras vinculadas</FormLabel>
-              <FormControl>
-                <PatrocinadorQuadraSelect
-                  value={field.value}
-                  onChange={field.onChange}
-                  options={quadraOptions}
-                  disabled={isPending}
-                />
-              </FormControl>
-              <FormMessage />
-              <p className="text-muted-foreground text-xs">
-                Selecione as quadras onde o selo aparecerá. Apenas quadras que
-                você gerencia estão listadas.
-              </p>
-            </FormItem>
-          )}
-        />
         <DialogFooter className="gap-2">
           <Button
             type="button"

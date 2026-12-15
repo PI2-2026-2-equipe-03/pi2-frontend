@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/command'
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -146,48 +147,49 @@ function CameraForm({
         onSubmit={form.handleSubmit(onSubmit)}
         noValidate
         aria-label={camera ? 'Editar câmera' : 'Vincular câmera'}
-        className="grid gap-4"
+        className="flex min-h-0 flex-col gap-4"
       >
-        <FormItem>
-          <FormLabel>Quadra</FormLabel>
-          <FormControl>
-            <Input
-              disabled
-              value={quadraNome(quadra, arenaNome)}
-              aria-label="Quadra vinculada (não editável)"
-            />
-          </FormControl>
-        </FormItem>
-        <FormField
-          control={form.control}
-          name="identificador"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Identificador</FormLabel>
-              <FormControl>
-                <Input
-                  autoComplete="off"
-                  disabled={isPending}
-                  placeholder="Ex.: 1"
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="status"
-          render={({ field }) => (
-            <CameraStatusSelect
-              value={field.value}
-              onChange={field.onChange}
-              disabled={isPending}
-            />
-          )}
-        />
-
+        <DialogBody>
+          <FormItem>
+            <FormLabel>Quadra</FormLabel>
+            <FormControl>
+              <Input
+                disabled
+                value={quadraNome(quadra, arenaNome)}
+                aria-label="Quadra vinculada (não editável)"
+              />
+            </FormControl>
+          </FormItem>
+          <FormField
+            control={form.control}
+            name="identificador"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Identificador</FormLabel>
+                <FormControl>
+                  <Input
+                    autoComplete="off"
+                    disabled={isPending}
+                    placeholder="Ex.: 1"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="status"
+            render={({ field }) => (
+              <CameraStatusSelect
+                value={field.value}
+                onChange={field.onChange}
+                disabled={isPending}
+              />
+            )}
+          />
+        </DialogBody>
         {submitError ? (
           <p role="alert" className="text-destructive text-sm font-medium">
             {submitError}
@@ -328,7 +330,7 @@ export function CameraFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         onCloseAutoFocus={onCloseAutoFocus}
-        className={isDesktop ? undefined : 'max-h-[85svh] overflow-y-auto'}
+        className={isDesktop ? undefined : 'max-h-[85svh]'}
       >
         <DialogHeader>
           <DialogTitle className="text-tg-brand-text">{title}</DialogTitle>
