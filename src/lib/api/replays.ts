@@ -33,6 +33,9 @@ export type ReplayDto = {
   // (B-00 is fixed)
   duration: number
   sponsors: ReplaySponsorDto[]
+  // the backend decides who may delete; absent on an old backend, and then the
+  // delete action stays hidden
+  canDelete?: boolean
 }
 
 // GET /replays/:id has its own projection, not the list item's
@@ -46,6 +49,7 @@ export type ReplayDetailDto = {
   videoUrl: string
   thumbnailUrl?: string | null
   expiresAt: string | null
+  canDelete?: boolean
 }
 
 // o backend responde só { id, downloadUrl }; o nome do arquivo fica por conta

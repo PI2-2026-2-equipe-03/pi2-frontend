@@ -19,11 +19,10 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { resolveMediaUrl } from '@/lib/api/mappers'
-import { useCurrentUser, useDeleteReplay, useReplay } from '@/lib/api/queries'
+import { useDeleteReplay, useReplay } from '@/lib/api/queries'
 import type { DeleteReplayBody } from '@/lib/api/replays'
 import { formatDuration } from '@/lib/dates'
 import { shareReplay } from '@/lib/share-replay'
-import type { UserRole } from '@/lib/types'
 import { useReplayDownload } from '@/lib/use-replay-download'
 
 const dateFormatter = new Intl.DateTimeFormat('pt-BR', {
@@ -36,9 +35,6 @@ const timeFormatter = new Intl.DateTimeFormat('pt-BR', {
   hour: '2-digit',
   minute: '2-digit',
 })
-
-// roles that can delete replays: CLI (manager) and ADM (administrator)
-const DELETE_ROLES: readonly UserRole[] = ['CLI', 'ADM']
 
 // a tela cabe no slot que o AppLayout deixa: o header (4rem + área segura) + o padding do main
 // (p-4 no mobile, p-8 no md+). sem isso o conteúdo gera scroll de página.
@@ -114,7 +110,6 @@ export function ReplayDetail() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
 
-  const currentUser = useCurrentUser()
   const replayQuery = useReplay(id)
   const view = replayQuery.data
 
@@ -142,10 +137,8 @@ export function ReplayDetail() {
   const isError = replayQuery.isError && !isNotFoundError
   const notFound = !id || isNotFoundError
 
-  // only CLI and ADM can see the delete action
-  const canDelete = currentUser.data?.role
-    ? DELETE_ROLES.includes(currentUser.data.role)
-    : false
+  // decided by the backend: only the arena's manager (or an admin) gets true
+  const canDelete = replayQuery.data?.canDelete ?? false
 
   async function handleDelete(body: DeleteReplayBody) {
     if (!id) return

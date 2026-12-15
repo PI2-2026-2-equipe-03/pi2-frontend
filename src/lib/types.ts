@@ -119,6 +119,8 @@ export type ReplayView = {
   // '' quando não há miniatura
   thumbnailUrl: string
   sponsor?: { id: Id; nome: string; fotoUrl: string }
+  // whether the logged user may delete this replay (decided by the backend)
+  canDelete: boolean
 }
 
 // what GET /replays/:id returns, nothing more: the route projects neither the
@@ -132,6 +134,7 @@ export type ReplayDetailView = {
   expiresAt: string | null
   arquivoUrl: string
   thumbnailUrl: string
+  canDelete: boolean
 }
 
 // camera composition as the editor consumes it: dates are Date, the rest is
