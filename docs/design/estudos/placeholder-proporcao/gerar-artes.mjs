@@ -55,11 +55,12 @@ for (const name of ['ampulheta', 'apito', 'botao', 'rec', 'placar', 'taca'])
 const iconNames = ['Replay', 'Botao', 'Cronometro30s', 'Camera', 'Quadra', 'Rede', 'Bola', 'Areia', 'Play', 'Apito', 'Trofeu', 'Clipe']
 for (const name of iconNames) art[`ic-${name}`] = icon(name)
 
-const fonts = [['Poppins', 'poppins', 500], ['Poppins', 'poppins', 600], ['Geologica', 'geologica', 700]].map(
-  ([family, pkg, weight]) => ({
+const fonts = [['Poppins', 'poppins', 500], ['Poppins', 'poppins', 600], ['Geologica', 'geologica', 700], ['Poppins', 'poppins', 600, 'italic']].map(
+  ([family, pkg, weight, style = 'normal']) => ({
     family,
     weight,
-    src: uri('font/woff2', fs.readFileSync(`${modules}/@fontsource/${pkg}/files/${pkg}-latin-${weight}-normal.woff2`)),
+    style,
+    src: uri('font/woff2', fs.readFileSync(`${modules}/@fontsource/${pkg}/files/${pkg}-latin-${weight}-${style}.woff2`)),
   }),
 )
 
