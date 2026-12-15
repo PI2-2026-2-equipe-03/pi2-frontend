@@ -39,6 +39,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
+import { Slider } from '@/components/ui/slider'
+import { resolveMediaUrl } from '@/lib/api/mappers'
 import {
   useAllMyArenas,
   useCreatePatrocinador,
@@ -53,6 +55,10 @@ import {
   patrocinadorCreateSchema,
   type PatrocinadorEditInput,
   patrocinadorEditSchema,
+  roundScale,
+  SPONSOR_MAX_SCALE,
+  SPONSOR_MIN_SCALE,
+  SPONSOR_SCALE_STEP,
   toCreatePatrocinadorBody,
   toUpdatePatrocinadorBody,
 } from '@/lib/schemas/patrocinador-schema'
@@ -60,6 +66,13 @@ import type { PatrocinadorView, Quadra } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 import { CourtPhoto } from './court-photo'
+import { SponsorScalePreview } from './sponsor-scale-preview'
+
+// blob: vem da prévia do upload em modo mock e não passa pela API
+function previewLogoUrl(imageUrl: string | null | undefined): string {
+  if (!imageUrl) return ''
+  return imageUrl.startsWith('blob:') ? imageUrl : resolveMediaUrl(imageUrl)
+}
 
 type PatrocinadorFormDialogProps = {
   // null = register a new sponsor. the sponsor outlives `open` so the fields
@@ -78,6 +91,7 @@ function initialValues(
     name: patrocinador.nome,
     imageUrl: patrocinador.fotoUrl ?? '',
     duration: patrocinador.duracao,
+    scale: patrocinador.escala,
     value: patrocinador.valor,
     courtIds: patrocinador.quadraIds.length > 0 ? patrocinador.quadraIds : [],
   }
@@ -261,6 +275,43 @@ function PatrocinadorForm({
                   replays das quadras vinculadas.
                 </p>
                 <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="scale"
+            render={({ field }) => (
+              <FormItem>
+                <div className="flex items-center justify-between gap-2">
+                  <Label id="sponsor-scale-label">Escala da logo</Label>
+                  <span className="text-foreground text-sm tabular-nums">
+                    {Math.round(field.value * 100)}%
+                  </span>
+                </div>
+                <FormControl>
+                  <Slider
+                    aria-labelledby="sponsor-scale-label"
+                    min={SPONSOR_MIN_SCALE}
+                    max={SPONSOR_MAX_SCALE}
+                    step={SPONSOR_SCALE_STEP}
+                    disabled={isPending}
+                    value={[field.value]}
+                    onValueChange={([scale]) =>
+                      field.onChange(roundScale(scale))
+                    }
+                    onBlur={field.onBlur}
+                  />
+                </FormControl>
+                <SponsorScalePreview
+                  logoUrl={previewLogoUrl(form.watch('imageUrl'))}
+                  scale={field.value}
+                />
+                <FormMessage />
+                <p className="text-muted-foreground text-xs">
+                  Tamanho da logo no replay, em relação ao máximo (100%). Vale
+                  para todas as quadras vinculadas.
+                </p>
               </FormItem>
             )}
           />

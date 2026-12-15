@@ -82,23 +82,26 @@ describe('videoRect', () => {
 
 describe('logoSlots', () => {
   it('0 logos', () => expect(logoSlots(0)).toEqual([]))
-  it('1 logo is centered in the band', () => {
+  it('1 logo is centered in the band, with the width of two cells', () => {
     const [s] = logoSlots(1)
     expect(s.cx).toBe(540)
-    expect(s.cy).toBe(Math.round(1920 * 0.68 + 1920 * 0.14 * 0.5))
+    // band from y 1530 to 1680
+    expect(s.cy).toBe(1605)
+    expect(s.boxWidth).toBe(400)
+    expect(s.boxHeight).toBe(120)
   })
   it('2 logos share the row', () => {
-    expect(logoSlots(2).map((s) => s.cx)).toEqual([270, 810])
+    expect(logoSlots(2).map((s) => s.cx)).toEqual([290, 790])
   })
-  it('3 logos: two on top, one centered below', () => {
+  it('3 logos stay in one row, centered as a group', () => {
     const s = logoSlots(3)
-    expect(s[2].cx).toBe(540)
-    expect(s[2].cy).toBeGreaterThan(s[0].cy)
+    expect(s.map((x) => x.cx)).toEqual([207, 540, 873])
+    expect(new Set(s.map((x) => x.cy)).size).toBe(1)
   })
-  it('4 logos make a 2x2 grid; box is 80% of the cell', () => {
+  it('4 logos make a single row; box is 80% of the cell', () => {
     const s = logoSlots(4)
-    expect(s.map((x) => x.cx)).toEqual([270, 810, 270, 810])
-    expect(s[0].boxWidth).toBe(432)
+    expect(s.map((x) => x.cx)).toEqual([165, 415, 665, 915])
+    expect(s[0].boxWidth).toBe(200)
   })
   it('caps at 4', () => expect(logoSlots(9)).toHaveLength(4))
 })

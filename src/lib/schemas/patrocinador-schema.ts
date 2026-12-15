@@ -12,6 +12,24 @@ export const PATROCINADOR_NAME_MAX = 150
 export const PATROCINADOR_DURATION_MAX = 30
 export const PATROCINADOR_COURTS_MAX = 100
 export const PATROCINADOR_VALUE_MAX = 99999999.99
+// o backend aceita qualquer escala > 0; o piso fixo de 25% é o mesmo do
+// editor de enquadramento e evita logo ilegível
+export const SPONSOR_MIN_SCALE = 0.25
+export const SPONSOR_MAX_SCALE = 1
+export const SPONSOR_SCALE_STEP = 0.05
+// valor inicial do cadastro; o backend assume 1 quando o campo é omitido
+export const SPONSOR_DEFAULT_SCALE = 0.6
+
+// a fração trafega com até 2 casas: evita 0.35000000000000003 do slider
+export function roundScale(value: number): number {
+  return Math.round(value * 100) / 100
+}
+
+const scaleSchema = z
+  .number()
+  .min(SPONSOR_MIN_SCALE, `A escala mínima é ${SPONSOR_MIN_SCALE * 100}%`)
+  .max(SPONSOR_MAX_SCALE, `A escala máxima é ${SPONSOR_MAX_SCALE * 100}%`)
+  .multipleOf(0.01, 'Use no máximo 2 casas decimais')
 
 function requiredText(options: {
   empty: string
@@ -67,6 +85,7 @@ export const patrocinadorCreateSchema = z.object({
       PATROCINADOR_DURATION_MAX,
       `A duração pode ter no máximo ${PATROCINADOR_DURATION_MAX} segundos`,
     ),
+  scale: scaleSchema,
   value: z.coerce
     .number()
     .nonnegative('O valor não pode ser negativo')
@@ -111,6 +130,7 @@ export const patrocinadorEditSchema = z.object({
       `A duração pode ter no máximo ${PATROCINADOR_DURATION_MAX} segundos`,
     )
     .optional(),
+  scale: scaleSchema.optional(),
   value: z.coerce
     .number()
     .nonnegative('O valor não pode ser negativo')
@@ -139,6 +159,7 @@ export const EMPTY_PATROCINADOR_FORM: PatrocinadorCreateInput = {
   name: '',
   imageUrl: '',
   duration: 10,
+  scale: SPONSOR_DEFAULT_SCALE,
   value: 0,
   courtIds: [],
 }
@@ -151,6 +172,7 @@ export function toCreatePatrocinadorBody(
     name: input.name,
     imageUrl: input.imageUrl,
     duration: input.duration,
+    scale: input.scale,
     value: input.value, // reais, 2 decimal places
     courtIds: input.courtIds,
   }
@@ -169,6 +191,8 @@ export function toUpdatePatrocinadorBody(
     body.imageUrl = input.imageUrl
   if (input.duration !== undefined && input.duration !== initial.duration)
     body.duration = input.duration
+  if (input.scale !== undefined && input.scale !== initial.scale)
+    body.scale = input.scale
   if (input.value !== undefined && input.value !== initial.value)
     body.value = input.value
   if (input.courtIds !== undefined && input.courtIds !== initial.courtIds)
