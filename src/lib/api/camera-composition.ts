@@ -41,7 +41,8 @@ export type SaveCompositionBody = {
 }
 
 export type SetCameraFrameBody = {
-  imageUrl: string
+  // chave devolvida por POST /uploads?context=frame (o backend recusa imageUrl)
+  imageKey: string
   width: number
   height: number
 }

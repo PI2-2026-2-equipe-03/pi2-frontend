@@ -3,6 +3,7 @@ import type {
   SaveCompositionBody,
   SetCameraFrameBody,
 } from '@/lib/api/camera-composition'
+import { getMockUploadUrl } from '@/lib/api/mocks/uploads'
 import { CAMERAS } from '@/lib/mocks'
 
 const MOCK_DELAY_MS = 400
@@ -195,7 +196,7 @@ export async function setCameraFrame(
   const updated: CameraCompositionDto = {
     ...current,
     frame: {
-      url: body.imageUrl,
+      url: getMockUploadUrl(body.imageKey) ?? FRAME_URL,
       source: 'manual',
       width: body.width,
       height: body.height,
