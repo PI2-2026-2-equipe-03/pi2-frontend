@@ -12,6 +12,7 @@ import type {
   ReplayDownloadDto,
   ReplayDto,
 } from '@/lib/api/replays'
+import { getMockSession } from '@/lib/auth/session'
 import { localDateKey } from '@/lib/dates'
 import { UserFacingError } from '@/lib/errors'
 import { REPLAY_VIEWS } from '@/lib/mocks'
@@ -21,6 +22,13 @@ const MOCK_DELAY_MS = 400
 
 function delay() {
   return new Promise((resolve) => setTimeout(resolve, MOCK_DELAY_MS))
+}
+
+// mock owner rule: every replay belongs to the mock manager, so CLI and ADM
+// may delete and USR may not
+function mockCanDelete(): boolean {
+  const role = getMockSession()?.role
+  return role === 'CLI' || role === 'ADM'
 }
 
 function toReplayDto(view: (typeof REPLAY_VIEWS)[number]): ReplayDto {
@@ -61,6 +69,7 @@ function toReplayDto(view: (typeof REPLAY_VIEWS)[number]): ReplayDto {
           },
         ]
       : [],
+    canDelete: mockCanDelete(),
   }
 }
 
@@ -139,6 +148,7 @@ export async function getReplay(
       videoUrl: view.arquivoUrl,
       thumbnailUrl: view.thumbnailUrl || null,
       expiresAt: view.expiresAt,
+      canDelete: mockCanDelete(),
     },
   }
 }

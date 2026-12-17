@@ -139,6 +139,8 @@ export function toReplayView(dto: ReplayDto): ReplayView {
     arquivoUrl: dto.downloadUrl ?? '',
     thumbnailUrl: dto.thumbnailUrl ?? '',
     sponsor: toSponsorView(dto.sponsors),
+    // fail closed: only an explicit true shows the delete action
+    canDelete: dto.canDelete === true,
   }
 }
 
@@ -154,6 +156,7 @@ export function toReplayDetailView(dto: ReplayDetailDto): ReplayDetailView {
     expiresAt: dto.expiresAt,
     arquivoUrl: dto.videoUrl,
     thumbnailUrl: dto.thumbnailUrl ?? '',
+    canDelete: dto.canDelete === true,
   }
 }
 

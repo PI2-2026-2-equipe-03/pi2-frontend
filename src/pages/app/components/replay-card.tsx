@@ -23,15 +23,12 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { resolveMediaUrl } from '@/lib/api/mappers'
-import { useCurrentUser, useDeleteReplay } from '@/lib/api/queries'
+import { useDeleteReplay } from '@/lib/api/queries'
 import type { DeleteReplayBody } from '@/lib/api/replays'
 import { formatDuration } from '@/lib/dates'
 import { shareReplay } from '@/lib/share-replay'
-import type { ReplayView, UserRole } from '@/lib/types'
+import type { ReplayView } from '@/lib/types'
 import { useReplayDownload } from '@/lib/use-replay-download'
-
-// roles that can delete replays: CLI (manager) and ADM (administrator)
-const DELETE_ROLES: readonly UserRole[] = ['CLI', 'ADM']
 
 type ReplayCardProps = {
   replay: ReplayView
@@ -50,12 +47,10 @@ const timeFormatter = new Intl.DateTimeFormat('pt-BR', {
 
 export function ReplayCard({ replay }: ReplayCardProps) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
-  const currentUser = useCurrentUser()
   const deleteMutation = useDeleteReplay()
 
-  const canDelete = currentUser.data?.role
-    ? DELETE_ROLES.includes(currentUser.data.role)
-    : false
+  // decided by the backend: only the arena's manager (or an admin) gets true
+  const canDelete = replay.canDelete
 
   const recorded = new Date(replay.recordedAt)
   const title = `${replay.arena.nome} · ${replay.court.nome}`

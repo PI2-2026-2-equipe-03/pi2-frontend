@@ -354,6 +354,7 @@ export function toReplayView(replay: Replay): ReplayView | undefined {
     status: replay.status,
     arquivoUrl: replay.arquivoUrl,
     thumbnailUrl: '',
+    canDelete: true,
     sponsor: sponsor
       ? { id: sponsor.id, nome: sponsor.nome, fotoUrl: sponsor.fotoUrl }
       : undefined,
