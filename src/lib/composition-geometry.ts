@@ -8,7 +8,7 @@ export type AspectRatio = (typeof ASPECT_RATIOS)[number]
 export const VIDEO_POSITIONS = ['center', 'high'] as const
 export type VideoPosition = (typeof VIDEO_POSITIONS)[number]
 
-export const BACKGROUNDS = ['ondas', 'quadra', 'padrao', 'liso'] as const
+export const BACKGROUNDS = ['padrao', 'ondas', 'quadra', 'liso'] as const
 export type Background = (typeof BACKGROUNDS)[number]
 
 export type Size = { width: number; height: number }
