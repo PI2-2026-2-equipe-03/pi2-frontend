@@ -510,6 +510,10 @@ const VARIANTS = {
       piece(ctx, 'gen-teco', o.ballX, o.ballY, o.ballSize)
     }
   }],
+  padraoAreia: ['O · Padrão e areia', 'C + areia da D, sem o Teco', (ctx) => {
+    VARIANTS.padrao[2](ctx)
+    sand(ctx, 170)
+  }],
 }
 
 // ---- composição ----
