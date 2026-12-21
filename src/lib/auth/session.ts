@@ -177,6 +177,13 @@ function resetSessionProbe(): void {
   clearRetry()
 }
 
+// a sign-in changes the answer: a check already settled as "signed out" (the
+// login page itself asks, to send signed-in visitors away) must not be reused
+// by the area the user lands on next
+export function invalidateSessionProbe(): void {
+  resetSessionProbe()
+}
+
 function clearRetry(): void {
   if (retryTimer) clearTimeout(retryTimer)
   retryTimer = null
