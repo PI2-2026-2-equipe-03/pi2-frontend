@@ -51,6 +51,7 @@ import { hideForbidden } from '@/lib/auth/forbidden-signal'
 import { getApiErrorMessage, isForbiddenError } from '@/lib/errors'
 import {
   EMPTY_PATROCINADOR_FORM,
+  formatMoneyInput,
   type PatrocinadorCreateInput,
   patrocinadorCreateSchema,
   type PatrocinadorEditInput,
@@ -155,7 +156,14 @@ function PatrocinadorForm({
     resolver: resolver as any,
     mode: 'onTouched',
     reValidateMode: 'onChange',
-    defaultValues: initial,
+    defaultValues: {
+      ...initial,
+      // the value field holds text while typing (the resolver turns it into a
+      // number), so the default is text too: blank on create, "1500,50" on edit
+      value: (isCreate
+        ? ''
+        : formatMoneyInput(initial.value)) as unknown as number,
+    },
   })
 
   async function onSubmit(values: PatrocinadorCreateInput) {
@@ -347,9 +355,9 @@ function PatrocinadorForm({
                 <FormLabel>Valor (R$)</FormLabel>
                 <FormControl>
                   <Input
-                    type="number"
-                    min="0"
-                    step="0.01"
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
                     disabled={isPending}
                     placeholder="0,00"
                     {...field}

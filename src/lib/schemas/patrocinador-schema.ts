@@ -62,6 +62,42 @@ export function isValidSponsorPhotoUrl(value: string): boolean {
   }
 }
 
+// the field is a plain text input, so the browser never decides what a comma
+// means: "1500,50" and "1500.50" both land as 1500.5, and a blank or non-numeric
+// entry stays NaN/undefined instead of coercing to 0
+export function parseMoneyInput(raw: unknown): unknown {
+  if (typeof raw !== 'string') return raw
+  const text = raw.trim().replace(/^R\$\s*/, '')
+  if (text === '') return undefined
+  // a comma is the decimal mark, so any dot before it is a thousands separator
+  const normalized = text.includes(',')
+    ? text.replace(/\./g, '').replace(',', '.')
+    : text
+  return /^\d+(\.\d+)?$/.test(normalized) ? Number(normalized) : Number.NaN
+}
+
+// text shown in the field: always 2 decimals with a comma, so cents survive
+export function formatMoneyInput(value: number): string {
+  return value.toFixed(2).replace('.', ',')
+}
+
+const requiredValue = {
+  error: (issue: { input?: unknown }) =>
+    issue.input === undefined ? 'Informe o valor' : 'Informe um valor válido',
+}
+
+const valueSchema = z.preprocess(
+  parseMoneyInput,
+  z
+    .number(requiredValue)
+    .nonnegative('O valor não pode ser negativo')
+    .multipleOf(0.01, 'Use no máximo 2 casas decimais')
+    .max(
+      PATROCINADOR_VALUE_MAX,
+      `O valor pode ter no máximo ${PATROCINADOR_VALUE_MAX}`,
+    ),
+)
+
 // CREATE schema (POST): imageUrl and courtIds are required by the backend
 export const patrocinadorCreateSchema = z.object({
   name: requiredText({
@@ -86,14 +122,7 @@ export const patrocinadorCreateSchema = z.object({
       `A duração pode ter no máximo ${PATROCINADOR_DURATION_MAX} segundos`,
     ),
   scale: scaleSchema,
-  value: z.coerce
-    .number()
-    .nonnegative('O valor não pode ser negativo')
-    .multipleOf(0.01, 'Use no máximo 2 casas decimais')
-    .max(
-      PATROCINADOR_VALUE_MAX,
-      `O valor pode ter no máximo ${PATROCINADOR_VALUE_MAX}`,
-    ),
+  value: valueSchema,
   courtIds: z
     .array(z.guid())
     .min(1, 'Selecione ao menos uma quadra')
@@ -131,15 +160,8 @@ export const patrocinadorEditSchema = z.object({
     )
     .optional(),
   scale: scaleSchema.optional(),
-  value: z.coerce
-    .number()
-    .nonnegative('O valor não pode ser negativo')
-    .multipleOf(0.01, 'Use no máximo 2 casas decimais')
-    .max(
-      PATROCINADOR_VALUE_MAX,
-      `O valor pode ter no máximo ${PATROCINADOR_VALUE_MAX}`,
-    )
-    .optional(),
+  // required here too: a blank field must not read as "keep the old value"
+  value: valueSchema,
   courtIds: z
     .array(z.guid())
     .max(
