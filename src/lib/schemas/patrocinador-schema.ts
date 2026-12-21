@@ -86,17 +86,26 @@ const requiredValue = {
     issue.input === undefined ? 'Informe o valor' : 'Informe um valor válido',
 }
 
-const valueSchema = z.preprocess(
-  parseMoneyInput,
-  z
-    .number(requiredValue)
-    .nonnegative('O valor não pode ser negativo')
-    .multipleOf(0.01, 'Use no máximo 2 casas decimais')
-    .max(
-      PATROCINADOR_VALUE_MAX,
-      `O valor pode ter no máximo ${PATROCINADOR_VALUE_MAX}`,
-    ),
-)
+const valueNumber = z
+  .number(requiredValue)
+  .nonnegative('O valor não pode ser negativo')
+  .multipleOf(0.01, 'Use no máximo 2 casas decimais')
+  .max(
+    PATROCINADOR_VALUE_MAX,
+    `O valor pode ter no máximo ${PATROCINADOR_VALUE_MAX}`,
+  )
+
+const valueSchema = z.preprocess(parseMoneyInput, valueNumber)
+
+// edit is a partial PATCH: an omitted key keeps the column, but a blank field
+// is a mistake, not "keep" (so it is NaN here, not undefined)
+const optionalValueSchema = z
+  .preprocess(
+    (raw) =>
+      raw === undefined ? undefined : (parseMoneyInput(raw) ?? Number.NaN),
+    valueNumber,
+  )
+  .optional()
 
 // CREATE schema (POST): imageUrl and courtIds are required by the backend
 export const patrocinadorCreateSchema = z.object({
@@ -160,8 +169,7 @@ export const patrocinadorEditSchema = z.object({
     )
     .optional(),
   scale: scaleSchema.optional(),
-  // required here too: a blank field must not read as "keep the old value"
-  value: valueSchema,
+  value: optionalValueSchema,
   courtIds: z
     .array(z.guid())
     .max(
