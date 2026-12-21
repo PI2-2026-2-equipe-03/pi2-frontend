@@ -35,12 +35,14 @@ function formatRemaining(remainingMs: number): string {
   return `${days}d ${hours}h`
 }
 
+// solid fills: the badge sits over a thumbnail, and a translucent tone lets the
+// frame bleed through and drop the text below 4.5:1. each pair is the theme's
+// own tone/foreground, so light and dark are both covered by the tokens
 const TONE: Record<Severity, string> = {
-  // Notice pattern: bg-<tone>/15, border-<tone>-strong (or /40), text-foreground
-  ok: 'bg-success/15 border-success/40 text-foreground',
-  warning: 'bg-warning/15 border-warning-strong text-foreground',
-  critical: 'bg-danger/15 border-destructive text-foreground',
-  expired: 'bg-muted/15 border-border text-foreground',
+  ok: 'bg-success border-success text-success-foreground',
+  warning: 'bg-warning border-warning text-warning-foreground',
+  critical: 'bg-danger border-danger text-danger-foreground',
+  expired: 'bg-muted border-border text-foreground',
 }
 
 export function ReplayExpiry({

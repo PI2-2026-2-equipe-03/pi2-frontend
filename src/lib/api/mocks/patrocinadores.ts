@@ -3,6 +3,7 @@ import type {
   PatrocinadorDto,
   UpdatePatrocinadorBody,
 } from '@/lib/api/patrocinadores'
+import { getMockSession } from '@/lib/auth/session'
 import { UserFacingError } from '@/lib/errors'
 import { PATROCINADORES, QUADRA_PATROCINADORES } from '@/lib/mocks'
 
@@ -27,10 +28,22 @@ let rows: PatrocinadorDto[] = PATROCINADORES.map((p) => ({
 
 let nextId = 5
 
+// mirrors B7-07: /sponsors is gestor-only, so an ADM owns (and sees) none
+const isGestor = () => getMockSession()?.role === 'CLI'
+
+function assertGestor() {
+  if (!isGestor()) {
+    throw new UserFacingError(
+      'Seu perfil não tem permissão para acessar este recurso',
+    )
+  }
+}
+
 export async function listPatrocinadores(): Promise<{
   data: PatrocinadorDto[]
 }> {
   await delay()
+  if (!isGestor()) return { data: [] }
   return { data: rows.map((p) => ({ ...p, courtIds: [...p.courtIds] })) }
 }
 
@@ -40,6 +53,7 @@ export async function createPatrocinador(
   data: PatrocinadorDto
 }> {
   await delay()
+  assertGestor()
   const newPatrocinador: PatrocinadorDto = {
     id: String(nextId++),
     name: body.name,
@@ -58,6 +72,7 @@ export async function updatePatrocinador(
   body: UpdatePatrocinadorBody,
 ): Promise<{ data: PatrocinadorDto }> {
   await delay()
+  assertGestor()
   const index = rows.findIndex((p) => p.id === id)
   if (index === -1) {
     throw new UserFacingError('Patrocinador não encontrado.')
@@ -79,6 +94,7 @@ export async function deletePatrocinador(
   id: string,
 ): Promise<{ message: string }> {
   await delay()
+  assertGestor()
   if (!rows.some((p) => p.id === id)) {
     throw new UserFacingError('Patrocinador não encontrado.')
   }

@@ -13,7 +13,6 @@ import { Link } from 'react-router-dom'
 import { DeleteReplayDialog } from '@/components/delete-replay-dialog'
 import { ReplayExpiry } from '@/components/replay-expiry'
 import { ReplayThumb } from '@/components/replay-thumb'
-import { SponsorBadge } from '@/components/sponsor-badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
@@ -109,14 +108,6 @@ export function ReplayCard({ replay }: ReplayCardProps) {
         <span className="bg-background/90 text-foreground absolute right-2 bottom-2 rounded-md px-2 py-0.5 text-xs tabular-nums backdrop-blur">
           {formatDuration(replay.duration)}
         </span>
-
-        {replay.sponsor ? (
-          <SponsorBadge
-            nome={replay.sponsor.nome}
-            fotoUrl={replay.sponsor.fotoUrl}
-            className="absolute top-2 right-2"
-          />
-        ) : null}
 
         <div className="absolute top-2 left-2">
           <ReplayExpiry expiresAt={replay.expiresAt} />

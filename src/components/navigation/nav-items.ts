@@ -71,7 +71,14 @@ export const APP_SECONDARY_ITEMS: readonly NavItem[] = APP_NAV_ITEMS.filter(
 export const ADMIN_NAV_ITEMS: readonly NavItem[] = [
   { label: 'Dashboard', to: '/admin', icon: Gauge, end: true },
   { label: 'Quadras', to: '/admin/quadras', icon: LayoutGrid },
-  { label: 'Patrocinadores', to: '/admin/patrocinadores', icon: Handshake },
+  // CLI-only (F7-23 / pi2-backend B7-07): sponsors are the gestor's commercial
+  // data, so the admin neither sees the entry nor can open the route
+  {
+    label: 'Patrocinadores',
+    to: '/admin/patrocinadores',
+    icon: Handshake,
+    roles: ['CLI'],
+  },
   // both roles: B6-29 (pi2-backend#80) moved the scoping into GET /arenas, which
   // now runs requireAuth and filters by id_gestor for a CLI, so a gestor sees only
   // its own arenas without the front knowing the domain id. the agent token

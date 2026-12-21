@@ -26,9 +26,9 @@ export function InspectorCameras({
   onDelete,
 }: InspectorCamerasProps) {
   const { cameras } = entry
-  // framing is ADM-only; the route and the backend refuse a gestor anyway
+  // framing is CLI-only (B7-07); the route and the backend refuse an ADM anyway
   const { data: currentUser } = useCurrentUser()
-  const canFrame = currentUser?.role === 'ADM'
+  const canFrame = currentUser?.role === 'CLI'
 
   return (
     <div className="flex flex-col gap-3">
