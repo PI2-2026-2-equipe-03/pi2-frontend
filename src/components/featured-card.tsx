@@ -59,7 +59,7 @@ export function FeaturedCard({ replay }: FeaturedCardProps) {
           </span>
           <ReplayExpiry
             expiresAt={replay.expiresAt}
-            className="border-white/25 bg-white/15 whitespace-nowrap text-white"
+            className="whitespace-nowrap"
           />
         </div>
 
