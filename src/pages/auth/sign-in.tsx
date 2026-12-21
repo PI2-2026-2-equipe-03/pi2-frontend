@@ -32,12 +32,16 @@ import {
 } from '@/lib/errors'
 import { type SignInInput, signInSchema } from '@/lib/schemas/sign-in-schema'
 import { AuthCard, authSubmitClasses } from '@/pages/auth/components/auth-card'
+import { SessionCheckFallback } from '@/pages/auth/components/session-check-fallback'
 import {
   getRequestedPath,
   homePathAfterSignIn,
   performSignIn,
 } from '@/pages/auth/sign-in-flow'
+import { useRedirectIfSignedIn } from '@/pages/auth/use-redirect-if-signed-in'
 export function SignIn() {
+  // already signed in: leave for the app before showing any form
+  const checkingSession = useRedirectIfSignedIn()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const reason = searchParams.get('reason')
@@ -88,6 +92,8 @@ export function SignIn() {
   }
 
   const isSubmitting = signInMutation.isPending
+
+  if (checkingSession) return <SessionCheckFallback />
 
   return (
     <AuthCard>

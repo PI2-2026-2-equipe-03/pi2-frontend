@@ -23,11 +23,13 @@ import { type SignUpInput, signUpSchema } from '@/lib/schemas/sign-up-schema'
 import { cn } from '@/lib/utils'
 import { AuthCard, authSubmitClasses } from '@/pages/auth/components/auth-card'
 import { PasswordRequirements } from '@/pages/auth/components/password-requirements'
+import { SessionCheckFallback } from '@/pages/auth/components/session-check-fallback'
 import {
   getRequestedPath,
   homePathAfterSignIn,
   performSignIn,
 } from '@/pages/auth/sign-in-flow'
+import { useRedirectIfSignedIn } from '@/pages/auth/use-redirect-if-signed-in'
 
 async function performSignUp(input: SignUpInput): Promise<void> {
   await registerUser({
@@ -45,6 +47,8 @@ const fieldClasses = 'min-w-0'
 const fullWidthClasses = 'min-w-0 @min-[34rem]:col-span-2'
 
 export function SignUp() {
+  // already signed in: leave for the app before showing any form
+  const checkingSession = useRedirectIfSignedIn()
   const location = useLocation()
   const navigate = useNavigate()
 
@@ -124,6 +128,8 @@ export function SignUp() {
 
   // formState covers the automatic sign-in that follows the request
   const isSubmitting = signUpMutation.isPending || form.formState.isSubmitting
+
+  if (checkingSession) return <SessionCheckFallback />
 
   return (
     <AuthCard className="max-w-xl">

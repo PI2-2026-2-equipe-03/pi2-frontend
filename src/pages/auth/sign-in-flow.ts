@@ -2,7 +2,7 @@ import { loginUser } from '@/lib/api/auth'
 import { getMe } from '@/lib/api/me'
 import { queryKeys } from '@/lib/api/queries'
 import { authClient } from '@/lib/auth/client'
-import { setRememberMe } from '@/lib/auth/session'
+import { invalidateSessionProbe, setRememberMe } from '@/lib/auth/session'
 import { queryClient } from '@/lib/react-query'
 
 // shared by sign-in and by sign-up, which signs the new account in right away
@@ -17,6 +17,7 @@ export async function performSignIn(input: {
     rememberMe: input.rememberMe,
   })
   await authClient.getSession()
+  invalidateSessionProbe()
   setRememberMe(input.rememberMe ?? true)
 }
 
