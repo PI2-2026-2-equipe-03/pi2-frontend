@@ -121,8 +121,8 @@ amarelo, contra a regra de marca de uma cor de destaque por vez).
   próprio.
 - **Assets versionados** em `public/`: favicon, ícones PWA, `og-image.png`, avatares, ilustrações,
   `loader.svg`, `site.webmanifest`.
-- **Comprovantes de entrega** em `docs/prints/<issue>/` (f4-02 … f6-17): convenção do repo para
-  print e vídeo de validação.
+- **Comprovantes de entrega** anexados na própria issue do GitHub. Até a F7-21 ficavam em
+  `docs/prints/<issue>/`; saíram da `main` e cada issue recebeu um comentário com as capturas.
 - **Auditoria mobile executada** (20/11/2026): Playwright + Chromium, 6 viewports × 14 rotas, 140
   capturas, 26 achados (4 P0, 14 P1, 8 P2), consolidada em
   [`.specs/pendencias-fase-final.md`](.specs/pendencias-fase-final.md).

@@ -1,7 +1,7 @@
 # Estudo: toasts — veredito
 
 **Issue:** F7-15 (#180) · **Data:** 07/12/2026 · **Demonstração:** [`index.html`](./index.html)
-(abra no navegador a partir do repo; as capturas estão em `docs/prints/f7-15/estudo-*`).
+(abra no navegador a partir do repo; as capturas estão em `docs/prints/f7-15/estudo-*`, fora da `main` — veja a issue #180 ou o [commit `c0777be`](https://github.com/PI2-2026-2-equipe-03/pi2-frontend/blob/c0777be/docs/prints/f7-15)).
 
 ## Veredito
 

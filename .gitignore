@@ -1,4 +1,5 @@
 .specs
+.claude/settings.local.json
 
 # Playwright
 test-results/
@@ -151,3 +152,5 @@ vite.config.ts.timestamp-*
 
 # Vercel
 .vercel
+# evidências vão anexadas na issue, não no repo
+docs/prints/
