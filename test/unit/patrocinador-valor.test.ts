@@ -17,6 +17,16 @@ const base = {
 }
 
 describe('valor do patrocinador', () => {
+  it.each([
+    ['1.500', 1500],
+    ['1.500.000', 1500000],
+    ['15.000', 15000],
+    ['1.5', 1.5],
+    ['10.50', 10.5],
+  ])('lê %s como %s (ponto sem vírgula)', (typed, expected) => {
+    expect(parseMoneyInput(typed)).toBe(expected)
+  })
+
   it.each(['1500,50', '1500.50', ' 1.500,50 ', 'R$ 1500,50'])(
     'lê %j como 1500.5',
     (typed) => {
