@@ -124,7 +124,15 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <Dashboard /> },
           { path: 'quadras', element: <AdminQuadras /> },
-          { path: 'patrocinadores', element: <AdminPatrocinadores /> },
+          // CLI-only: the backend refuses ADM on /sponsors (B7-07)
+          {
+            path: 'patrocinadores',
+            element: (
+              <RequireRole roles={['CLI']}>
+                <AdminPatrocinadores />
+              </RequireRole>
+            ),
+          },
           // CLI and ADM: the screen reads GET /arenas/mine, which scopes by
           // gestor server-side (pi2-backend 78fe948). the agent token actions
           // are gated inside the screen, not by the route
@@ -138,11 +146,12 @@ export const router = createBrowserRouter([
               </RequireRole>
             ),
           },
-          // ADM-only: framing editor of one camera (F7-18)
+          // CLI-only: framing editor of one camera (F7-18); the owner check is
+          // the backend's (B7-07)
           {
             path: 'cameras/:cameraId/enquadramento',
             element: (
-              <RequireRole roles={['ADM']}>
+              <RequireRole roles={['CLI']}>
                 <AdminCameraComposition />
               </RequireRole>
             ),

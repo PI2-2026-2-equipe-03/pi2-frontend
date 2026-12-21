@@ -6,6 +6,7 @@ import { InspectorPanel } from '@/components/inspector-panel'
 import { TechnicalLabel } from '@/components/technical-label'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useCurrentUser } from '@/lib/api/queries'
 import type { Camera } from '@/lib/types'
 
 import { cameraSummary, type CourtEntry } from './court-inventory-model'
@@ -41,6 +42,9 @@ export function CourtInspector({
   const [shown, setShown] = useState(entry)
   if (entry && entry !== shown) setShown(entry)
   const [tab, setTab] = useState('cameras')
+  // sponsors are the gestor's commercial data; the backend refuses an ADM
+  const { data: currentUser } = useCurrentUser()
+  const canSeeSponsors = currentUser?.role === 'CLI'
 
   const current = entry ?? shown
   if (!current) return null
@@ -99,7 +103,9 @@ export function CourtInspector({
           <TabsList aria-label="Dados da quadra">
             <TabsTrigger value="cameras">Câmeras</TabsTrigger>
             <TabsTrigger value="replays">Replays</TabsTrigger>
-            <TabsTrigger value="marcas">Marcas</TabsTrigger>
+            {canSeeSponsors ? (
+              <TabsTrigger value="marcas">Marcas</TabsTrigger>
+            ) : null}
             <TabsTrigger value="log">Log</TabsTrigger>
           </TabsList>
           <TabsContent value="cameras">
@@ -113,9 +119,11 @@ export function CourtInspector({
           <TabsContent value="replays">
             <InspectorReplays key={quadra.id} courtId={quadra.id} />
           </TabsContent>
-          <TabsContent value="marcas">
-            <InspectorSponsors courtId={quadra.id} />
-          </TabsContent>
+          {canSeeSponsors ? (
+            <TabsContent value="marcas">
+              <InspectorSponsors courtId={quadra.id} />
+            </TabsContent>
+          ) : null}
           <TabsContent value="log">
             <InspectorLog key={quadra.id} entry={current} />
           </TabsContent>
