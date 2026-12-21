@@ -3,8 +3,8 @@ import type {
   PatrocinadorDto,
   UpdatePatrocinadorBody,
 } from '@/lib/api/patrocinadores'
-import { UserFacingError } from '@/lib/errors'
 import { getMockSession } from '@/lib/auth/session'
+import { UserFacingError } from '@/lib/errors'
 import { PATROCINADORES, QUADRA_PATROCINADORES } from '@/lib/mocks'
 
 const MOCK_DELAY_MS = 400
