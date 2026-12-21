@@ -9,7 +9,7 @@ e o requisito funcional que atende. Atende a issue F6-05 (#111). Complementa
 | **Estado do código** | `main` em `7a4bfa0` (06/12/2026)                                                                      |
 | **Fonte da verdade** | o código: `src/routes.tsx` (rotas e perfis), `src/lib/api/*.ts` (endpoints), `src/lib/api/queries.ts` |
 | **Perfis**           | `USR` (usuário), `CLI` (gestor de arena), `ADM` (administrador)                                       |
-| **Validação**        | acesso por perfil auditado contra o seed final em `docs/prints/f6-04/auditoria.md` (F6-04)            |
+| **Validação**        | acesso por perfil auditado contra o seed final em [`docs/prints/f6-04/auditoria.md`](https://github.com/PI2-2026-2-equipe-03/pi2-frontend/blob/c0777be/docs/prints/f6-04/auditoria.md) (F6-04)            |
 
 Todas as rotas do backend têm o prefixo `/api` (omitido nas tabelas).
 

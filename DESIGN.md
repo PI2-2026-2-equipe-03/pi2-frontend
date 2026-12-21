@@ -457,7 +457,7 @@ Vocabulário de composição trazido do protótipo **Stadium Control × Digital 
 Poppins/Geologica ficam. Violeta `#1C0A65` e citron `#F5E600` não entram em nenhuma área. Os
 componentes são **agnósticos de dados** (recebem por props) e **nenhuma variável CSS nova** foi
 criada: eles compõem pares dos tokens existentes. Medições em
-`docs/prints/f7-01/contraste.md`.
+[`docs/prints/f7-01/contraste.md`](https://github.com/PI2-2026-2-equipe-03/pi2-frontend/blob/c0777be/docs/prints/f7-01/contraste.md) (fora da `main` desde a limpeza de evidências).
 
 - **`EditorialPageHeader`** (`src/components/editorial-page-header.tsx`): kicker em rótulo técnico,
   número de seção em Geologica (`02`), título em Poppins 700, texto de apoio, grafismo e ação
