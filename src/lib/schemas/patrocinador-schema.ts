@@ -69,10 +69,15 @@ export function parseMoneyInput(raw: unknown): unknown {
   if (typeof raw !== 'string') return raw
   const text = raw.trim().replace(/^R\$\s*/, '')
   if (text === '') return undefined
-  // a comma is the decimal mark, so any dot before it is a thousands separator
+  // a comma is the decimal mark, so any dot before it is a thousands separator.
+  // without a comma, dots in groups of exactly three digits ("1.500",
+  // "1.500.000") are thousands too: read as decimals they would carry 3 places,
+  // which the field never accepts, so the pt-BR reading takes nothing away
   const normalized = text.includes(',')
     ? text.replace(/\./g, '').replace(',', '.')
-    : text
+    : /^\d{1,3}(\.\d{3})+$/.test(text)
+      ? text.replace(/\./g, '')
+      : text
   return /^\d+(\.\d+)?$/.test(normalized) ? Number(normalized) : Number.NaN
 }
 
